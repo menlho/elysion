@@ -73,11 +73,12 @@ export default async function ApplicationPage({
         <Panel>
           <form action={submitApplicationAction} className="space-y-4">
             <input type="hidden" name="lang" value={lang} />
-            <div className="grid gap-4 sm:grid-cols-3">
+            <fieldset className="grid gap-4 sm:grid-cols-2">
+              <legend className={`${label} mb-1`}>{t.characterName}</legend>
               <label className={label}>
-                {t.characterName}
+                {t.firstName}
                 <input
-                  name="characterName"
+                  name="firstName"
                   required
                   minLength={2}
                   maxLength={12}
@@ -85,6 +86,25 @@ export default async function ApplicationPage({
                   className={`${inputClass} mt-1`}
                 />
               </label>
+              <label className={label}>
+                {t.lastName}
+                <input
+                  name="lastName"
+                  minLength={2}
+                  maxLength={12}
+                  autoComplete="off"
+                  aria-describedby="lastname-hint"
+                  className={`${inputClass} mt-1`}
+                />
+                <span
+                  id="lastname-hint"
+                  className="mt-1 block text-xs normal-case tracking-normal text-muted"
+                >
+                  {t.nameHint}
+                </span>
+              </label>
+            </fieldset>
+            <div className="grid gap-4 sm:grid-cols-2">
               <label className={label}>
                 {t.battletag}
                 <input
