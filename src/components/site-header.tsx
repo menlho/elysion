@@ -19,7 +19,8 @@ export function SiteHeader({
   path?: string;
 }) {
   const other: Locale = lang === "fr" ? "en" : "fr";
-  const link = "px-3 py-2 text-muted hover:text-fg";
+  const link =
+    "relative block px-3 py-2 text-muted transition-colors duration-200 hover:text-fg after:absolute after:inset-x-3 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-[var(--ease-out-soft)] hover:after:scale-x-100";
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-sm">
       <a
@@ -110,7 +111,7 @@ export function SiteHeader({
             href={`/${other}${path}`}
             hrefLang={other}
             aria-label={`${dict.nav.language} : ${other.toUpperCase()}`}
-            className="ml-1 border border-line px-2 py-1 font-mono text-xs uppercase hover:border-accent"
+            className="ml-1 border border-line px-2 py-1 font-mono text-xs uppercase transition-colors duration-200 hover:border-accent"
           >
             {other}
           </Link>
