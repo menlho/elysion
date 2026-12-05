@@ -10,7 +10,12 @@
     "resources": "Ressources",
     "signIn": "Connexion",
     "language": "Langue",
-    "skip": "Aller au contenu"
+    "skip": "Aller au contenu",
+    "account": "Mon compte",
+    "admin": "Administration",
+    "raidsAdmin": "Gérer les raids",
+    "membersAdmin": "Membres",
+    "signOut": "Déconnexion"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -29,7 +34,7 @@
   "panels": {
     "calendar": {
       "title": "Calendrier de raid",
-      "body": "Inscriptions présent, bench ou absent jusqu'à l'heure du raid."
+      "body": "Inscriptions présent, bench ou absent jusqu'à l'heure du raid, avec ton personnage Battle.net."
     },
     "recruitment": {
       "title": "Recrutement",
@@ -43,7 +48,8 @@
       "title": "La guilde",
       "body": "Elysion joue sur WoW Forever et vise le contenu raid dès son ouverture."
     },
-    "soon": "Bientôt disponible"
+    "soon": "Bientôt disponible",
+    "open": "Ouvrir le calendrier"
   },
   "footer": {
     "fanSite": "Site de fans non officiel. World of Warcraft est une marque de Blizzard Entertainment."
@@ -51,5 +57,102 @@
   "notFound": {
     "title": "Page introuvable",
     "back": "Retour à l'accueil"
+  },
+  "auth": {
+    "title": "Connexion",
+    "intro": "Connecte-toi avec ton compte Discord. Un officier validera ensuite ton compte pour l'accès au calendrier.",
+    "discord": "Se connecter avec Discord",
+    "unavailable": "La connexion Discord n'est pas encore configurée.",
+    "error": "La connexion a échoué. Réessaie."
+  },
+  "roles": {
+    "pending": "En attente",
+    "member": "Membre",
+    "officer": "Officier",
+    "admin": "Admin"
+  },
+  "combatRoles": {
+    "tank": "Tank",
+    "heal": "Soigneur",
+    "dps": "DPS"
+  },
+  "statuses": {
+    "present": "Présent",
+    "bench": "Bench",
+    "absent": "Absent",
+    "none": "Non inscrit"
+  },
+  "account": {
+    "title": "Mon compte",
+    "pending": "Ton compte attend la validation d'un officier. Relie déjà Battle.net et choisis tes personnages.",
+    "step1": "1. Relier Battle.net",
+    "step2": "2. Choisir mes personnages",
+    "linked": "Compte Battle.net relié",
+    "link": "Relier mon compte Battle.net",
+    "bnetUnavailable": "La liaison Battle.net n'est pas encore configurée.",
+    "apiError": "Impossible de lire tes personnages Battle.net. Reconnecte ton compte ou réessaie dans quelques minutes.",
+    "noCharacters": "Aucun personnage WoW Forever trouvé sur ce compte. Les nouveaux personnages peuvent mettre jusqu'à 40 minutes à apparaître.",
+    "pick": "Coche les personnages avec lesquels tu raides, choisis leur rôle et ton main.",
+    "main": "Main",
+    "role": "Rôle",
+    "level": "Niv.",
+    "save": "Enregistrer mes personnages",
+    "saved": "Personnages enregistrés.",
+    "current": "Mes personnages",
+    "none": "Aucun personnage enregistré.",
+    "relink": "Reconnecter Battle.net"
+  },
+  "calendar": {
+    "title": "Calendrier de raid",
+    "empty": "Aucun raid prévu pour le moment.",
+    "needs": "Besoins",
+    "signup": "Mon inscription",
+    "character": "Personnage",
+    "comment": "Commentaire (facultatif)",
+    "save": "Valider",
+    "closed": "Inscriptions fermées",
+    "cancelled": "Annulé",
+    "noCharacter": "Ajoute d'abord un personnage depuis ton compte.",
+    "notSigned": "Non inscrits",
+    "saved": "Inscription enregistrée.",
+    "players": "joueurs",
+    "timezone": "Heure de Paris"
+  },
+  "raidsAdmin": {
+    "title": "Gérer les raids",
+    "create": "Nouveau raid",
+    "edit": "Modifier le raid",
+    "instance": "Raid",
+    "startsAt": "Date et heure (Paris)",
+    "needTank": "Tanks",
+    "needHeal": "Soigneurs",
+    "needDps": "DPS",
+    "notes": "Notes",
+    "submitCreate": "Créer le raid",
+    "submitEdit": "Enregistrer",
+    "cancel": "Annuler le raid",
+    "restore": "Rétablir",
+    "editLink": "Modifier",
+    "saved": "Raid enregistré.",
+    "list": "Raids à venir"
+  },
+  "membersAdmin": {
+    "title": "Membres",
+    "intro": "Valide les nouveaux comptes. Seul un admin peut nommer un officier ou un admin.",
+    "name": "Joueur",
+    "main": "Main",
+    "role": "Rôle",
+    "apply": "Appliquer",
+    "saved": "Rôle mis à jour.",
+    "you": "toi"
+  },
+  "errors": {
+    "forbidden": "Action non autorisée.",
+    "not_found": "Élément introuvable.",
+    "signup_closed": "Les inscriptions sont fermées pour ce raid.",
+    "character_not_owned": "Ce personnage ne t'appartient pas.",
+    "invalid_role": "Ce rôle n'est pas possible pour cette classe.",
+    "invalid_input": "Saisie invalide.",
+    "battlenet_unavailable": "Battle.net ne répond pas pour le moment."
   }
 }

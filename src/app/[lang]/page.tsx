@@ -4,11 +4,13 @@ import { SiteHeader } from "@/components/site-header";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { RAID_INSTANCES, RAID_UNLOCK_DATE } from "@/lib/game/raids";
+import { getCurrentUser } from "@/server/auth/session";
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const dict = await getDictionary(lang);
+  const user = await getCurrentUser();
 
   const unlock = new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", {
     day: "numeric",
@@ -26,7 +28,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      <SiteHeader lang={lang} dict={dict} />
+      <SiteHeader lang={lang} dict={dict} user={user} />
       <main id="content">
         {/* Carte */}
         <section className="relative border-b border-line">
@@ -35,7 +37,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               raids={RAID_INSTANCES}
               label={dict.hero.mapLabel}
               playersLabel={dict.hero.players}
-              hrefFor={() => `/${lang}#calendar`}
+              hrefFor={() => `/${lang}/calendrier`}
               highlight="onyxias-lair"
             />
           </div>
@@ -90,7 +92,15 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             <article key={panel.id} id={panel.id} className="scroll-mt-16 bg-bg p-6">
               <h2 className="font-display text-sm uppercase tracking-[0.25em]">{panel.title}</h2>
               <p className="mt-3 text-sm text-muted">{panel.body}</p>
-              {panel.id !== "guild" && (
+              {panel.id === "calendar" && (
+                <a
+                  href={`/${lang}/calendrier`}
+                  className="mt-6 inline-block font-mono text-xs uppercase tracking-widest text-accent hover:underline"
+                >
+                  {dict.panels.open}
+                </a>
+              )}
+              {(panel.id === "recruitment" || panel.id === "resources") && (
                 <p className="mt-6 font-mono text-xs uppercase tracking-widest text-warn">
                   {dict.panels.soon}
                 </p>

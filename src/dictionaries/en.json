@@ -10,7 +10,12 @@
     "resources": "Resources",
     "signIn": "Sign in",
     "language": "Language",
-    "skip": "Skip to content"
+    "skip": "Skip to content",
+    "account": "My account",
+    "admin": "Administration",
+    "raidsAdmin": "Manage raids",
+    "membersAdmin": "Members",
+    "signOut": "Sign out"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -29,7 +34,7 @@
   "panels": {
     "calendar": {
       "title": "Raid calendar",
-      "body": "Sign up as present, bench or absent until the raid starts."
+      "body": "Sign up as present, bench or absent until the raid starts, with your Battle.net character."
     },
     "recruitment": {
       "title": "Recruitment",
@@ -43,7 +48,8 @@
       "title": "The guild",
       "body": "Elysion plays WoW Forever and targets raid content from day one."
     },
-    "soon": "Coming soon"
+    "soon": "Coming soon",
+    "open": "Open the calendar"
   },
   "footer": {
     "fanSite": "Unofficial fan site. World of Warcraft is a trademark of Blizzard Entertainment."
@@ -51,5 +57,102 @@
   "notFound": {
     "title": "Page not found",
     "back": "Back to home"
+  },
+  "auth": {
+    "title": "Sign in",
+    "intro": "Sign in with your Discord account. An officer will then approve your account for calendar access.",
+    "discord": "Sign in with Discord",
+    "unavailable": "Discord sign-in is not configured yet.",
+    "error": "Sign-in failed. Please try again."
+  },
+  "roles": {
+    "pending": "Pending",
+    "member": "Member",
+    "officer": "Officer",
+    "admin": "Admin"
+  },
+  "combatRoles": {
+    "tank": "Tank",
+    "heal": "Healer",
+    "dps": "DPS"
+  },
+  "statuses": {
+    "present": "Present",
+    "bench": "Bench",
+    "absent": "Absent",
+    "none": "Not signed up"
+  },
+  "account": {
+    "title": "My account",
+    "pending": "Your account is waiting for an officer's approval. You can already link Battle.net and pick your characters.",
+    "step1": "1. Link Battle.net",
+    "step2": "2. Pick my characters",
+    "linked": "Battle.net account linked",
+    "link": "Link my Battle.net account",
+    "bnetUnavailable": "Battle.net linking is not configured yet.",
+    "apiError": "Could not read your Battle.net characters. Reconnect your account or try again in a few minutes.",
+    "noCharacters": "No WoW Forever character found on this account. New characters can take up to 40 minutes to appear.",
+    "pick": "Tick the characters you raid with, choose their role and your main.",
+    "main": "Main",
+    "role": "Role",
+    "level": "Lvl",
+    "save": "Save my characters",
+    "saved": "Characters saved.",
+    "current": "My characters",
+    "none": "No character saved.",
+    "relink": "Reconnect Battle.net"
+  },
+  "calendar": {
+    "title": "Raid calendar",
+    "empty": "No raid scheduled yet.",
+    "needs": "Needs",
+    "signup": "My sign-up",
+    "character": "Character",
+    "comment": "Comment (optional)",
+    "save": "Confirm",
+    "closed": "Sign-ups closed",
+    "cancelled": "Cancelled",
+    "noCharacter": "Add a character from your account first.",
+    "notSigned": "Not signed up",
+    "saved": "Sign-up saved.",
+    "players": "players",
+    "timezone": "Paris time"
+  },
+  "raidsAdmin": {
+    "title": "Manage raids",
+    "create": "New raid",
+    "edit": "Edit raid",
+    "instance": "Raid",
+    "startsAt": "Date and time (Paris)",
+    "needTank": "Tanks",
+    "needHeal": "Healers",
+    "needDps": "DPS",
+    "notes": "Notes",
+    "submitCreate": "Create raid",
+    "submitEdit": "Save",
+    "cancel": "Cancel raid",
+    "restore": "Restore",
+    "editLink": "Edit",
+    "saved": "Raid saved.",
+    "list": "Upcoming raids"
+  },
+  "membersAdmin": {
+    "title": "Members",
+    "intro": "Approve new accounts. Only an admin can appoint an officer or an admin.",
+    "name": "Player",
+    "main": "Main",
+    "role": "Role",
+    "apply": "Apply",
+    "saved": "Role updated.",
+    "you": "you"
+  },
+  "errors": {
+    "forbidden": "Action not allowed.",
+    "not_found": "Item not found.",
+    "signup_closed": "Sign-ups are closed for this raid.",
+    "character_not_owned": "This character is not yours.",
+    "invalid_role": "This role is not possible for this class.",
+    "invalid_input": "Invalid input.",
+    "battlenet_unavailable": "Battle.net is not responding right now."
   }
 }

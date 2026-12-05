@@ -32,6 +32,14 @@ services:
       target: runner
     environment:
       DATABASE_URL: postgres://elysion:elysion@db:5432/elysion
+      BETTER_AUTH_URL: http://localhost:3000
+      # Valeur locale uniquement ; en production, le secret vient de l'hébergeur.
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-local-only-change-me-local-only-change-me}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      BATTLENET_CLIENT_ID: ${BATTLENET_CLIENT_ID:-}
+      BATTLENET_CLIENT_SECRET: ${BATTLENET_CLIENT_SECRET:-}
+      ADMIN_DISCORD_IDS: ${ADMIN_DISCORD_IDS:-}
     ports:
       - "127.0.0.1:3000:3000"
     depends_on:

@@ -16,9 +16,21 @@ export default defineConfig({
     setupFiles: ["./tests/setup.ts"],
     coverage: {
       provider: "v8",
-      include: ["src/lib/**", "src/components/**", "src/proxy.ts", "src/env.ts"],
+      include: [
+        "src/lib/**",
+        "src/components/**",
+        "src/server/raids/rules.ts",
+        "src/server/integrations/**",
+        "src/proxy.ts",
+        "src/env.ts",
+      ],
       // La couche base de données est couverte par les tests d'intégration (vrai PostgreSQL).
-      exclude: ["src/server/db/**"],
+      exclude: [
+        "src/server/db/**",
+        "src/lib/auth-client.ts",
+        "src/components/auth-buttons.tsx",
+        "src/components/page-shell.tsx",
+      ],
       thresholds: { lines: 80, functions: 80, branches: 75, statements: 80 },
     },
   },

@@ -1,0 +1,16 @@
+/** Erreur métier dont le code est traduit pour l'utilisateur. */
+export type DomainErrorCode =
+  | "forbidden"
+  | "not_found"
+  | "signup_closed"
+  | "character_not_owned"
+  | "invalid_role"
+  | "invalid_input"
+  | "battlenet_unavailable";
+
+export class DomainError extends Error {
+  constructor(readonly code: DomainErrorCode) {
+    super(code);
+    this.name = "DomainError";
+  }
+}

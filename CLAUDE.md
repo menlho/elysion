@@ -13,6 +13,8 @@ Next.js 16 (App Router) · TypeScript strict · Tailwind CSS 4 · PostgreSQL 17 
 - **CSP stricte** : pas de `style={...}` inline, pas de script inline sans nonce, pas de nouvelle origine externe sans mise à jour de `src/lib/security/csp.ts` et de ses tests.
 - **Tests obligatoires** : chaque fonctionnalité arrive avec ses tests unitaires, d'intégration si elle touche la base, et e2e si elle touche un parcours utilisateur. Couverture unitaire ≥ 80 %.
 - **Audit** : toute action d'officier ou d'admin écrit dans `audit_log`.
+- **Rôles** : `pending` < `member` < `officer` < `admin` (`src/lib/auth/roles.ts`). Un utilisateur ne choisit jamais son rôle ; seul un admin nomme officiers et admins. Toujours relire le rôle en base (`getCurrentUser`), jamais depuis la session seule.
+- **Logique métier** dans `src/server/**/repository.ts` (testée sur un vrai PostgreSQL) ; les actions serveur ne font que valider, autoriser et appeler.
 - **Secrets** : uniquement en variables d'environnement, jamais commités. `.env.example` documente les clés.
 - **i18n** : tout texte visible passe par `src/dictionaries/{fr,en}.json` ; les deux fichiers ont les mêmes clés (testé).
 - **Design** : sombre, carré (rayon 0), traits d'1 px, tokens de `globals.css`. Pas de dégradés.
