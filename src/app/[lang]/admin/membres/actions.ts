@@ -5,7 +5,9 @@ import { runAction, langFrom } from "@/server/action-utils";
 import { requireActionRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { DomainError } from "@/server/errors";
+import { rosterSizesSchema } from "@/lib/rosters";
 import { moderateUser, setUserRole } from "@/server/members/repository";
+import { setUserRosters } from "@/server/rosters/repository";
 
 export async function setRoleAction(formData: FormData) {
   const lang = langFrom(formData);
@@ -28,5 +30,20 @@ export async function moderateAction(formData: FormData) {
       .safeParse({ userId: formData.get("userId"), action: formData.get("action") });
     if (!parsed.success) throw new DomainError("invalid_input");
     await moderateUser(db(), current, parsed.data.userId, parsed.data.action);
+  });
+}
+
+export async function setRostersAction(formData: FormData) {
+  const lang = langFrom(formData);
+  await runAction(`/${lang}/admin/membres`, async () => {
+    const current = await requireActionRole("officer");
+    const parsed = z
+      .object({ userId: z.string().min(1).max(64), rosters: rosterSizesSchema })
+      .safeParse({
+        userId: formData.get("userId"),
+        rosters: formData.getAll("roster").map(String),
+      });
+    if (!parsed.success) throw new DomainError("invalid_input");
+    await setUserRosters(db(), current, parsed.data.userId, parsed.data.rosters);
   });
 }

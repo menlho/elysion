@@ -11,7 +11,8 @@ export type DomainErrorCode =
   | "application_exists"
   | "application_reviewed"
   | "not_active"
-  | "no_character";
+  | "no_character"
+  | "not_in_roster";
 
 export class DomainError extends Error {
   constructor(readonly code: DomainErrorCode) {

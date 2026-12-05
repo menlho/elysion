@@ -35,6 +35,7 @@ describe("proxy", () => {
     expect(source.test("/fr/ressources")).toBe(true);
     for (const path of [
       "/wowhead-config.js",
+      "/avatars/default.svg",
       "/favicon.ico",
       "/api/health",
       "/_next/static/x.js",

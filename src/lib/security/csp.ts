@@ -4,13 +4,17 @@
  * - Scripts : uniquement ceux portant le nonce (strict-dynamic laisse le script
  *   Wowhead, chargé avec le nonce, charger ses propres dépendances).
  * - Aucun `unsafe-inline` ni `unsafe-eval` en production.
- * - Les seules origines externes autorisées sont celles de Wowhead (tooltips).
+ * - Origines externes autorisées : Wowhead (tooltips) et le serveur d'images de Blizzard
+ *   (avatars des personnages, en image seulement).
  */
 export const WOWHEAD_ORIGINS = {
   script: "https://wow.zamimg.com",
   assets: "https://wow.zamimg.com",
   api: "https://nether.wowhead.com",
 } as const;
+
+/** Avatars des personnages (armurerie Battle.net). */
+export const BLIZZARD_RENDER_ORIGIN = "https://render.worldofwarcraft.com";
 
 export function generateNonce(): string {
   const bytes = new Uint8Array(16);
@@ -38,7 +42,7 @@ export function buildCsp(
       ...(isDev ? ["'unsafe-eval'"] : []),
     ],
     "style-src": ["'self'", `'nonce-${nonce}'`, WOWHEAD_ORIGINS.assets],
-    "img-src": ["'self'", "data:", "blob:", WOWHEAD_ORIGINS.assets],
+    "img-src": ["'self'", "data:", "blob:", WOWHEAD_ORIGINS.assets, BLIZZARD_RENDER_ORIGIN],
     "font-src": ["'self'"],
     "connect-src": ["'self'", WOWHEAD_ORIGINS.api, ...(isDev ? ["ws:"] : [])],
     "object-src": ["'none'"],

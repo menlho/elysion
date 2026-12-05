@@ -2,6 +2,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { LinkBattlenetButton } from "@/components/auth-buttons";
 import { PageShell } from "@/components/page-shell";
+import { ProfessionsForm } from "@/components/professions-form";
+import { ProfileCard } from "@/components/profile-card";
 import { buttonClass, CharacterName, inputClass, Notice, PageTitle, Panel } from "@/components/ui";
 import { serverEnv } from "@/env";
 import { classBySlug, defaultRole } from "@/lib/game/classes";
@@ -11,7 +13,10 @@ import { listCharacters } from "@/server/characters/repository";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
 import { fetchForeverCharacters, type ImportedCharacter } from "@/server/integrations/battlenet";
-import { saveCharactersAction } from "./actions";
+import { fetchCharacterProfile } from "@/server/integrations/character-profile";
+import { blizzardCredentials } from "@/server/integrations/blizzard-token";
+import { loadProfile } from "@/server/profile/repository";
+import { saveCharactersAction, saveProfessionsAction } from "./actions";
 
 export default async function AccountPage({ params, searchParams }: PageProps<"/[lang]/compte">) {
   const { lang, dict } = await resolveLang(params);
@@ -24,8 +29,15 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   // Pendant un aperçu, la session Battle.net est celle de l'admin : on ne l'utilise pas.
   const previewing = Boolean(await getViewAs());
   const bnetLinked = !previewing && Boolean(await findBattlenetAccount(requestHeaders));
-  const saved = await listCharacters(db(), user.id);
+  const database = db();
+  const credentials = blizzardCredentials();
+  const [saved, profile] = await Promise.all([
+    listCharacters(database, user.id),
+    // Avatar et métiers lus dans l'armurerie Battle.net (données publiques du main).
+    loadProfile(database, user, (main) => fetchCharacterProfile(main, { credentials })),
+  ]);
   const savedByBnet = new Map(saved.map((c) => [c.bnetId, c]));
+  const p = dict.profile;
 
   let imported: ImportedCharacter[] | null = null;
   let apiError = false;
@@ -45,7 +57,7 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
   return (
     <PageShell lang={lang} dict={dict} user={user} path="/compte">
       <div className="space-y-6">
-        <PageTitle eyebrow={dict.roles[user.role]}>{user.name}</PageTitle>
+        <PageTitle eyebrow={p.title}>{profile.main?.name ?? user.name}</PageTitle>
         {bienvenue && (
           <Notice tone="ok">
             {(user.role === "pending" ? dict.account.welcomePending : dict.account.welcome).replace(
@@ -70,6 +82,29 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
         {ok && <Notice tone="ok">{dict.account.saved}</Notice>}
         {err && <Notice tone="error">{err}</Notice>}
 
+        <ProfileCard
+          lang={lang}
+          dict={dict}
+          profile={profile}
+          own
+          professionsForm={
+            <ProfessionsForm
+              action={saveProfessionsAction}
+              lang={lang}
+              current={profile.manualProfessions}
+              labels={{
+                edit: p.editProfessions,
+                primary: p.primary,
+                secondary: p.secondary,
+                skill: p.skill,
+                hint: p.professionsHint,
+                save: p.saveProfessions,
+              }}
+            />
+          }
+        />
+
+        <h2 className="font-display text-sm uppercase tracking-[0.25em]">{p.characters}</h2>
         <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
           <div className="space-y-6">
             <Panel title={dict.account.step1}>

@@ -8,19 +8,61 @@ import {
 } from "@/lib/auth/roles";
 import { writeAudit } from "@/server/audit";
 import type { Database } from "@/server/db";
-import { application, character, raidEvent, session, signup, user } from "@/server/db/schema";
+import type { RaidSize } from "@/lib/game/raids";
+import {
+  application,
+  character,
+  raidEvent,
+  rosterMember,
+  session,
+  signup,
+  user,
+} from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
+import { listRosterAssignments } from "@/server/rosters/repository";
 
 type Actor = { id: string; role: UserRole };
 
-/** Membres actifs du roster (membre et au-delà), avec leur main. */
-export async function listRosterMembers(database: Database) {
+export type GuildMember = {
+  id: string;
+  /** Pseudo Discord : réservé aux membres de la guilde, jamais affiché publiquement. */
+  name: string;
+  role: UserRole;
+  main: { name: string; classSlug: string; level: number; realm: string | null } | null;
+  rosters: RaidSize[];
+};
+
+/** Membres actifs de la guilde (membre et au-delà), avec leur main et leurs rosters. */
+export async function listRosterMembers(database: Database): Promise<GuildMember[]> {
   const members = await database
     .select({ id: user.id, name: user.name, role: user.role })
     .from(user)
-    .where(inArray(user.role, ["member", "officer", "admin"]))
+    .where(and(inArray(user.role, ["member", "officer", "admin"]), eq(user.status, "active")))
     .orderBy(asc(user.name));
-  return members;
+  const ids = members.map((m) => m.id);
+  const [mains, rosters] = await Promise.all([
+    ids.length === 0
+      ? []
+      : database
+          .select({
+            userId: character.userId,
+            name: character.name,
+            classSlug: character.classSlug,
+            level: character.level,
+            realm: character.realm,
+          })
+          .from(character)
+          .where(and(eq(character.isMain, true), inArray(character.userId, ids))),
+    listRosterAssignments(database, ids),
+  ]);
+  const mainByUser = new Map(mains.map(({ userId, ...m }) => [userId, m]));
+  return members
+    .map((m) => ({ ...m, main: mainByUser.get(m.id) ?? null, rosters: rosters.get(m.id) ?? [] }))
+    .sort((a, b) =>
+      (a.main?.name ?? "\uffff").localeCompare(b.main?.name ?? "\uffff", "fr", {
+        sensitivity: "base",
+      }),
+    );
 }
 
 export async function listAllUsers(database: Database) {
@@ -45,7 +87,12 @@ export async function listAllUsers(database: Database) {
     .from(character)
     .where(eq(character.isMain, true));
   const mainByUser = new Map(mains.map((m) => [m.userId, m]));
-  return users.map((u) => ({ ...u, main: mainByUser.get(u.id) ?? null }));
+  const rosters = await listRosterAssignments(database);
+  return users.map((u) => ({
+    ...u,
+    main: mainByUser.get(u.id) ?? null,
+    rosters: rosters.get(u.id) ?? [],
+  }));
 }
 
 export async function setUserRole(
@@ -146,6 +193,10 @@ export async function moderateUser(
       await tx
         .delete(signup)
         .where(and(eq(signup.userId, targetId), inArray(signup.eventId, upcoming)));
+    }
+    if (action !== "reinstate") {
+      // Une sanction retire aussi le joueur des rosters : un officier devra le réaffecter.
+      await tx.delete(rosterMember).where(eq(rosterMember.userId, targetId));
     }
     if (action === "ban") {
       await tx.delete(session).where(eq(session.userId, targetId));

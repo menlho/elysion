@@ -11,14 +11,15 @@
     "signIn": "Connexion",
     "language": "Langue",
     "skip": "Aller au contenu",
-    "account": "Mon compte",
+    "account": "Mon profil",
     "admin": "Administration",
     "raidsAdmin": "Gérer les raids",
-    "membersAdmin": "Membres",
+    "membersAdmin": "Gérer les membres",
     "signOut": "Déconnexion",
     "applicationsAdmin": "Candidatures",
     "preview": "Aperçu",
-    "resourcesAdmin": "Gérer les ressources"
+    "resourcesAdmin": "Gérer les ressources",
+    "members": "Membres"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -124,7 +125,9 @@
     "notSigned": "Non inscrits",
     "saved": "Inscription enregistrée.",
     "players": "joueurs",
-    "timezone": "Heure de Paris"
+    "timezone": "Heure de Paris",
+    "notInRoster": "Tu n'es pas encore dans le roster {size}. Un officier t'y ajoutera.",
+    "withoutCharacter": "{count} sans personnage enregistré"
   },
   "raidsAdmin": {
     "title": "Gérer les raids",
@@ -162,7 +165,10 @@
       "active": "Actif",
       "kicked": "Exclu",
       "banned": "Banni"
-    }
+    },
+    "rosters": "Rosters",
+    "rostersOf": "Rosters de {name}",
+    "saveRosters": "Enregistrer les rosters"
   },
   "errors": {
     "forbidden": "Action non autorisée.",
@@ -176,7 +182,8 @@
     "application_exists": "Tu as déjà une candidature en attente.",
     "application_reviewed": "Cette candidature a déjà été traitée.",
     "not_active": "Ce joueur est exclu ou banni : réintègre-le d'abord.",
-    "no_character": "Ce joueur n'a aucun personnage enregistré."
+    "no_character": "Ce joueur n'a aucun personnage enregistré.",
+    "not_in_roster": "Ce joueur n'est pas dans le roster de ce raid."
   },
   "application": {
     "title": "Candidature",
@@ -289,5 +296,40 @@
     "empty": "Personne.",
     "moved": "{name} → {column}",
     "dragHint": "Glisse un joueur d'une colonne à l'autre, ou utilise son menu « Déplacer ». Glisser depuis « Non inscrit » l'ajoute au raid, « Retirer » l'enlève."
+  },
+  "rosters": {
+    "list": "Rosters",
+    "badge": "Roster {size}"
+  },
+  "members": {
+    "title": "Membres de la guilde",
+    "intro": "Liste réservée aux membres de la guilde.",
+    "count": "{count} membres",
+    "character": "Personnage principal",
+    "discord": "Discord",
+    "rank": "Rang",
+    "noCharacter": "Aucun personnage enregistré",
+    "back": "Tous les membres"
+  },
+  "profile": {
+    "title": "Profil",
+    "avatarAlt": "Avatar de {name}",
+    "noMain": "Choisis ton personnage principal plus bas pour compléter ton profil.",
+    "rank": "Rang",
+    "discord": "Discord",
+    "discordPrivate": "Visible par les membres de la guilde uniquement.",
+    "noRoster": "Aucun roster pour le moment",
+    "professions": "Métiers",
+    "noProfession": "Aucun métier renseigné.",
+    "professionsAuto": "Lus depuis Battle.net.",
+    "professionsManual": "Battle.net ne fournit pas les métiers de ce personnage : renseigne-les toi-même.",
+    "editProfessions": "Modifier mes métiers",
+    "primary": "Métiers principaux (2 au plus)",
+    "secondary": "Métiers secondaires",
+    "skill": "Niveau",
+    "professionsHint": "Coche tes métiers et indique leur niveau si tu le souhaites (1 à 300).",
+    "saveProfessions": "Enregistrer mes métiers",
+    "characters": "Personnages et Battle.net",
+    "noMainOther": "Ce joueur n'a pas encore choisi de personnage principal."
   }
 }

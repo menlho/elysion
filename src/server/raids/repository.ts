@@ -6,6 +6,7 @@ import { writeAudit } from "@/server/audit";
 import type { Database } from "@/server/db";
 import { character, raidEvent, signup, user } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
+import { isInRoster } from "@/server/rosters/repository";
 import { isSignupOpen, type SignupStatus } from "./rules";
 
 type Actor = { id: string; role: "pending" | "member" | "officer" | "admin" };
@@ -114,6 +115,11 @@ export async function upsertSignup(
     .where(and(eq(character.id, input.characterId), eq(character.userId, actor.id)))
     .limit(1);
   if (!owned) throw new DomainError("character_not_owned");
+  // Seuls les joueurs affectés au roster de cette taille de raid peuvent s'y inscrire.
+  const size = getRaidInstance(event.instanceSlug)?.size;
+  if (!size || !(await isInRoster(database, actor.id, size))) {
+    throw new DomainError("not_in_roster");
+  }
 
   const values = {
     eventId: input.eventId,

@@ -8,12 +8,20 @@ import {
   Panel,
   subtleButtonClass,
 } from "@/components/ui";
-import { canAssignRole, canModerate, moderationActionsFor, USER_ROLES } from "@/lib/auth/roles";
+import { RosterBadges } from "@/components/roster-badges";
+import {
+  canAssignRole,
+  canModerate,
+  hasRole,
+  moderationActionsFor,
+  USER_ROLES,
+} from "@/lib/auth/roles";
+import { ROSTER_SIZES } from "@/lib/rosters";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
 import { listAllUsers } from "@/server/members/repository";
-import { moderateAction, setRoleAction } from "./actions";
+import { moderateAction, setRoleAction, setRostersAction } from "./actions";
 
 export default async function MembersAdminPage({
   params,
@@ -109,6 +117,50 @@ export default async function MembersAdminPage({
                       </span>
                     )}
                   </div>
+                  {u.status === "active" && hasRole(u.role, "member") && (
+                    <form
+                      action={setRostersAction}
+                      className="flex flex-wrap items-center gap-x-4 gap-y-2"
+                    >
+                      <input type="hidden" name="lang" value={lang} />
+                      <input type="hidden" name="userId" value={u.id} />
+                      <fieldset className="flex flex-wrap items-center gap-3">
+                        <legend className="sr-only">
+                          {t.rostersOf.replace("{name}", u.main?.name ?? u.name)}
+                        </legend>
+                        <span
+                          aria-hidden="true"
+                          className="font-mono text-xs uppercase tracking-widest text-muted"
+                        >
+                          {t.rosters}
+                        </span>
+                        {ROSTER_SIZES.map((size) => (
+                          <label key={size} className="flex items-center gap-1.5 font-mono text-xs">
+                            <input
+                              type="checkbox"
+                              name="roster"
+                              value={size}
+                              defaultChecked={u.rosters.includes(size)}
+                              className="size-4 accent-[#5bd6a8]"
+                            />
+                            {size}
+                          </label>
+                        ))}
+                      </fieldset>
+                      <button
+                        type="submit"
+                        className={subtleButtonClass}
+                        aria-label={`${t.saveRosters} : ${u.main?.name ?? u.name}`}
+                      >
+                        {t.saveRosters}
+                      </button>
+                      <RosterBadges
+                        rosters={u.rosters}
+                        label={dict.rosters.badge}
+                        listLabel={dict.rosters.list}
+                      />
+                    </form>
+                  )}
                   {sanctions.length > 0 && (
                     <details key={u.status} className="group">
                       <summary className="cursor-pointer font-mono text-xs uppercase tracking-widest text-muted hover:text-fg">

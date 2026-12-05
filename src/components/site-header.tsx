@@ -57,6 +57,13 @@ export function SiteHeader({
                 </Link>
               </li>
             )}
+            {hasRole(user?.role, "member") && (
+              <li>
+                <Link href={`/${lang}/membres`} className={link}>
+                  {dict.nav.members}
+                </Link>
+              </li>
+            )}
             {hasRole(user?.role, "officer") && (
               <>
                 <li>

@@ -18,7 +18,7 @@ export default async function globalSetup() {
   try {
     await migrate(db, { migrationsFolder: "./drizzle" });
     await db.execute(
-      sql`truncate table resource, application, signup, raid_event, character, session, audit_log cascade`,
+      sql`truncate table resource, application, signup, raid_event, character, roster_member, profession, session, audit_log cascade`,
     );
     await db.execute(sql`delete from "user" where is_test`);
     const { users } = await seedDemoData(db);

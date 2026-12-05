@@ -17,7 +17,7 @@ import {
 } from "@/server/raids/repository";
 import { listRosterMembers, setUserRole } from "@/server/members/repository";
 import type { ImportedCharacter } from "@/server/integrations/battlenet";
-import { createUser, startDatabase } from "./helpers";
+import { addToRoster, createUser, startDatabase } from "./helpers";
 
 let db: Database;
 let stop: () => Promise<void>;
@@ -211,8 +211,40 @@ describe("inscriptions", () => {
       [{ bnetId: id, role: "heal" }],
       id,
     );
+    await addToRoster(db, member.id, 10);
     return { raid, member, char };
   }
+
+  it("refuse un membre hors du roster de la taille du raid", async () => {
+    const { raid, member, char } = await setup();
+    const officer = await createUser(db, "officer");
+    const big = await createRaid(db, officer, {
+      instanceSlug: "onyxias-lair",
+      startsAt: tomorrow(),
+      needTank: 1,
+      needHeal: 1,
+      needDps: 1,
+      notes: null,
+    });
+    // Affecté au roster 10 seulement : Onyxia (40) lui est fermée.
+    await expectDomainError(
+      upsertSignup(db, member, {
+        eventId: big.id,
+        characterId: char.id,
+        status: "present",
+        comment: null,
+      }),
+      "not_in_roster",
+    );
+    await addToRoster(db, member.id, 40);
+    await upsertSignup(db, member, {
+      eventId: big.id,
+      characterId: char.id,
+      status: "present",
+      comment: null,
+    });
+    expect(raid.instanceSlug).toBe("barrow-deeps");
+  });
 
   it("un membre s'inscrit puis change de statut (une seule ligne)", async () => {
     const { raid, member, char } = await setup();
