@@ -32,6 +32,11 @@ describe("SiteHeader selon le rôle", () => {
       "/fr/connexion",
     );
     expect(screen.queryByRole("link", { name: "Calendrier" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Ressources" })).toHaveAttribute(
+      "href",
+      "/fr/ressources",
+    );
+    expect(screen.queryByRole("link", { name: "Gérer les ressources" })).toBeNull();
     expect(screen.getByRole("link", { name: "Recrutement" })).toHaveAttribute(
       "href",
       "/fr/candidature",
@@ -61,6 +66,10 @@ describe("SiteHeader selon le rôle", () => {
     );
     expect(screen.getByRole("link", { name: "Gérer les raids" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Membres" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Gérer les ressources" })).toHaveAttribute(
+      "href",
+      "/fr/admin/ressources",
+    );
     expect(screen.getByRole("link", { name: "Candidatures" })).toHaveAttribute(
       "href",
       "/fr/admin/candidatures",

@@ -224,6 +224,39 @@ export const application = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
+/* Ressources                                                          */
+/* ------------------------------------------------------------------ */
+
+export const resourceCategory = pgEnum("resource_category", [
+  "flask",
+  "elixir",
+  "potion",
+  "food",
+  "scroll",
+  "reagent",
+  "other",
+]);
+
+export const resource = pgTable(
+  "resource",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    category: resourceCategory("category").notNull(),
+    name: text("name").notNull(),
+    /** Identifiant d'objet Wowhead, pour l'infobulle ; null si l'objet n'y figure pas. */
+    itemId: integer("item_id"),
+    note: text("note"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    index("resource_category_idx").on(t.category, t.sortOrder),
+    check("resource_item_id_ck", sql`${t.itemId} is null or ${t.itemId} > 0`),
+  ],
+);
+
+/* ------------------------------------------------------------------ */
 /* Audit                                                               */
 /* ------------------------------------------------------------------ */
 

@@ -204,6 +204,50 @@ test.describe("officier", () => {
   });
 });
 
+test.describe("ressources", () => {
+  test.use({ storageState: state("officer") });
+
+  test("un officier ajoute une ressource, visible par tous avec son lien Wowhead", async ({
+    page,
+    browser,
+  }) => {
+    await page.goto("/fr/admin/ressources");
+    await page.getByLabel("Catégorie").selectOption("flask");
+    await page.getByLabel("Nom").fill("Flacon des Titans");
+    await page
+      .getByLabel("Objet Wowhead (facultatif)")
+      .fill("https://www.wowhead.com/classic/item=13510/flask-of-the-titans");
+    await page.getByRole("button", { name: "Ajouter" }).click();
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
+    await expectNoA11yViolations(page);
+
+    await page.getByRole("link", { name: "Modifier : Flacon des Titans" }).click();
+    await expect(page.getByRole("heading", { name: "Modifier la ressource" })).toBeVisible();
+    await page.getByLabel("Précision (facultatif)").fill("Pour Onyxia");
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
+
+    // Un visiteur voit la ressource, sans les outils de gestion.
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await context.newPage();
+    await visitor.goto("/fr/ressources");
+    const link = visitor.getByRole("link", { name: "Flacon des Titans" });
+    await expect(link).toHaveAttribute("href", "https://www.wowhead.com/classic/fr/item=13510");
+    await expect(visitor.getByText("Pour Onyxia")).toBeVisible();
+    // Le navigateur masque la valeur du nonce : on vérifie la présence des deux scripts.
+    await expect(visitor.locator("script[src='/wowhead-config.js'][nonce]")).toHaveCount(1);
+    await expect(
+      visitor.locator("script[src='https://wow.zamimg.com/js/tooltips.js'][nonce]"),
+    ).toHaveCount(1);
+    await visitor.goto("/fr/admin/ressources");
+    await expect(visitor).toHaveURL(/\/fr\/connexion$/);
+    await context.close();
+
+    await page.getByRole("button", { name: "Supprimer : Flacon des Titans" }).click();
+    await expect(page.getByText("Aucune ressource pour le moment.")).toBeVisible();
+  });
+});
+
 test.describe("sanctions", () => {
   test.use({ storageState: state("officer") });
 

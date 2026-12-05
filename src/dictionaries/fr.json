@@ -17,7 +17,8 @@
     "membersAdmin": "Membres",
     "signOut": "Déconnexion",
     "applicationsAdmin": "Candidatures",
-    "preview": "Aperçu"
+    "preview": "Aperçu",
+    "resourcesAdmin": "Gérer les ressources"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -50,9 +51,9 @@
       "title": "La guilde",
       "body": "Elysion joue sur WoW Forever et vise le contenu raid dès son ouverture."
     },
-    "soon": "Bientôt disponible",
     "open": "Ouvrir le calendrier",
-    "apply": "Postuler"
+    "apply": "Postuler",
+    "openResources": "Voir les ressources"
   },
   "footer": {
     "fanSite": "Site de fans non officiel. World of Warcraft est une marque de Blizzard Entertainment."
@@ -234,5 +235,37 @@
     "bannerPilot": "Tu pilotes le compte de test {name}",
     "exit": "Quitter l'aperçu",
     "bnetDisabled": "La liaison Battle.net n'est pas disponible pendant un aperçu."
+  },
+  "resources": {
+    "title": "Ressources",
+    "intro": "Les ressources utiles en raid. Survole un objet pour voir son détail.",
+    "empty": "Aucune ressource pour le moment.",
+    "categories": {
+      "flask": "Flacons",
+      "elixir": "Élixirs",
+      "potion": "Potions",
+      "food": "Nourriture",
+      "scroll": "Parchemins",
+      "reagent": "Composants",
+      "other": "Divers"
+    }
+  },
+  "resourcesAdmin": {
+    "title": "Gérer les ressources",
+    "create": "Nouvelle ressource",
+    "edit": "Modifier la ressource",
+    "category": "Catégorie",
+    "name": "Nom",
+    "itemId": "Objet Wowhead (facultatif)",
+    "itemIdHint": "Numéro d'objet ou lien Wowhead, pour l'infobulle.",
+    "note": "Précision (facultatif)",
+    "sortOrder": "Ordre d'affichage",
+    "submitCreate": "Ajouter",
+    "submitEdit": "Enregistrer",
+    "cancelEdit": "Annuler",
+    "editLink": "Modifier",
+    "delete": "Supprimer",
+    "list": "Liste",
+    "saved": "Modification enregistrée."
   }
 }

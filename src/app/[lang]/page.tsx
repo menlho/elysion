@@ -109,9 +109,12 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                 </a>
               )}
               {panel.id === "resources" && (
-                <p className="mt-6 font-mono text-xs uppercase tracking-widest text-warn">
-                  {dict.panels.soon}
-                </p>
+                <a
+                  href={`/${lang}/ressources`}
+                  className="mt-6 inline-block font-mono text-xs uppercase tracking-widest text-accent hover:underline"
+                >
+                  {dict.panels.openResources}
+                </a>
               )}
             </article>
           ))}

@@ -17,7 +17,8 @@
     "membersAdmin": "Members",
     "signOut": "Sign out",
     "applicationsAdmin": "Applications",
-    "preview": "Preview"
+    "preview": "Preview",
+    "resourcesAdmin": "Manage resources"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -50,9 +51,9 @@
       "title": "The guild",
       "body": "Elysion plays WoW Forever and targets raid content from day one."
     },
-    "soon": "Coming soon",
     "open": "Open the calendar",
-    "apply": "Apply"
+    "apply": "Apply",
+    "openResources": "View resources"
   },
   "footer": {
     "fanSite": "Unofficial fan site. World of Warcraft is a trademark of Blizzard Entertainment."
@@ -234,5 +235,37 @@
     "bannerPilot": "You are driving the test account {name}",
     "exit": "Exit preview",
     "bnetDisabled": "Battle.net linking is not available during a preview."
+  },
+  "resources": {
+    "title": "Resources",
+    "intro": "Useful raid resources. Hover an item to see its details.",
+    "empty": "No resources yet.",
+    "categories": {
+      "flask": "Flasks",
+      "elixir": "Elixirs",
+      "potion": "Potions",
+      "food": "Food",
+      "scroll": "Scrolls",
+      "reagent": "Reagents",
+      "other": "Other"
+    }
+  },
+  "resourcesAdmin": {
+    "title": "Manage resources",
+    "create": "New resource",
+    "edit": "Edit resource",
+    "category": "Category",
+    "name": "Name",
+    "itemId": "Wowhead item (optional)",
+    "itemIdHint": "Item number or Wowhead link, for the tooltip.",
+    "note": "Detail (optional)",
+    "sortOrder": "Display order",
+    "submitCreate": "Add",
+    "submitEdit": "Save",
+    "cancelEdit": "Cancel",
+    "editLink": "Edit",
+    "delete": "Delete",
+    "list": "List",
+    "saved": "Change saved."
   }
 }
