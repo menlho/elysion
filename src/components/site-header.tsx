@@ -89,6 +89,13 @@ export function SiteHeader({
       )}
     </>
   );
+  const burger = (
+    <HeaderMenu label={dict.nav.menu} trigger={<BurgerIcon />} className="md:hidden">
+      <nav aria-label={dict.nav.label}>
+        <ul className="py-1">{navItems(menuItem.replace("text-left", "text-right"))}</ul>
+      </nav>
+    </HeaderMenu>
+  );
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-sm">
       <a
@@ -117,7 +124,7 @@ export function SiteHeader({
             {other}
           </Link>
           {user && (
-            <div className="flex items-center gap-1">
+            <>
               {hasRole(user.role, "officer") && (
                 <HeaderMenu
                   label={
@@ -161,6 +168,8 @@ export function SiteHeader({
                   )}
                 </HeaderMenu>
               )}
+              {/* Mobile : le burger se place avant l'avatar, qui reste tout à droite. */}
+              {burger}
               <HeaderMenu
                 label={dict.nav.accountMenu}
                 trigger={<Avatar src={account?.avatarUrl ?? null} alt="" size="xs" />}
@@ -195,13 +204,9 @@ export function SiteHeader({
                   </li>
                 </ul>
               </HeaderMenu>
-            </div>
+            </>
           )}
-          <HeaderMenu label={dict.nav.menu} trigger={<BurgerIcon />} className="md:hidden">
-            <nav aria-label={dict.nav.label}>
-              <ul className="py-1">{navItems(menuItem.replace("text-left", "text-right"))}</ul>
-            </nav>
-          </HeaderMenu>
+          {!user && burger}
         </div>
       </div>
     </header>

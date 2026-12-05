@@ -227,3 +227,11 @@ describe("Menu burger (mobile)", () => {
     expect(screen.queryAllByRole("link", { name: "Recrutement" })).toHaveLength(0);
   });
 });
+
+describe("Ordre des boutons de l'en-tête", () => {
+  it("place l'avatar tout à droite, après le burger", () => {
+    render(<SiteHeader lang="fr" dict={fr} user={{ name: "O", role: "officer" }} />);
+    const names = screen.getAllByRole("button").map((b) => b.getAttribute("aria-label"));
+    expect(names).toEqual(["Notifications", "Menu de navigation", "Menu du compte"]);
+  });
+});
