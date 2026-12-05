@@ -44,27 +44,32 @@ export async function findGuildMember(database: Database, id: string) {
   return row ?? null;
 }
 
+/** Personnage principal d'un joueur, ou null. */
+export async function findMain(database: Database, userId: string): Promise<ProfileMain | null> {
+  const [main] = await database
+    .select({
+      name: character.name,
+      classSlug: character.classSlug,
+      level: character.level,
+      realm: character.realm,
+    })
+    .from(character)
+    .where(and(eq(character.userId, userId), eq(character.isMain, true)))
+    .limit(1);
+  return main ?? null;
+}
+
 /** Profil complet d'un joueur : main, rosters, avatar et métiers. */
 export async function loadProfile(
   database: Database,
   owner: { id: string; name: string; role: UserRole },
   armory: ArmoryLookup,
 ): Promise<Profile> {
-  const [mains, rosters, manualProfessions] = await Promise.all([
-    database
-      .select({
-        name: character.name,
-        classSlug: character.classSlug,
-        level: character.level,
-        realm: character.realm,
-      })
-      .from(character)
-      .where(and(eq(character.userId, owner.id), eq(character.isMain, true)))
-      .limit(1),
+  const [main, rosters, manualProfessions] = await Promise.all([
+    findMain(database, owner.id),
     getUserRosters(database, owner.id),
     listProfessions(database, owner.id),
   ]);
-  const main = mains[0] ?? null;
   const fetched = main ? await armory(main) : { avatarUrl: null, professions: null };
   return {
     id: owner.id,

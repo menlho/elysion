@@ -56,24 +56,16 @@ describe("ProfileCard", () => {
       DEFAULT_AVATAR,
     );
     // Profil d'un autre : pas de consigne de saisie.
-    expect(screen.queryByText(/renseigne-les toi-même/)).toBeNull();
+    expect(screen.queryByText(/modifiables dans les Paramètres/)).toBeNull();
   });
 
-  it("propose la saisie des métiers sur son propre profil, sauf s'ils viennent de Battle.net", () => {
-    const { rerender } = render(
-      <ProfileCard lang="fr" dict={fr} profile={base} own professionsForm={<p>formulaire</p>} />,
-    );
-    expect(screen.getByText("formulaire")).toBeInTheDocument();
-    rerender(
-      <ProfileCard
-        lang="fr"
-        dict={fr}
-        profile={{ ...base, autoProfessions: true }}
-        own
-        professionsForm={<p>formulaire</p>}
-      />,
-    );
-    expect(screen.queryByText("formulaire")).toBeNull();
+  it("renvoie vers les Paramètres pour les métiers saisis, sauf s'ils viennent de Battle.net", () => {
+    const { rerender } = render(<ProfileCard lang="fr" dict={fr} profile={base} own />);
+    expect(screen.getByText(/modifiables dans les Paramètres/)).toBeInTheDocument();
+    // Le profil est en lecture seule : aucun formulaire.
+    expect(screen.queryByRole("button")).toBeNull();
+    rerender(<ProfileCard lang="fr" dict={fr} profile={{ ...base, autoProfessions: true }} own />);
+    expect(screen.queryByText(/modifiables dans les Paramètres/)).toBeNull();
     expect(screen.getByText("Lus depuis Battle.net.")).toBeInTheDocument();
   });
 

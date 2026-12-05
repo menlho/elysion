@@ -8,7 +8,6 @@ import {
 import type { Locale } from "@/lib/i18n/config";
 
 type Labels = {
-  edit: string;
   primary: string;
   secondary: string;
   skill: string;
@@ -16,7 +15,7 @@ type Labels = {
   save: string;
 };
 
-/** Saisie manuelle des métiers, quand Battle.net ne les fournit pas. */
+/** Saisie manuelle des métiers (page Paramètres), quand Battle.net ne les fournit pas. */
 export function ProfessionsForm({
   action,
   lang,
@@ -68,19 +67,14 @@ export function ProfessionsForm({
   );
 
   return (
-    <details className="group border-t border-line pt-3">
-      <summary className="cursor-pointer font-mono text-xs uppercase tracking-widest text-accent hover:underline">
-        {labels.edit}
-      </summary>
-      <form action={action} className="mt-3 space-y-4">
-        <input type="hidden" name="lang" value={lang} />
-        <p className="text-xs text-muted">{labels.hint}</p>
-        {group("primary", labels.primary)}
-        {group("secondary", labels.secondary)}
-        <button type="submit" className={subtleButtonClass}>
-          {labels.save}
-        </button>
-      </form>
-    </details>
+    <form action={action} className="space-y-4">
+      <input type="hidden" name="lang" value={lang} />
+      <p className="text-xs text-muted">{labels.hint}</p>
+      {group("primary", labels.primary)}
+      {group("secondary", labels.secondary)}
+      <button type="submit" className={subtleButtonClass}>
+        {labels.save}
+      </button>
+    </form>
   );
 }

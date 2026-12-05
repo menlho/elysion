@@ -32,7 +32,6 @@ describe("ProfessionsForm", () => {
         lang="fr"
         current={[{ slug: "alchemy", skill: 250 }]}
         labels={{
-          edit: "Modifier",
           primary: "Principaux",
           secondary: "Secondaires",
           skill: "Niveau",

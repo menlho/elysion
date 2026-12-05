@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { AzerothMap } from "@/components/azeroth-map";
+import { getHeaderAccount } from "@/components/page-shell";
 import { SiteHeader } from "@/components/site-header";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -37,7 +38,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
-      <SiteHeader lang={lang} dict={dict} user={user} />
+      <SiteHeader lang={lang} dict={dict} user={user} account={await getHeaderAccount(user)} />
       <main id="content">
         {/* Carte */}
         <section className="relative border-b border-line">

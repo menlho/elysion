@@ -10,6 +10,8 @@
   --color-muted: #8a9c96;
   --color-accent: #5bd6a8;
   --color-warn: #e0b25b;
+  /* Pastille de notifications : rouge sobre, texte blanc lisible (contraste > 4.5). */
+  --color-alert: #c4362f;
   /* Lueur des points de raid : blanc légèrement teinté de l'accent. */
   --color-glow: #eafff6;
 
