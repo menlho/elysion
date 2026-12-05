@@ -31,6 +31,18 @@ type Props = {
   highlight?: string;
 };
 
+/** Décalages d'animation, en classes statiques (aucun style inline : CSP). */
+const PULSE_DELAYS = [
+  "[animation-delay:0s]",
+  "[animation-delay:-0.8s]",
+  "[animation-delay:-1.6s]",
+  "[animation-delay:-2.4s]",
+  "[animation-delay:-0.4s]",
+  "[animation-delay:-1.2s]",
+  "[animation-delay:-2s]",
+  "[animation-delay:-2.8s]",
+];
+
 export function AzerothMap({ raids, label, playersLabel, hrefFor, highlight }: Props) {
   return (
     <svg
@@ -91,7 +103,7 @@ export function AzerothMap({ raids, label, playersLabel, hrefFor, highlight }: P
             key={raid.slug}
             href={hrefFor(raid)}
             aria-label={`${raid.name}, ${raid.size} ${playersLabel}`}
-            className="group"
+            className="raid-link"
             data-raid={raid.slug}
           >
             {isHighlighted && (
@@ -104,6 +116,16 @@ export function AzerothMap({ raids, label, playersLabel, hrefFor, highlight }: P
                 className="pulse-ring"
               />
             )}
+            {/* Halo et point décalés d'un raid à l'autre : les points ne pulsent pas en même temps. */}
+            <circle
+              cx={raid.map.x}
+              cy={raid.map.y}
+              r="7"
+              fill="none"
+              stroke="var(--color-glow)"
+              strokeWidth="1"
+              className={`raid-halo ${PULSE_DELAYS[index % PULSE_DELAYS.length]}`}
+            />
             <circle
               cx={raid.map.x}
               cy={raid.map.y}
@@ -111,7 +133,7 @@ export function AzerothMap({ raids, label, playersLabel, hrefFor, highlight }: P
               fill="var(--color-bg)"
               stroke="var(--color-accent)"
               strokeWidth="1.5"
-              className="transition-colors group-hover:fill-[var(--color-accent)] group-focus-visible:fill-[var(--color-accent)]"
+              className={`raid-dot ${PULSE_DELAYS[index % PULSE_DELAYS.length]}`}
             />
             <line
               x1={raid.map.x + (labelLeft ? 8 : -8)}
@@ -128,7 +150,7 @@ export function AzerothMap({ raids, label, playersLabel, hrefFor, highlight }: P
               dominantBaseline="middle"
               fill="var(--color-fg)"
               fontSize="13"
-              className="font-mono"
+              className="raid-label font-mono"
             >
               {raid.name.toUpperCase()} · {raid.size}
             </text>

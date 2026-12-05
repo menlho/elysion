@@ -15,6 +15,41 @@
       "when": 1796461855298,
       "tag": "0001_calendrier",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796465823526,
+      "tag": "0002_candidatures",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796466905187,
+      "tag": "0003_comptes_de_test",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796467822105,
+      "tag": "0004_ressources",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796470356613,
+      "tag": "0005_ressources_quantite",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796470510323,
+      "tag": "0006_ressources_icones",
+      "breakpoints": true
     }
   ]
 }

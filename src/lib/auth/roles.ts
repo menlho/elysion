@@ -35,3 +35,33 @@ export function canAssignRole(params: {
   }
   return false;
 }
+
+export const MODERATION_ACTIONS = ["kick", "ban", "reinstate"] as const;
+export type ModerationAction = (typeof MODERATION_ACTIONS)[number];
+export type UserStatus = "active" | "kicked" | "banned";
+
+/**
+ * Qui peut sanctionner qui :
+ * - personne ne se sanctionne soi-même, et aucun admin ne peut être sanctionné ;
+ * - un admin peut sanctionner officiers, membres et comptes en attente ;
+ * - un officier seulement les membres et les comptes en attente.
+ */
+export function canModerate(params: {
+  actorId: string;
+  actorRole: UserRole;
+  targetId: string;
+  targetRole: UserRole;
+}): boolean {
+  const { actorId, actorRole, targetId, targetRole } = params;
+  if (actorId === targetId || targetRole === "admin") return false;
+  if (actorRole === "admin") return true;
+  if (actorRole === "officer") return targetRole === "pending" || targetRole === "member";
+  return false;
+}
+
+/** Actions de modération possibles selon l'état actuel du joueur. */
+export function moderationActionsFor(status: UserStatus): ModerationAction[] {
+  if (status === "active") return ["kick", "ban"];
+  if (status === "kicked") return ["ban", "reinstate"];
+  return ["reinstate"];
+}

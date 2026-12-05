@@ -7,6 +7,7 @@ import { adminDiscordIds, serverEnv } from "@/env";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
 import { writeAudit } from "@/server/audit";
+import { isUserBanned } from "@/server/members/repository";
 
 export const BATTLENET_PROVIDER = "battlenet";
 
@@ -99,6 +100,14 @@ function createAuth() {
           ]
         : [],
     databaseHooks: {
+      session: {
+        create: {
+          // Un compte banni ne peut plus ouvrir de session.
+          before: async (created) => {
+            if (await isUserBanned(database, created.userId)) return false;
+          },
+        },
+      },
       account: {
         create: {
           after: async (created) => {

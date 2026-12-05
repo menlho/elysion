@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { canAssignRole, hasRole, isUserRole, USER_ROLES } from "@/lib/auth/roles";
+import {
+  canAssignRole,
+  canModerate,
+  hasRole,
+  isUserRole,
+  moderationActionsFor,
+  USER_ROLES,
+} from "@/lib/auth/roles";
 
 describe("hasRole", () => {
   it("respecte la hiérarchie admin > officier > membre > en attente", () => {
@@ -65,5 +72,42 @@ describe("canAssignRole", () => {
         false,
       );
     }
+  });
+});
+
+describe("canModerate", () => {
+  const base = { actorId: "a", targetId: "b" };
+
+  it("personne ne se sanctionne soi-même ni ne sanctionne un admin", () => {
+    expect(
+      canModerate({ actorId: "a", targetId: "a", actorRole: "admin", targetRole: "member" }),
+    ).toBe(false);
+    expect(canModerate({ ...base, actorRole: "admin", targetRole: "admin" })).toBe(false);
+  });
+
+  it("un admin sanctionne officiers, membres et comptes en attente", () => {
+    for (const targetRole of ["officer", "member", "pending"] as const) {
+      expect(canModerate({ ...base, actorRole: "admin", targetRole })).toBe(true);
+    }
+  });
+
+  it("un officier ne sanctionne que membres et comptes en attente", () => {
+    expect(canModerate({ ...base, actorRole: "officer", targetRole: "member" })).toBe(true);
+    expect(canModerate({ ...base, actorRole: "officer", targetRole: "pending" })).toBe(true);
+    expect(canModerate({ ...base, actorRole: "officer", targetRole: "officer" })).toBe(false);
+  });
+
+  it("un membre ou un compte en attente ne sanctionne personne", () => {
+    for (const actorRole of ["member", "pending"] as const) {
+      expect(canModerate({ ...base, actorRole, targetRole: "pending" })).toBe(false);
+    }
+  });
+});
+
+describe("moderationActionsFor", () => {
+  it("propose les actions cohérentes avec l'état du joueur", () => {
+    expect(moderationActionsFor("active")).toEqual(["kick", "ban"]);
+    expect(moderationActionsFor("kicked")).toEqual(["ban", "reinstate"]);
+    expect(moderationActionsFor("banned")).toEqual(["reinstate"]);
   });
 });

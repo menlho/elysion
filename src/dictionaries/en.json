@@ -15,7 +15,10 @@
     "admin": "Administration",
     "raidsAdmin": "Manage raids",
     "membersAdmin": "Members",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "applicationsAdmin": "Applications",
+    "preview": "Preview",
+    "resourcesAdmin": "Manage resources"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -48,8 +51,9 @@
       "title": "The guild",
       "body": "Elysion plays WoW Forever and targets raid content from day one."
     },
-    "soon": "Coming soon",
-    "open": "Open the calendar"
+    "open": "Open the calendar",
+    "apply": "Apply",
+    "openResources": "View resources"
   },
   "footer": {
     "fanSite": "Unofficial fan site. World of Warcraft is a trademark of Blizzard Entertainment."
@@ -84,7 +88,7 @@
   },
   "account": {
     "title": "My account",
-    "pending": "Your account is waiting for an officer's approval. You can already link Battle.net and pick your characters.",
+    "pending": "Your account is waiting for an officer's approval. Send your application, link Battle.net and pick your characters.",
     "step1": "1. Link Battle.net",
     "step2": "2. Pick my characters",
     "linked": "Battle.net account linked",
@@ -100,7 +104,11 @@
     "saved": "Characters saved.",
     "current": "My characters",
     "none": "No character saved.",
-    "relink": "Reconnect Battle.net"
+    "relink": "Reconnect Battle.net",
+    "applyLink": "Send or track my application",
+    "kicked": "You have been removed from the roster. You can send a new application.",
+    "welcome": "Signed in. Welcome back, {name}!",
+    "welcomePending": "Signed in. Welcome, {name}! Your account is created: send your application whenever you like, an officer will review it."
   },
   "calendar": {
     "title": "Raid calendar",
@@ -138,13 +146,23 @@
   },
   "membersAdmin": {
     "title": "Members",
-    "intro": "Approve new accounts. Only an admin can appoint an officer or an admin.",
+    "intro": "Approve new accounts, remove or ban a player. Only an admin can appoint an officer or an admin, or sanction an officer.",
     "name": "Player",
     "main": "Main",
     "role": "Role",
     "apply": "Apply",
-    "saved": "Role updated.",
-    "you": "you"
+    "saved": "Change saved.",
+    "you": "you",
+    "moderation": "Sanctions",
+    "kick": "Remove",
+    "ban": "Ban",
+    "reinstate": "Reinstate",
+    "moderationHelp": "Removing takes the player off the roster and their upcoming sign-ups; they can apply again. Banning also ends their sessions and blocks any sign-in.",
+    "statuses": {
+      "active": "Active",
+      "kicked": "Removed",
+      "banned": "Banned"
+    }
   },
   "errors": {
     "forbidden": "Action not allowed.",
@@ -153,6 +171,129 @@
     "character_not_owned": "This character is not yours.",
     "invalid_role": "This role is not possible for this class.",
     "invalid_input": "Invalid input.",
-    "battlenet_unavailable": "Battle.net is not responding right now."
+    "battlenet_unavailable": "Battle.net is not responding right now.",
+    "already_member": "You are already part of the guild.",
+    "application_exists": "You already have a pending application.",
+    "application_reviewed": "This application has already been handled.",
+    "not_active": "This player is removed or banned: reinstate them first.",
+    "no_character": "This player has no saved character."
+  },
+  "application": {
+    "title": "Application",
+    "intro": "A few lines to get to know you. An officer reads every application and contacts you through your BattleTag or Discord.",
+    "signInFirst": "Sign in with Discord first: your application will be linked to your account and you can follow the answer.",
+    "alreadyMember": "You are already part of the guild.",
+    "characterName": "In-game name",
+    "firstName": "First name",
+    "lastName": "Last name",
+    "nameHint": "2 to 12 letters each. The last name is optional.",
+    "battletag": "BattleTag",
+    "battletagPlaceholder": "Name#1234",
+    "age": "Age",
+    "availability": "Availability",
+    "availabilityHint": "Days and times you can raid.",
+    "message": "Message",
+    "messageHint": "Introduce yourself: your background, what you look for in a guild.",
+    "submit": "Send my application",
+    "saved": "Application sent. An officer will read it.",
+    "sentTitle": "Application sent",
+    "sentOn": "Sent on {date}. An officer will read it.",
+    "rejected": "Your previous application was not accepted. You can send a new one.",
+    "accountLink": "Back to my account"
+  },
+  "applicationsAdmin": {
+    "title": "Applications",
+    "intro": "Accepting an application approves the account as a member. Every decision is recorded in the log.",
+    "pending": "Pending",
+    "empty": "No pending application.",
+    "history": "Recent decisions",
+    "discord": "Discord:",
+    "accept": "Accept",
+    "reject": "Decline",
+    "saved": "Decision saved.",
+    "statuses": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "rejected": "Declined"
+    }
+  },
+  "preview": {
+    "title": "View as",
+    "intro": "Check the site from another player's point of view. Viewing a real player is read-only; a test account can be fully driven. Every preview is logged and expires after two hours.",
+    "viewTitle": "View as",
+    "viewHelp": "Pick a signed-out visitor or a player. No action is possible while viewing a real player.",
+    "target": "Player",
+    "visitor": "Signed-out visitor",
+    "view": "View",
+    "createTitle": "Create a test account",
+    "createHelp": "The account starts as pending with a placeholder character. Drive it to send an application, accept it with your account, then sign it up for raids.",
+    "name": "Account name",
+    "characterName": "Character",
+    "class": "Class",
+    "create": "Create test account",
+    "listTitle": "Test accounts",
+    "empty": "No test account.",
+    "pilot": "Drive",
+    "delete": "Delete",
+    "saved": "Change saved.",
+    "bannerVisitor": "Preview: signed-out visitor",
+    "bannerReadOnly": "Preview of {name}: read-only",
+    "bannerPilot": "You are driving the test account {name}",
+    "exit": "Exit preview",
+    "bnetDisabled": "Battle.net linking is not available during a preview."
+  },
+  "resources": {
+    "title": "Resources",
+    "intro": "Useful raid resources. Hover an item to see its details.",
+    "empty": "No resources yet.",
+    "quantityMax": "As many as possible",
+    "quantity": "× {n}",
+    "categories": {
+      "flask": "Flasks",
+      "elixir": "Elixirs",
+      "potion": "Potions",
+      "food": "Food",
+      "scroll": "Scrolls",
+      "reagent": "Reagents",
+      "other": "Miscellaneous"
+    },
+    "count": "{n} items"
+  },
+  "resourcesAdmin": {
+    "title": "Manage resources",
+    "create": "New resource",
+    "edit": "Edit resource",
+    "note": "Detail (optional)",
+    "category": "Category",
+    "categoryAuto": "Automatic, from the name",
+    "quantity": "Quantity",
+    "quantityMax": "As many as possible",
+    "quantityHint": "Tick “As many as possible” when there is no set amount.",
+    "submitCreate": "Add",
+    "submitEdit": "Save",
+    "cancelEdit": "Cancel",
+    "editLink": "Edit",
+    "delete": "Delete",
+    "list": "List",
+    "saved": "Change saved.",
+    "search": "Item",
+    "searchPlaceholder": "Type an item name, e.g. Flask of the Titans",
+    "searchLanguage": "Search language",
+    "searchLoading": "Searching Wowhead…",
+    "searchNoResult": "No item found.",
+    "searchUnavailable": "Wowhead is not responding. You can save the name as is.",
+    "searchSelected": "Wowhead item #{id} selected.",
+    "searchClear": "Remove link"
+  },
+  "composition": {
+    "title": "Raid composition",
+    "open": "Compose",
+    "back": "Back to raids",
+    "moveTo": "Move {name}",
+    "remove": "Remove",
+    "search": "Find a player",
+    "empty": "Nobody.",
+    "moved": "{name} → {column}",
+    "dragHint": "Drag a player from one column to another, or use their “Move” menu. Dragging from “Not signed up” adds them to the raid, “Remove” takes them out."
   }
 }

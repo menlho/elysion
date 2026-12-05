@@ -22,7 +22,10 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
         <Panel>
           <p className="mb-6 text-sm text-muted">{dict.auth.intro}</p>
           {discordReady ? (
-            <DiscordSignInButton label={dict.auth.discord} callbackURL={`/${lang}/compte`} />
+            <DiscordSignInButton
+              label={dict.auth.discord}
+              callbackURL={`/${lang}/compte?bienvenue=1`}
+            />
           ) : (
             <Notice tone="info">{dict.auth.unavailable}</Notice>
           )}

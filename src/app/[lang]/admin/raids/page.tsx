@@ -141,6 +141,13 @@ export default async function RaidsAdminPage({
                       </div>
                       <div className="flex gap-2">
                         <Link
+                          href={`/${lang}/admin/raids/${raid.id}`}
+                          className={subtleButtonClass}
+                          aria-label={`${dict.composition.open} : ${instance?.name}, ${formatRaidDate(raid.startsAt, lang)}`}
+                        >
+                          {dict.composition.open}
+                        </Link>
+                        <Link
                           href={`/${lang}/admin/raids?edit=${raid.id}`}
                           className={subtleButtonClass}
                         >

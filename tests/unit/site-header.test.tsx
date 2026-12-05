@@ -32,6 +32,15 @@ describe("SiteHeader selon le rôle", () => {
       "/fr/connexion",
     );
     expect(screen.queryByRole("link", { name: "Calendrier" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Ressources" })).toHaveAttribute(
+      "href",
+      "/fr/ressources",
+    );
+    expect(screen.queryByRole("link", { name: "Gérer les ressources" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Recrutement" })).toHaveAttribute(
+      "href",
+      "/fr/candidature",
+    );
   });
 
   it("un compte en attente n'a pas accès au calendrier", () => {
@@ -47,6 +56,8 @@ describe("SiteHeader selon le rôle", () => {
       "/fr/calendrier",
     );
     expect(screen.queryByRole("link", { name: "Gérer les raids" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Recrutement" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Candidatures" })).toBeNull();
   });
 
   it("un officier voit l'administration, et la bascule de langue garde la page", () => {
@@ -55,9 +66,26 @@ describe("SiteHeader selon le rôle", () => {
     );
     expect(screen.getByRole("link", { name: "Gérer les raids" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Membres" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Gérer les ressources" })).toHaveAttribute(
+      "href",
+      "/fr/admin/ressources",
+    );
+    expect(screen.getByRole("link", { name: "Candidatures" })).toHaveAttribute(
+      "href",
+      "/fr/admin/candidatures",
+    );
+    expect(screen.queryByRole("link", { name: "Aperçu" })).toBeNull();
     expect(screen.getByRole("link", { name: "Langue : EN" })).toHaveAttribute(
       "href",
       "/en/admin/raids",
+    );
+  });
+
+  it("seul un admin voit l'aperçu", () => {
+    render(<SiteHeader lang="fr" dict={fr} user={{ name: "A", role: "admin" }} />);
+    expect(screen.getByRole("link", { name: "Aperçu" })).toHaveAttribute(
+      "href",
+      "/fr/admin/apercu",
     );
   });
 });
