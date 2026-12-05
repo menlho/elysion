@@ -1,3 +1,4 @@
+import { hasRole } from "@/lib/auth/roles";
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
 import { buttonClass, CharacterName, inputClass, Notice, PageTitle } from "@/components/ui";
@@ -74,6 +75,14 @@ export default async function CalendarPage({
                   <p className="mt-1 font-mono text-sm text-muted first-letter:uppercase">
                     {formatRaidDate(raid.startsAt, lang)} · {instance?.size} {dict.calendar.players}
                   </p>
+                  {hasRole(user.role, "officer") && (
+                    <Link
+                      href={`/${lang}/admin/raids/${raid.id}`}
+                      className="mt-2 inline-block font-mono text-xs uppercase tracking-widest text-accent hover:underline"
+                    >
+                      {dict.composition.open}
+                    </Link>
+                  )}
                 </div>
                 <dl className="flex gap-4 font-mono text-sm">
                   {COMBAT_ROLES.map((role) => (

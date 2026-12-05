@@ -173,7 +173,8 @@
     "already_member": "You are already part of the guild.",
     "application_exists": "You already have a pending application.",
     "application_reviewed": "This application has already been handled.",
-    "not_active": "This player is removed or banned: reinstate them first."
+    "not_active": "This player is removed or banned: reinstate them first.",
+    "no_character": "This player has no saved character."
   },
   "application": {
     "title": "Application",
@@ -267,5 +268,16 @@
     "delete": "Delete",
     "list": "List",
     "saved": "Change saved."
+  },
+  "composition": {
+    "title": "Raid composition",
+    "open": "Compose",
+    "back": "Back to raids",
+    "moveTo": "Move {name}",
+    "remove": "Remove",
+    "search": "Find a player",
+    "empty": "Nobody.",
+    "moved": "{name} → {column}",
+    "dragHint": "Drag a player from one column to another, or use their “Move” menu. Dragging from “Not signed up” adds them to the raid, “Remove” takes them out."
   }
 }

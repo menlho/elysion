@@ -204,6 +204,41 @@ test.describe("officier", () => {
   });
 });
 
+test.describe("composition du raid", () => {
+  test.use({ storageState: state("officer") });
+
+  test("un officier ajoute, déplace et retire un joueur", async ({ page }) => {
+    await page.goto("/fr/calendrier");
+    await page
+      .getByRole("article")
+      .filter({ hasText: "Onyxia's Lair" })
+      .getByRole("link", { name: "Composer" })
+      .click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Onyxia's Lair");
+    const column = (name: string) => page.getByRole("region", { name: new RegExp(`^${name}`) });
+    await expect(column("Présent").getByText("Sylwen")).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    // Glisser-déposer : Aldren (non inscrit) passe sur le banc.
+    await column("Non inscrit").getByText("Aldren").dragTo(column("Bench"));
+    await expect(page.getByRole("status")).toHaveText("Aldren → Bench");
+    await expect(column("Bench").getByText("Aldren")).toBeVisible();
+
+    // Menu (clavier, mobile) : vers Absent.
+    await column("Bench").getByLabel("Déplacer Aldren").selectOption("absent");
+    await expect(column("Absent").getByText("Aldren")).toBeVisible();
+
+    // Le changement est visible dans le calendrier après rechargement.
+    await page.reload();
+    await expect(column("Absent").getByText("Aldren")).toBeVisible();
+
+    await column("Absent").getByRole("button", { name: "Retirer : Aldren" }).click();
+    await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
+    await page.reload();
+    await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
+  });
+});
+
 test.describe("ressources", () => {
   test.use({ storageState: state("officer") });
 

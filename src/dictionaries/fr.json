@@ -173,7 +173,8 @@
     "already_member": "Tu fais déjà partie de la guilde.",
     "application_exists": "Tu as déjà une candidature en attente.",
     "application_reviewed": "Cette candidature a déjà été traitée.",
-    "not_active": "Ce joueur est exclu ou banni : réintègre-le d'abord."
+    "not_active": "Ce joueur est exclu ou banni : réintègre-le d'abord.",
+    "no_character": "Ce joueur n'a aucun personnage enregistré."
   },
   "application": {
     "title": "Candidature",
@@ -267,5 +268,16 @@
     "delete": "Supprimer",
     "list": "Liste",
     "saved": "Modification enregistrée."
+  },
+  "composition": {
+    "title": "Composition du raid",
+    "open": "Composer",
+    "back": "Retour aux raids",
+    "moveTo": "Déplacer {name}",
+    "remove": "Retirer",
+    "search": "Chercher un joueur",
+    "empty": "Personne.",
+    "moved": "{name} → {column}",
+    "dragHint": "Glisse un joueur d'une colonne à l'autre, ou utilise son menu « Déplacer ». Glisser depuis « Non inscrit » l'ajoute au raid, « Retirer » l'enlève."
   }
 }

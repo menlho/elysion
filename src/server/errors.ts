@@ -10,7 +10,8 @@ export type DomainErrorCode =
   | "already_member"
   | "application_exists"
   | "application_reviewed"
-  | "not_active";
+  | "not_active"
+  | "no_character";
 
 export class DomainError extends Error {
   constructor(readonly code: DomainErrorCode) {
