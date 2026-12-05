@@ -1,0 +1,109 @@
+import { notFound } from "next/navigation";
+import { AzerothMap } from "@/components/azeroth-map";
+import { SiteHeader } from "@/components/site-header";
+import { isLocale } from "@/lib/i18n/config";
+import { getDictionary } from "@/lib/i18n/dictionaries";
+import { RAID_INSTANCES, RAID_UNLOCK_DATE } from "@/lib/game/raids";
+
+export default async function HomePage({ params }: PageProps<"/[lang]">) {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound();
+  const dict = await getDictionary(lang);
+
+  const unlock = new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Europe/Paris",
+  }).format(new Date(`${RAID_UNLOCK_DATE}T12:00:00Z`));
+
+  const panels = [
+    { id: "calendar", ...dict.panels.calendar },
+    { id: "recruitment", ...dict.panels.recruitment },
+    { id: "resources", ...dict.panels.resources },
+    { id: "guild", ...dict.panels.guild },
+  ];
+
+  return (
+    <>
+      <SiteHeader lang={lang} dict={dict} />
+      <main id="content">
+        {/* Carte */}
+        <section className="relative border-b border-line">
+          <div className="mx-auto aspect-[1000/560] max-h-[72dvh] w-full max-w-[calc(72dvh*1000/560)]">
+            <AzerothMap
+              raids={RAID_INSTANCES}
+              label={dict.hero.mapLabel}
+              playersLabel={dict.hero.players}
+              hrefFor={() => `/${lang}#calendar`}
+              highlight="onyxias-lair"
+            />
+          </div>
+          <div className="border-t border-line px-4 py-6 sm:pointer-events-none sm:absolute sm:bottom-6 sm:right-6 sm:border sm:bg-bg/85 sm:px-6 sm:py-5 lg:bottom-10 lg:right-10">
+            <p className="font-mono text-xs uppercase tracking-[0.3em] text-accent">
+              {dict.hero.eyebrow}
+            </p>
+            <h1 className="mt-2 font-display text-4xl font-medium uppercase tracking-[0.3em] lg:text-5xl">
+              {dict.hero.title}
+            </h1>
+            <p className="mt-3 max-w-xs text-sm text-muted">{dict.hero.tagline}</p>
+          </div>
+        </section>
+
+        {/* Bandeau d'état */}
+        <section className="border-b border-line">
+          <div className="mx-auto grid max-w-7xl grid-cols-2 sm:grid-cols-4">
+            <dl className="contents">
+              <div className="border-r border-line px-4 py-5 sm:px-6">
+                <dt className="font-mono text-xs uppercase tracking-widest text-muted">
+                  {dict.status.unlock}
+                </dt>
+                <dd className="mt-1 font-mono text-lg">{unlock}</dd>
+              </div>
+              <div className="px-4 py-5 sm:border-r sm:border-line sm:px-6">
+                <dt className="font-mono text-xs uppercase tracking-widest text-muted">
+                  {dict.status.raids}
+                </dt>
+                <dd className="mt-1 font-mono text-lg">{RAID_INSTANCES.length}</dd>
+              </div>
+              <div className="border-r border-t border-line px-4 py-5 sm:border-t-0 sm:px-6">
+                <dt className="font-mono text-xs uppercase tracking-widest text-muted">
+                  {dict.status.server}
+                </dt>
+                <dd className="mt-1 font-mono text-lg">{dict.status.serverValue}</dd>
+              </div>
+            </dl>
+            <div className="flex items-center border-t border-line px-4 py-5 sm:border-t-0 sm:px-6">
+              <a
+                href={`/${lang}#recruitment`}
+                className="w-full border border-accent px-4 py-2 text-center text-sm uppercase tracking-widest text-accent hover:bg-accent hover:text-bg"
+              >
+                {dict.status.apply}
+              </a>
+            </div>
+          </div>
+        </section>
+
+        {/* Panneaux */}
+        <section className="mx-auto grid max-w-7xl gap-px bg-line sm:grid-cols-2 lg:grid-cols-4">
+          {panels.map((panel) => (
+            <article key={panel.id} id={panel.id} className="scroll-mt-16 bg-bg p-6">
+              <h2 className="font-display text-sm uppercase tracking-[0.25em]">{panel.title}</h2>
+              <p className="mt-3 text-sm text-muted">{panel.body}</p>
+              {panel.id !== "guild" && (
+                <p className="mt-6 font-mono text-xs uppercase tracking-widest text-warn">
+                  {dict.panels.soon}
+                </p>
+              )}
+            </article>
+          ))}
+        </section>
+      </main>
+      <footer className="border-t border-line">
+        <p className="mx-auto max-w-7xl px-4 py-6 font-mono text-xs text-muted sm:px-6">
+          {dict.footer.fanSite}
+        </p>
+      </footer>
+    </>
+  );
+}
