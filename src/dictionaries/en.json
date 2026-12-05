@@ -11,14 +11,15 @@
     "signIn": "Sign in",
     "language": "Language",
     "skip": "Skip to content",
-    "account": "My account",
+    "account": "My profile",
     "admin": "Administration",
     "raidsAdmin": "Manage raids",
-    "membersAdmin": "Members",
+    "membersAdmin": "Manage members",
     "signOut": "Sign out",
     "applicationsAdmin": "Applications",
     "preview": "Preview",
-    "resourcesAdmin": "Manage resources"
+    "resourcesAdmin": "Manage resources",
+    "members": "Members"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -124,7 +125,9 @@
     "notSigned": "Not signed up",
     "saved": "Sign-up saved.",
     "players": "players",
-    "timezone": "Paris time"
+    "timezone": "Paris time",
+    "notInRoster": "You are not in the {size} roster yet. An officer will add you.",
+    "withoutCharacter": "{count} without a saved character"
   },
   "raidsAdmin": {
     "title": "Manage raids",
@@ -162,7 +165,10 @@
       "active": "Active",
       "kicked": "Removed",
       "banned": "Banned"
-    }
+    },
+    "rosters": "Rosters",
+    "rostersOf": "{name}'s rosters",
+    "saveRosters": "Save rosters"
   },
   "errors": {
     "forbidden": "Action not allowed.",
@@ -176,7 +182,8 @@
     "application_exists": "You already have a pending application.",
     "application_reviewed": "This application has already been handled.",
     "not_active": "This player is removed or banned: reinstate them first.",
-    "no_character": "This player has no saved character."
+    "no_character": "This player has no saved character.",
+    "not_in_roster": "This player is not in the roster for this raid."
   },
   "application": {
     "title": "Application",
@@ -289,5 +296,38 @@
     "empty": "Nobody.",
     "moved": "{name} → {column}",
     "dragHint": "Drag a player from one column to another, or use their “Move” menu. Dragging from “Not signed up” adds them to the raid, “Remove” takes them out."
+  },
+  "rosters": {
+    "list": "Rosters",
+    "badge": "{size} roster"
+  },
+  "members": {
+    "title": "Guild members",
+    "intro": "This list is only visible to guild members.",
+    "count": "{count} members",
+    "character": "Main character",
+    "discord": "Discord",
+    "rank": "Rank",
+    "noCharacter": "No saved character"
+  },
+  "profile": {
+    "title": "Profile",
+    "avatarAlt": "{name}'s avatar",
+    "noMain": "Pick your main character below to complete your profile.",
+    "rank": "Rank",
+    "discord": "Discord",
+    "discordPrivate": "Only visible to guild members.",
+    "noRoster": "No roster yet",
+    "professions": "Professions",
+    "noProfession": "No profession set.",
+    "professionsAuto": "Read from Battle.net.",
+    "professionsManual": "Battle.net does not provide this character's professions: set them yourself.",
+    "editProfessions": "Edit my professions",
+    "primary": "Primary professions (2 at most)",
+    "secondary": "Secondary professions",
+    "skill": "Skill",
+    "professionsHint": "Tick your professions and add their skill level if you like (1 to 300).",
+    "saveProfessions": "Save my professions",
+    "characters": "Characters and Battle.net"
   }
 }

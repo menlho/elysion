@@ -1,10 +1,12 @@
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { hasRole, type UserRole } from "@/lib/auth/roles";
 import type { CombatRole } from "@/lib/game/classes";
+import { getRaidInstance } from "@/lib/game/raids";
 import { writeAudit } from "@/server/audit";
 import type { Database } from "@/server/db";
-import { character, raidEvent, signup, user } from "@/server/db/schema";
+import { character, raidEvent, rosterMember, signup, user } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
+import { isInRoster } from "@/server/rosters/repository";
 import type { SignupStatus } from "./rules";
 
 type Actor = { id: string; role: UserRole };
@@ -32,16 +34,27 @@ function assertOfficer(actor: Actor) {
   if (!hasRole(actor.role, "officer")) throw new DomainError("forbidden");
 }
 
-/** Tous les membres actifs du roster, avec leur inscription éventuelle à ce raid. */
+/**
+ * Membres actifs affectés au roster de la taille de ce raid, avec leur inscription éventuelle.
+ * Un joueur hors roster déjà inscrit reste visible tant que son inscription existe.
+ */
 export async function getRaidComposition(database: Database, eventId: string) {
   const [event] = await database.select().from(raidEvent).where(eq(raidEvent.id, eventId)).limit(1);
   if (!event) return null;
+  const size = getRaidInstance(event.instanceSlug)?.size ?? null;
 
-  const members = await database
-    .select({ id: user.id, name: user.name })
-    .from(user)
-    .where(and(inArray(user.role, ["member", "officer", "admin"]), eq(user.status, "active")))
-    .orderBy(asc(user.name));
+  const members =
+    size === null
+      ? []
+      : await database
+          .select({ id: user.id, name: user.name })
+          .from(user)
+          .innerJoin(
+            rosterMember,
+            and(eq(rosterMember.userId, user.id), eq(rosterMember.size, size)),
+          )
+          .where(and(inArray(user.role, ["member", "officer", "admin"]), eq(user.status, "active")))
+          .orderBy(asc(user.name));
   const signups = await database.select().from(signup).where(eq(signup.eventId, eventId));
   const ids = [...new Set([...members.map((m) => m.id), ...signups.map((s) => s.userId)])];
   const chars =
@@ -105,7 +118,7 @@ export async function officerSetSignup(
 ) {
   assertOfficer(actor);
   const [event] = await database
-    .select({ id: raidEvent.id })
+    .select({ id: raidEvent.id, instanceSlug: raidEvent.instanceSlug })
     .from(raidEvent)
     .where(eq(raidEvent.id, input.eventId))
     .limit(1);
@@ -123,7 +136,8 @@ export async function officerSetSignup(
     .from(signup)
     .where(and(eq(signup.eventId, input.eventId), eq(signup.userId, input.userId)))
     .limit(1);
-  // Un nouvel inscrit doit être un membre actif ; un inscrit existant peut toujours être déplacé.
+  // Un nouvel inscrit doit être un membre actif du roster ; un inscrit existant peut toujours
+  // être déplacé.
   if (!existing && (!hasRole(player.role, "member") || player.status !== "active")) {
     throw new DomainError("forbidden");
   }
@@ -136,6 +150,12 @@ export async function officerSetSignup(
   const characterId = input.characterId ?? existing?.characterId ?? owned[0]?.id;
   if (!characterId) throw new DomainError("no_character");
   if (!owned.some((c) => c.id === characterId)) throw new DomainError("character_not_owned");
+  if (!existing) {
+    const size = getRaidInstance(event.instanceSlug)?.size;
+    if (!size || !(await isInRoster(database, input.userId, size))) {
+      throw new DomainError("not_in_roster");
+    }
+  }
 
   if (existing?.status === input.status && existing.characterId === characterId) return;
 

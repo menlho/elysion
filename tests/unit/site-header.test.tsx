@@ -46,7 +46,7 @@ describe("SiteHeader selon le rôle", () => {
   it("un compte en attente n'a pas accès au calendrier", () => {
     render(<SiteHeader lang="fr" dict={fr} user={{ name: "R", role: "pending" }} />);
     expect(screen.queryByRole("link", { name: "Calendrier" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Mon compte" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Mon profil" })).toBeInTheDocument();
   });
 
   it("un membre voit le calendrier mais pas l'administration", () => {
@@ -65,7 +65,7 @@ describe("SiteHeader selon le rôle", () => {
       <SiteHeader lang="fr" dict={fr} user={{ name: "O", role: "officer" }} path="/admin/raids" />,
     );
     expect(screen.getByRole("link", { name: "Gérer les raids" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Membres" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Gérer les membres" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Gérer les ressources" })).toHaveAttribute(
       "href",
       "/fr/admin/ressources",

@@ -2,6 +2,7 @@
 import { headers } from "next/headers";
 import { z } from "zod";
 import { COMBAT_ROLES } from "@/lib/game/classes";
+import { parseProfessionsForm } from "@/lib/game/professions";
 import { runAction, langFrom } from "@/server/action-utils";
 import { getBattlenetAccessToken } from "@/server/auth/battlenet";
 import { getViewAs, requireActionRole } from "@/server/auth/session";
@@ -9,6 +10,7 @@ import { saveImportedCharacters } from "@/server/characters/repository";
 import { db } from "@/server/db";
 import { DomainError } from "@/server/errors";
 import { fetchForeverCharacters } from "@/server/integrations/battlenet";
+import { saveProfessions } from "@/server/professions/repository";
 
 const bnetId = z.string().regex(/^\d{1,20}$/);
 
@@ -54,5 +56,15 @@ export async function saveCharactersAction(formData: FormData) {
       })),
       parsed.data.main,
     );
+  });
+}
+
+export async function saveProfessionsAction(formData: FormData) {
+  const lang = langFrom(formData);
+  await runAction(`/${lang}/compte`, async () => {
+    const current = await requireActionRole("pending");
+    const parsed = parseProfessionsForm(formData);
+    if (!parsed.success) throw new DomainError("invalid_input");
+    await saveProfessions(db(), current.id, parsed.data);
   });
 }

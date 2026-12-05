@@ -2,7 +2,7 @@ import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testconta
 import { migrate } from "drizzle-orm/postgres-js/migrator";
 import { randomUUID } from "node:crypto";
 import { createDatabase, type Database } from "@/server/db/client";
-import { user } from "@/server/db/schema";
+import { rosterMember, user } from "@/server/db/schema";
 import type { UserRole } from "@/lib/auth/roles";
 
 export async function startDatabase() {
@@ -24,4 +24,12 @@ export async function createUser(db: Database, role: UserRole, name = `user-${ro
   const id = randomUUID();
   await db.insert(user).values({ id, name, email: `${id}@test.invalid`, role });
   return { id, role, name };
+}
+
+/** Affecte directement un joueur à des rosters (sans passer par un officier). */
+export async function addToRoster(db: Database, userId: string, ...sizes: (10 | 20 | 40)[]) {
+  await db
+    .insert(rosterMember)
+    .values(sizes.map((size) => ({ userId, size })))
+    .onConflictDoNothing();
 }

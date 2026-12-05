@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { buildCsp, generateNonce, WOWHEAD_ORIGINS } from "@/lib/security/csp";
+import {
+  BLIZZARD_RENDER_ORIGIN,
+  buildCsp,
+  generateNonce,
+  WOWHEAD_ORIGINS,
+} from "@/lib/security/csp";
 
 const nonce = "YWJjZGVmZ2hpamtsbW5vcA==";
 
@@ -36,11 +41,19 @@ describe("buildCsp", () => {
     expect(directive(csp, "base-uri")).toEqual(["'self'"]);
   });
 
-  it("n'ouvre que les origines Wowhead vers l'extérieur", () => {
+  it("n'ouvre que les origines Wowhead et les avatars Blizzard vers l'extérieur", () => {
     const csp = buildCsp(nonce, { isDev: false, upgradeInsecure: true });
     const external = csp.match(/https:\/\/[^\s;]+/g) ?? [];
-    const allowed = new Set<string>(Object.values(WOWHEAD_ORIGINS));
+    const allowed = new Set<string>([...Object.values(WOWHEAD_ORIGINS), BLIZZARD_RENDER_ORIGIN]);
     expect(external.every((origin) => allowed.has(origin))).toBe(true);
+  });
+
+  it("n'autorise les avatars Blizzard qu'en image", () => {
+    const csp = buildCsp(nonce, { isDev: false, upgradeInsecure: true });
+    expect(directive(csp, "img-src")).toContain(BLIZZARD_RENDER_ORIGIN);
+    for (const name of ["script-src", "style-src", "connect-src", "font-src", "default-src"]) {
+      expect(directive(csp, name)).not.toContain(BLIZZARD_RENDER_ORIGIN);
+    }
   });
 
   it("ajoute upgrade-insecure-requests seulement en HTTPS", () => {

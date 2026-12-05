@@ -7,6 +7,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   smallint,
   text,
   timestamp,
@@ -135,6 +136,45 @@ export const character = pgTable(
       .on(t.userId)
       .where(sql`${t.isMain}`),
     check("character_level_ck", sql`${t.level} between 1 and 60`),
+  ],
+);
+
+/* ------------------------------------------------------------------ */
+/* Rosters et métiers                                                  */
+/* ------------------------------------------------------------------ */
+
+/** Affectation manuelle d'un joueur à un roster (10, 20 ou 40), faite par un officier. */
+export const rosterMember = pgTable(
+  "roster_member",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    size: smallint("size").notNull(),
+    assignedBy: text("assigned_by").references(() => user.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.size] }),
+    index("roster_member_size_idx").on(t.size),
+    check("roster_member_size_ck", sql`${t.size} in (10, 20, 40)`),
+  ],
+);
+
+/** Métiers déclarés par le joueur (repli quand Battle.net ne les fournit pas). */
+export const profession = pgTable(
+  "profession",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    slug: text("slug").notNull(),
+    skill: smallint("skill"),
+    ...timestamps,
+  },
+  (t) => [
+    primaryKey({ columns: [t.userId, t.slug] }),
+    check("profession_skill_ck", sql`${t.skill} is null or ${t.skill} between 1 and 300`),
   ],
 );
 

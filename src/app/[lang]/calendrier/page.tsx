@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
 import { buttonClass, CharacterName, inputClass, Notice, PageTitle } from "@/components/ui";
 import { COMBAT_ROLES } from "@/lib/game/classes";
+import { canJoinRaid } from "@/lib/rosters";
 import { getRaidInstance } from "@/lib/game/raids";
 import { formatRaidDate } from "@/lib/time";
 import { requirePageRole } from "@/server/auth/session";
@@ -29,6 +30,7 @@ export default async function CalendarPage({
   ]);
   const now = new Date();
   const mainId = characters.find((c) => c.isMain)?.id ?? characters[0]?.id;
+  const myRosters = members.find((m) => m.id === user.id)?.rosters ?? [];
   const err = errorMessage(dict, error);
 
   return (
@@ -51,10 +53,15 @@ export default async function CalendarPage({
           const summary = summarize(raid.roster);
           const mine = raid.roster.find((l) => l.userId === user.id);
           const open = isSignupOpen(raid, now);
+          // Seuls les joueurs affectés au roster de cette taille apparaissent dans ce raid.
+          const inRoster = members.filter((m) => canJoinRaid(m.rosters, instance?.size));
+          const canSignUp = canJoinRaid(myRosters, instance?.size);
           const missing = notSignedUp(
-            members,
+            inRoster,
             raid.roster.map((l) => l.userId),
           );
+          const missingNamed = missing.filter((m) => m.main);
+          const missingUnnamed = missing.length - missingNamed.length;
           const needs = { tank: raid.needTank, heal: raid.needHeal, dps: raid.needDps };
 
           return (
@@ -115,6 +122,10 @@ export default async function CalendarPage({
                   </h3>
                   {!open ? (
                     <p className="font-mono text-sm text-warn">{dict.calendar.closed}</p>
+                  ) : !canSignUp ? (
+                    <p className="text-sm text-muted">
+                      {dict.calendar.notInRoster.replace("{size}", String(instance?.size ?? ""))}
+                    </p>
                   ) : characters.length === 0 ? (
                     <p className="text-sm text-muted">{dict.calendar.noCharacter}</p>
                   ) : (
@@ -205,10 +216,26 @@ export default async function CalendarPage({
                       <span>{dict.calendar.notSigned}</span>
                       <span>{missing.length}</span>
                     </h3>
-                    <ul className="space-y-1 text-sm text-muted">
-                      {missing.map((m) => (
-                        <li key={m.id}>{m.name}</li>
-                      ))}
+                    <ul className="space-y-1 text-sm">
+                      {missingNamed.map((m) =>
+                        m.main ? (
+                          <li key={m.id}>
+                            <CharacterName
+                              name={m.main.name}
+                              classSlug={m.main.classSlug}
+                              lang={lang}
+                            />
+                          </li>
+                        ) : null,
+                      )}
+                      {missingUnnamed > 0 && (
+                        <li className="text-xs text-muted">
+                          {dict.calendar.withoutCharacter.replace(
+                            "{count}",
+                            String(missingUnnamed),
+                          )}
+                        </li>
+                      )}
                     </ul>
                   </section>
                 </div>

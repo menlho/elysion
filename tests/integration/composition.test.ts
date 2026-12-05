@@ -8,7 +8,7 @@ import {
   officerRemoveSignup,
   officerSetSignup,
 } from "@/server/raids/composition";
-import { createUser, startDatabase } from "./helpers";
+import { addToRoster, createUser, startDatabase } from "./helpers";
 
 let db: Database;
 let stop: () => Promise<void>;
@@ -31,8 +31,9 @@ async function raid(startsAt = new Date(Date.now() - 3600_000)) {
   return row;
 }
 
-async function memberWithCharacters(names: string[]) {
+async function memberWithCharacters(names: string[], rosters: (10 | 20 | 40)[] = [40]) {
   const member = await createUser(db, "member");
+  if (rosters.length > 0) await addToRoster(db, member.id, ...rosters);
   const chars = [];
   for (const [i, name] of names.entries()) {
     const [c] = await db
@@ -110,6 +111,8 @@ describe("composition par les officiers", () => {
     const { chars: others } = await memberWithCharacters(["Autre"]);
     const pending = await createUser(db, "pending");
     const empty = await createUser(db, "member");
+    await addToRoster(db, empty.id, 40);
+    const { member: outsider } = await memberWithCharacters(["Hors"], [10, 20]);
 
     await expectDomainError(
       officerSetSignup(db, member, { eventId: event.id, userId: member.id, status: "present" }),
@@ -126,6 +129,10 @@ describe("composition par les officiers", () => {
     await expectDomainError(
       officerSetSignup(db, officer, { eventId: event.id, userId: empty.id, status: "present" }),
       "no_character",
+    );
+    await expectDomainError(
+      officerSetSignup(db, officer, { eventId: event.id, userId: outsider.id, status: "present" }),
+      "not_in_roster",
     );
     await expectDomainError(
       officerSetSignup(db, officer, {
@@ -155,6 +162,7 @@ describe("composition par les officiers", () => {
     const event = await raid();
     const { member: signed, chars } = await memberWithCharacters(["Zed"]);
     const { member: idle } = await memberWithCharacters(["Ash"]);
+    const { member: outsider } = await memberWithCharacters(["Loin"], [10]);
     await officerSetSignup(db, officer, { eventId: event.id, userId: signed.id, status: "bench" });
     await db.update(user).set({ role: "pending", status: "kicked" }).where(eq(user.id, signed.id));
 
@@ -162,6 +170,8 @@ describe("composition par les officiers", () => {
     const byId = new Map(composition!.players.map((p) => [p.userId, p]));
     expect(byId.get(signed.id)).toMatchObject({ status: "bench", character: { id: chars[0].id } });
     expect(byId.get(idle.id)).toMatchObject({ status: null, character: { name: "Ash" } });
+    // Hors du roster 40 : absent de la composition d'Onyxia.
+    expect(byId.has(outsider.id)).toBe(false);
     expect(await getRaidComposition(db, "00000000-0000-4000-8000-000000000000")).toBeNull();
   });
 });
