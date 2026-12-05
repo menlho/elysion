@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { formatRaidDate, parseGuildDateTime, toGuildDateTimeInput } from "@/lib/time";
+import {
+  formatRaidDate,
+  formatShortDate,
+  parseGuildDateTime,
+  toGuildDateTimeInput,
+} from "@/lib/time";
 
 describe("heure de Paris", () => {
   it("convertit une saisie d'hiver (UTC+1)", () => {
@@ -25,5 +30,14 @@ describe("heure de Paris", () => {
     const date = new Date("2026-12-09T20:00:00Z");
     expect(formatRaidDate(date, "fr")).toMatch(/mercredi 9 décembre.*21:00/);
     expect(formatRaidDate(date, "en")).toMatch(/Wednesday.*9 December.*21:00/);
+  });
+});
+
+describe("formatShortDate", () => {
+  it("affiche la date à l'heure de Paris", () => {
+    // 23 h 30 UTC le 31 décembre : déjà le 1er janvier à Paris.
+    const date = new Date("2026-12-31T23:30:00Z");
+    expect(formatShortDate(date, "fr")).toBe("1 janvier 2027");
+    expect(formatShortDate(date, "en")).toBe("1 January 2027");
   });
 });

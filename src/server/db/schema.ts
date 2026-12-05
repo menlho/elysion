@@ -7,6 +7,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -37,6 +38,8 @@ export const user = pgTable("user", {
   image: text("image"),
   role: userRole("role").notNull().default("pending"),
   status: userStatus("status").notNull().default("active"),
+  /** Compte de test créé par un admin : sans connexion possible, pilotable depuis l'aperçu. */
+  isTest: boolean("is_test").notNull().default(false),
   ...timestamps,
 });
 
@@ -185,6 +188,91 @@ export const signup = pgTable(
   (t) => [
     uniqueIndex("signup_event_user_uq").on(t.eventId, t.userId),
     index("signup_event_idx").on(t.eventId),
+  ],
+);
+
+/* ------------------------------------------------------------------ */
+/* Candidatures                                                        */
+/* ------------------------------------------------------------------ */
+
+export const applicationStatus = pgEnum("application_status", ["pending", "accepted", "rejected"]);
+
+export const application = pgTable(
+  "application",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    characterName: text("character_name").notNull(),
+    battletag: text("battletag").notNull(),
+    age: integer("age").notNull(),
+    availability: text("availability").notNull(),
+    message: text("message").notNull(),
+    status: applicationStatus("status").notNull().default("pending"),
+    reviewedBy: text("reviewed_by").references(() => user.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("application_user_idx").on(t.userId),
+    index("application_status_idx").on(t.status, t.createdAt),
+    uniqueIndex("application_one_pending_per_user_uq")
+      .on(t.userId)
+      .where(sql`${t.status} = 'pending'`),
+    check("application_age_ck", sql`${t.age} between 13 and 99`),
+  ],
+);
+
+/* ------------------------------------------------------------------ */
+/* Ressources                                                          */
+/* ------------------------------------------------------------------ */
+
+export const resourceCategory = pgEnum("resource_category", [
+  "flask",
+  "elixir",
+  "potion",
+  "food",
+  "scroll",
+  "reagent",
+  "other",
+]);
+
+export const resource = pgTable(
+  "resource",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    category: resourceCategory("category").notNull(),
+    name: text("name").notNull(),
+    /** Identifiant d'objet Wowhead, pour l'infobulle ; null si l'objet n'y figure pas. */
+    itemId: integer("item_id"),
+    /** Nom d'icône Wowhead et qualité (0 à 7), repris de la suggestion choisie. */
+    itemIcon: text("item_icon"),
+    itemQuality: smallint("item_quality"),
+    note: text("note"),
+    /** Quantité souhaitée ; null si non précisée ou si « un maximum ». */
+    quantity: integer("quantity"),
+    /** « Un maximum » : quantité indéfinie. */
+    quantityMax: boolean("quantity_max").notNull().default(false),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    index("resource_category_idx").on(t.category, t.sortOrder),
+    check("resource_item_id_ck", sql`${t.itemId} is null or ${t.itemId} > 0`),
+    check(
+      "resource_item_icon_ck",
+      sql`${t.itemIcon} is null or ${t.itemIcon} ~ '^[a-z0-9_-]{1,80}$'`,
+    ),
+    check(
+      "resource_item_quality_ck",
+      sql`${t.itemQuality} is null or ${t.itemQuality} between 0 and 7`,
+    ),
+    check(
+      "resource_quantity_ck",
+      sql`(${t.quantity} is null or ${t.quantity} between 1 and 9999) and not (${t.quantityMax} and ${t.quantity} is not null)`,
+    ),
   ],
 );
 

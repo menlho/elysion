@@ -53,6 +53,8 @@ export async function seedDemoData(db: Database) {
     await createSeedUser(db, { role: "officer", name: "Officier Test" }),
     await createSeedUser(db, { role: "member", name: "Membre Test" }),
     await createSeedUser(db, { role: "pending", name: "Recrue Test" }),
+    await createSeedUser(db, { role: "pending", name: "Candidat Test", id: "seed-applicant" }),
+    await createSeedUser(db, { role: "member", name: "Fauteur Test", id: "seed-troublemaker" }),
   ];
 
   for (const [userId, c] of Object.entries(SEED_CHARACTERS)) {

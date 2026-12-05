@@ -21,7 +21,7 @@ export function PageShell({
     <>
       <SiteHeader lang={lang} dict={dict} user={user} path={path} />
       <main id="content" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-        {children}
+        <div className="animate-enter">{children}</div>
       </main>
       <footer className="border-t border-line">
         <p className="mx-auto max-w-7xl px-4 py-6 font-mono text-xs text-muted sm:px-6">

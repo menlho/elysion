@@ -15,7 +15,10 @@
     "admin": "Administration",
     "raidsAdmin": "Gérer les raids",
     "membersAdmin": "Membres",
-    "signOut": "Déconnexion"
+    "signOut": "Déconnexion",
+    "applicationsAdmin": "Candidatures",
+    "preview": "Aperçu",
+    "resourcesAdmin": "Gérer les ressources"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -48,8 +51,9 @@
       "title": "La guilde",
       "body": "Elysion joue sur WoW Forever et vise le contenu raid dès son ouverture."
     },
-    "soon": "Bientôt disponible",
-    "open": "Ouvrir le calendrier"
+    "open": "Ouvrir le calendrier",
+    "apply": "Postuler",
+    "openResources": "Voir les ressources"
   },
   "footer": {
     "fanSite": "Site de fans non officiel. World of Warcraft est une marque de Blizzard Entertainment."
@@ -84,7 +88,7 @@
   },
   "account": {
     "title": "Mon compte",
-    "pending": "Ton compte attend la validation d'un officier. Relie déjà Battle.net et choisis tes personnages.",
+    "pending": "Ton compte attend la validation d'un officier. Envoie ta candidature, relie Battle.net et choisis tes personnages.",
     "step1": "1. Relier Battle.net",
     "step2": "2. Choisir mes personnages",
     "linked": "Compte Battle.net relié",
@@ -100,7 +104,11 @@
     "saved": "Personnages enregistrés.",
     "current": "Mes personnages",
     "none": "Aucun personnage enregistré.",
-    "relink": "Reconnecter Battle.net"
+    "relink": "Reconnecter Battle.net",
+    "applyLink": "Envoyer ou suivre ma candidature",
+    "kicked": "Tu as été retiré du roster. Tu peux envoyer une nouvelle candidature.",
+    "welcome": "Connexion réussie. Bon retour, {name} !",
+    "welcomePending": "Connexion réussie. Bienvenue, {name} ! Ton compte est créé : envoie ta candidature quand tu veux, un officier la validera."
   },
   "calendar": {
     "title": "Calendrier de raid",
@@ -138,13 +146,23 @@
   },
   "membersAdmin": {
     "title": "Membres",
-    "intro": "Valide les nouveaux comptes. Seul un admin peut nommer un officier ou un admin.",
+    "intro": "Valide les nouveaux comptes, exclus ou bannis un joueur. Seul un admin peut nommer un officier ou un admin, ou sanctionner un officier.",
     "name": "Joueur",
     "main": "Main",
     "role": "Rôle",
     "apply": "Appliquer",
-    "saved": "Rôle mis à jour.",
-    "you": "toi"
+    "saved": "Modification enregistrée.",
+    "you": "toi",
+    "moderation": "Sanctions",
+    "kick": "Exclure",
+    "ban": "Bannir",
+    "reinstate": "Réintégrer",
+    "moderationHelp": "Exclure retire le joueur du roster et de ses inscriptions à venir ; il peut repostuler. Bannir coupe aussi ses sessions et bloque toute connexion.",
+    "statuses": {
+      "active": "Actif",
+      "kicked": "Exclu",
+      "banned": "Banni"
+    }
   },
   "errors": {
     "forbidden": "Action non autorisée.",
@@ -153,6 +171,129 @@
     "character_not_owned": "Ce personnage ne t'appartient pas.",
     "invalid_role": "Ce rôle n'est pas possible pour cette classe.",
     "invalid_input": "Saisie invalide.",
-    "battlenet_unavailable": "Battle.net ne répond pas pour le moment."
+    "battlenet_unavailable": "Battle.net ne répond pas pour le moment.",
+    "already_member": "Tu fais déjà partie de la guilde.",
+    "application_exists": "Tu as déjà une candidature en attente.",
+    "application_reviewed": "Cette candidature a déjà été traitée.",
+    "not_active": "Ce joueur est exclu ou banni : réintègre-le d'abord.",
+    "no_character": "Ce joueur n'a aucun personnage enregistré."
+  },
+  "application": {
+    "title": "Candidature",
+    "intro": "Quelques lignes pour faire connaissance. Un officier lit chaque candidature et te contacte via ton BattleTag ou Discord.",
+    "signInFirst": "Connecte-toi d'abord avec Discord : ta candidature sera liée à ton compte et tu pourras suivre la réponse.",
+    "alreadyMember": "Tu fais déjà partie de la guilde.",
+    "characterName": "Pseudo en jeu",
+    "firstName": "Prénom",
+    "lastName": "Nom de famille",
+    "nameHint": "De 2 à 12 lettres chacun. Le nom de famille est facultatif.",
+    "battletag": "BattleTag",
+    "battletagPlaceholder": "Pseudo#1234",
+    "age": "Âge",
+    "availability": "Disponibilités",
+    "availabilityHint": "Jours et horaires où tu peux raider.",
+    "message": "Message",
+    "messageHint": "Présente-toi : ton parcours, ce que tu cherches dans une guilde.",
+    "submit": "Envoyer ma candidature",
+    "saved": "Candidature envoyée. Un officier va la lire.",
+    "sentTitle": "Candidature envoyée",
+    "sentOn": "Envoyée le {date}. Un officier va la lire.",
+    "rejected": "Ta précédente candidature n'a pas été retenue. Tu peux en envoyer une nouvelle.",
+    "accountLink": "Retour à mon compte"
+  },
+  "applicationsAdmin": {
+    "title": "Candidatures",
+    "intro": "Accepter une candidature valide le compte en tant que membre. Chaque décision est enregistrée dans le journal.",
+    "pending": "En attente",
+    "empty": "Aucune candidature en attente.",
+    "history": "Décisions récentes",
+    "discord": "Discord :",
+    "accept": "Accepter",
+    "reject": "Refuser",
+    "saved": "Décision enregistrée.",
+    "statuses": {
+      "pending": "En attente",
+      "accepted": "Acceptée",
+      "rejected": "Refusée"
+    }
+  },
+  "preview": {
+    "title": "Voir en tant que",
+    "intro": "Vérifie le site du point de vue d'un autre joueur. L'aperçu d'un vrai joueur est en lecture seule ; un compte de test se pilote entièrement. Chaque aperçu est noté dans le journal et expire au bout de deux heures.",
+    "viewTitle": "Voir en tant que",
+    "viewHelp": "Choisis un visiteur non connecté ou un joueur. Aucune action n'est possible pendant l'aperçu d'un vrai joueur.",
+    "target": "Joueur",
+    "visitor": "Visiteur non connecté",
+    "view": "Voir",
+    "createTitle": "Créer un compte de test",
+    "createHelp": "Le compte démarre « en attente » avec un personnage factice. Pilote-le pour envoyer une candidature, accepte-la avec ton compte, puis inscris-le aux raids.",
+    "name": "Nom du compte",
+    "characterName": "Personnage",
+    "class": "Classe",
+    "create": "Créer le compte de test",
+    "listTitle": "Comptes de test",
+    "empty": "Aucun compte de test.",
+    "pilot": "Piloter",
+    "delete": "Supprimer",
+    "saved": "Modification enregistrée.",
+    "bannerVisitor": "Aperçu : visiteur non connecté",
+    "bannerReadOnly": "Aperçu de {name} : lecture seule",
+    "bannerPilot": "Tu pilotes le compte de test {name}",
+    "exit": "Quitter l'aperçu",
+    "bnetDisabled": "La liaison Battle.net n'est pas disponible pendant un aperçu."
+  },
+  "resources": {
+    "title": "Ressources",
+    "intro": "Les ressources utiles en raid. Survole un objet pour voir son détail.",
+    "empty": "Aucune ressource pour le moment.",
+    "quantityMax": "Un maximum",
+    "quantity": "× {n}",
+    "categories": {
+      "flask": "Flacons",
+      "elixir": "Élixirs",
+      "potion": "Potions",
+      "food": "Nourriture",
+      "scroll": "Parchemins",
+      "reagent": "Composants",
+      "other": "Divers"
+    },
+    "count": "{n} objets"
+  },
+  "resourcesAdmin": {
+    "title": "Gérer les ressources",
+    "create": "Nouvelle ressource",
+    "edit": "Modifier la ressource",
+    "note": "Précision (facultatif)",
+    "category": "Catégorie",
+    "categoryAuto": "Automatique, d'après le nom",
+    "quantity": "Quantité",
+    "quantityMax": "Un maximum",
+    "quantityHint": "Coche « Un maximum » si la quantité n'a pas de limite.",
+    "submitCreate": "Ajouter",
+    "submitEdit": "Enregistrer",
+    "cancelEdit": "Annuler",
+    "editLink": "Modifier",
+    "delete": "Supprimer",
+    "list": "Liste",
+    "saved": "Modification enregistrée.",
+    "search": "Objet",
+    "searchPlaceholder": "Tape le nom d'un objet, par ex. Flacon des Titans",
+    "searchLanguage": "Langue de recherche",
+    "searchLoading": "Recherche sur Wowhead…",
+    "searchNoResult": "Aucun objet trouvé.",
+    "searchUnavailable": "Wowhead ne répond pas. Tu peux enregistrer le nom tel quel.",
+    "searchSelected": "Objet Wowhead #{id} sélectionné.",
+    "searchClear": "Retirer le lien"
+  },
+  "composition": {
+    "title": "Composition du raid",
+    "open": "Composer",
+    "back": "Retour aux raids",
+    "moveTo": "Déplacer {name}",
+    "remove": "Retirer",
+    "search": "Chercher un joueur",
+    "empty": "Personne.",
+    "moved": "{name} → {column}",
+    "dragHint": "Glisse un joueur d'une colonne à l'autre, ou utilise son menu « Déplacer ». Glisser depuis « Non inscrit » l'ajoute au raid, « Retirer » l'enlève."
   }
 }

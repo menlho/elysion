@@ -12,11 +12,26 @@ test.describe.configure({ mode: "serial" });
 
 test.describe("visiteur", () => {
   test("est renvoyé vers la connexion sur les pages protégées", async ({ page }) => {
-    for (const path of ["/fr/calendrier", "/fr/compte", "/fr/admin/raids", "/fr/admin/membres"]) {
+    for (const path of [
+      "/fr/calendrier",
+      "/fr/compte",
+      "/fr/admin/raids",
+      "/fr/admin/membres",
+      "/fr/admin/candidatures",
+    ]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/fr\/connexion$/);
     }
     await expect(page.getByRole("heading", { level: 1, name: "Connexion" })).toBeVisible();
+  });
+
+  test("voit la page de candidature et doit d'abord se connecter", async ({ page }) => {
+    await page.goto("/fr");
+    await page.getByRole("link", { name: "Postuler" }).first().click();
+    await expect(page).toHaveURL(/\/fr\/candidature$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Candidature" })).toBeVisible();
+    await expect(page.getByText(/Connecte-toi d'abord avec Discord/)).toBeVisible();
+    await expect(page.locator("form textarea")).toHaveCount(0);
   });
 
   test("ne peut pas forger une session", async ({ browser }) => {
@@ -38,10 +53,58 @@ test.describe("visiteur", () => {
 test.describe("compte en attente", () => {
   test.use({ storageState: state("pending") });
 
+  test("arrive sur son profil avec un message de bienvenue après la connexion", async ({
+    page,
+  }) => {
+    await page.goto("/fr/compte?bienvenue=1");
+    await expect(page.getByRole("status").first()).toContainText(
+      "Connexion réussie. Bienvenue, Recrue Test !",
+    );
+  });
+
   test("voit sa page compte mais pas le calendrier", async ({ page }) => {
     await page.goto("/fr/calendrier");
     await expect(page).toHaveURL(/\/fr\/compte$/);
     await expect(page.getByText(/attend la validation d'un officier/)).toBeVisible();
+  });
+});
+
+test.describe("candidat", () => {
+  test.use({ storageState: state("applicant") });
+
+  test("envoie sa candidature, une seule à la fois", async ({ page }) => {
+    await page.goto("/fr/candidature");
+    await page.getByLabel("Prénom", { exact: true }).fill("Thalren");
+    await page.getByLabel("Nom de famille").fill("Aubelumière");
+    await page.getByLabel("BattleTag").fill("Thalren#2187");
+    await page.getByLabel("Âge").fill("27");
+    await page.getByLabel("Disponibilités").fill("Mercredi et dimanche, 21 h – minuit");
+    await page.getByLabel("Message").fill("Prêtre soigneur, raids en Vanilla et en Classic.");
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Envoyer ma candidature" }).click();
+
+    await expect(page.getByRole("status")).toHaveText(
+      "Candidature envoyée. Un officier va la lire.",
+    );
+    await expect(page.getByRole("heading", { name: "Candidature envoyée" })).toBeVisible();
+    await expect(page.getByText("Thalren#2187")).toBeVisible();
+    await expect(page.getByText("Thalren Aubelumière")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Envoyer ma candidature" })).toHaveCount(0);
+  });
+
+  test("est refusé par le serveur si la saisie est invalide", async ({ browser }) => {
+    // Compte neuf : le seul candidat a déjà une candidature en attente.
+    const context = await browser.newContext({ storageState: state("pending") });
+    const page = await context.newPage();
+    await page.goto("/fr/candidature");
+    await page.getByLabel("Prénom", { exact: true }).fill("Ab1");
+    await page.getByLabel("BattleTag").fill("pas-un-battletag");
+    await page.getByLabel("Âge").fill("30");
+    await page.getByLabel("Disponibilités").fill("Le soir");
+    await page.getByLabel("Message").fill("Bonjour");
+    await page.getByRole("button", { name: "Envoyer ma candidature" }).click();
+    await expect(page.locator("main [role=alert]")).toHaveText("Saisie invalide.");
+    await context.close();
   });
 });
 
@@ -76,6 +139,8 @@ test.describe("membre", () => {
     await page.goto("/fr/admin/raids");
     await expect(page).toHaveURL(/\/fr\/compte$/);
     await page.goto("/fr/admin/membres");
+    await expect(page).toHaveURL(/\/fr\/compte$/);
+    await page.goto("/fr/admin/candidatures");
     await expect(page).toHaveURL(/\/fr\/compte$/);
   });
 });
@@ -112,6 +177,28 @@ test.describe("officier", () => {
     await expect(page.locator("main [role=alert]")).toHaveText("Saisie invalide.");
   });
 
+  test("accepte une candidature, ce qui ouvre le calendrier au candidat", async ({
+    page,
+    browser,
+  }) => {
+    await page.goto("/fr/admin/candidatures");
+    const card = page.getByRole("article", { name: "Thalren" });
+    await expect(card).toContainText("Thalren#2187");
+    await expect(card).toContainText("Candidat Test");
+    await expectNoA11yViolations(page);
+    await card.getByRole("button", { name: "Accepter : Thalren" }).click();
+    await expect(page.getByRole("status")).toHaveText("Décision enregistrée.");
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "Thalren" }).getByText("Acceptée"),
+    ).toBeVisible();
+
+    const context = await browser.newContext({ storageState: state("applicant") });
+    const applicant = await context.newPage();
+    await applicant.goto("/fr/calendrier");
+    await expect(applicant).toHaveURL(/\/fr\/calendrier$/);
+    await context.close();
+  });
+
   test("valide un compte en attente, sans pouvoir nommer d'officier", async ({ page }) => {
     await page.goto("/fr/admin/membres");
     const row = page.getByRole("listitem").filter({ hasText: "Recrue Test" });
@@ -119,12 +206,150 @@ test.describe("officier", () => {
     await expect(select.locator("option")).toHaveText(["En attente", "Membre"]);
     await select.selectOption("member");
     await row.getByRole("button", { name: "Appliquer" }).click();
-    await expect(page.getByRole("status")).toHaveText("Rôle mis à jour.");
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
     // L'admin n'est pas modifiable par un officier.
     await expect(
       page.getByRole("listitem").filter({ hasText: "Admin Test" }).getByRole("combobox"),
     ).toHaveCount(0);
     await expectNoA11yViolations(page);
+  });
+});
+
+test.describe("composition du raid", () => {
+  test.use({ storageState: state("officer") });
+
+  test("un officier ajoute, déplace et retire un joueur", async ({ page }) => {
+    await page.goto("/fr/calendrier");
+    await page
+      .getByRole("article")
+      .filter({ hasText: "Onyxia's Lair" })
+      .getByRole("link", { name: "Composer" })
+      .click();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Onyxia's Lair");
+    const column = (name: string) => page.getByRole("region", { name: new RegExp(`^${name}`) });
+    await expect(column("Présent").getByText("Sylwen")).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    // Glisser-déposer : Aldren (non inscrit) passe sur le banc.
+    await column("Non inscrit").getByText("Aldren").dragTo(column("Bench"));
+    await expect(page.getByRole("status")).toHaveText("Aldren → Bench");
+    await expect(column("Bench").getByText("Aldren")).toBeVisible();
+
+    // Menu (clavier, mobile) : vers Absent.
+    await column("Bench").getByLabel("Déplacer Aldren").selectOption("absent");
+    await expect(column("Absent").getByText("Aldren")).toBeVisible();
+
+    // Le changement est visible dans le calendrier après rechargement.
+    await page.reload();
+    await expect(column("Absent").getByText("Aldren")).toBeVisible();
+
+    await column("Absent").getByRole("button", { name: "Retirer : Aldren" }).click();
+    await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
+    await page.reload();
+    await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
+  });
+});
+
+test.describe("ressources", () => {
+  test.use({ storageState: state("officer") });
+
+  test("un officier ajoute une ressource, visible par tous avec son lien Wowhead", async ({
+    page,
+    browser,
+  }) => {
+    // Wowhead est simulé : les tests ne dépendent pas d'un service externe.
+    await page.route("**/api/wowhead/items?*", (route) =>
+      route.fulfill({
+        json: {
+          items: [{ id: 13510, name: "Flacon des Titans", quality: 1, icon: "inv_potion_62" }],
+        },
+      }),
+    );
+    await page.route("https://wow.zamimg.com/**", (route) => route.abort());
+    await page.goto("/fr/admin/ressources");
+    await page.getByRole("combobox", { name: "Objet" }).pressSequentially("flacon");
+    await page.getByRole("option", { name: /Flacon des Titans/ }).click();
+    await expect(page.getByText("Objet Wowhead #13510 sélectionné.")).toBeVisible();
+    await page.getByLabel("Quantité").fill("20");
+    await page.getByRole("button", { name: "Ajouter" }).click();
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
+    await expectNoA11yViolations(page);
+
+    await page.getByRole("link", { name: "Modifier : Flacon des Titans" }).click();
+    await expect(page.getByRole("heading", { name: "Modifier la ressource" })).toBeVisible();
+    await expect(page.getByLabel("Quantité")).toHaveValue("20");
+    await page.getByLabel("Un maximum").check();
+    await expect(page.getByLabel("Quantité")).toBeDisabled();
+    await page.getByLabel("Précision (facultatif)").fill("Pour Onyxia");
+    await page.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
+
+    // Un visiteur voit la ressource, sans les outils de gestion.
+    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    const visitor = await context.newPage();
+    await visitor.route("https://wow.zamimg.com/**", (route) => route.abort());
+    await visitor.goto("/fr/ressources");
+    const link = visitor.getByRole("link", { name: "Flacon des Titans" });
+    await expect(link).toHaveAttribute("href", "https://www.wowhead.com/forever/fr/item=13510");
+    await expect(visitor.getByText("Pour Onyxia")).toBeVisible();
+    await expect(visitor.getByText("Un maximum")).toBeVisible();
+    // Rangée sous sa catégorie devinée, avec sa miniature.
+    await expect(visitor.getByRole("heading", { name: /Flacons/ })).toBeVisible();
+    await expect(
+      visitor.locator(
+        "img[src='https://wow.zamimg.com/images/wow/icons/medium/inv_potion_62.jpg']",
+      ),
+    ).toHaveCount(1);
+    await expectNoA11yViolations(visitor);
+    // Le navigateur masque la valeur du nonce : on vérifie la présence des deux scripts.
+    await expect(visitor.locator("script[src='/wowhead-config.js'][nonce]")).toHaveCount(1);
+    await expect(
+      visitor.locator("script[src='https://wow.zamimg.com/js/tooltips.js'][nonce]"),
+    ).toHaveCount(1);
+    await visitor.goto("/fr/admin/ressources");
+    await expect(visitor).toHaveURL(/\/fr\/connexion$/);
+    // La recherche Wowhead n'est pas un relais ouvert.
+    const api = await visitor.request.get("/api/wowhead/items?q=flacon&lang=fr");
+    expect(api.status()).toBe(403);
+    await context.close();
+
+    await page.getByRole("button", { name: "Supprimer : Flacon des Titans" }).click();
+    await expect(page.getByText("Aucune ressource pour le moment.")).toBeVisible();
+  });
+});
+
+test.describe("sanctions", () => {
+  test.use({ storageState: state("officer") });
+
+  test("un officier exclut puis bannit un membre, qui perd l'accès", async ({ page, browser }) => {
+    await page.goto("/fr/admin/membres");
+    const row = () => page.getByRole("listitem").filter({ hasText: "Fauteur Test" });
+    await row().getByText("Sanctions").click();
+    await expectNoA11yViolations(page);
+    await row().getByRole("button", { name: "Exclure : Fauteur Test" }).click();
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
+    await expect(row().getByText("Exclu", { exact: true })).toBeVisible();
+
+    // Exclu : il reste connecté comme compte en attente, sans calendrier.
+    const context = await browser.newContext({ storageState: state("troublemaker") });
+    const victim = await context.newPage();
+    await victim.goto("/fr/calendrier");
+    await expect(victim).toHaveURL(/\/fr\/compte$/);
+    await expect(victim.getByText(/retiré du roster/)).toBeVisible();
+
+    await row().getByText("Sanctions").click();
+    await row().getByRole("button", { name: "Bannir : Fauteur Test" }).click();
+    await expect(row().getByText("Banni", { exact: true })).toBeVisible();
+
+    // Banni : sa session est coupée.
+    await victim.goto("/fr/compte");
+    await expect(victim).toHaveURL(/\/fr\/connexion$/);
+    await context.close();
+
+    // Un officier ne peut pas sanctionner un admin.
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "Admin Test" }).getByText("Sanctions"),
+    ).toHaveCount(0);
   });
 });
 
@@ -143,5 +368,100 @@ test.describe("admin", () => {
     await expect(
       page.getByRole("listitem").filter({ hasText: "(toi)" }).getByRole("combobox"),
     ).toHaveCount(0);
+  });
+});
+
+test.describe("aperçu admin", () => {
+  test.use({ storageState: state("admin") });
+
+  test("pilote un compte de test de la candidature à l'inscription en raid", async ({ page }) => {
+    const banner = page.getByRole("complementary", { name: "Voir en tant que" });
+    const exit = () => banner.getByRole("button", { name: "Quitter l'aperçu" }).click();
+
+    await page.goto("/fr/admin/apercu");
+    await page.getByLabel("Nom du compte").fill("Testeur");
+    await page.getByLabel("Personnage").fill("Lumen");
+    await page.getByLabel("Classe").selectOption("priest");
+    await page.getByLabel("Rôle").selectOption("heal");
+    await page.getByRole("button", { name: "Créer le compte de test" }).click();
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
+    await expectNoA11yViolations(page);
+
+    // 1. Le compte de test postule.
+    await page.getByRole("button", { name: "Piloter : Testeur" }).click();
+    await expect(page).toHaveURL(/\/fr\/compte$/);
+    await expect(banner).toContainText("Tu pilotes le compte de test Testeur");
+    await expect(page.getByText(/pas disponible pendant un aperçu/)).toBeVisible();
+    await page.goto("/fr/candidature");
+    await page.getByLabel("Prénom", { exact: true }).fill("Lumen");
+    await page.getByLabel("BattleTag").fill("Lumen#4242");
+    await page.getByLabel("Âge").fill("30");
+    await page.getByLabel("Disponibilités").fill("Tous les soirs");
+    await page.getByLabel("Message").fill("Compte de test");
+    await page.getByRole("button", { name: "Envoyer ma candidature" }).click();
+    await expect(page.getByRole("status")).toHaveText(
+      "Candidature envoyée. Un officier va la lire.",
+    );
+
+    // 2. L'admin, revenu à lui, accepte.
+    await exit();
+    await expect(page).toHaveURL(/\/fr\/admin\/apercu$/);
+    await expect(banner).toHaveCount(0);
+    await page.goto("/fr/admin/candidatures");
+    await page.getByRole("button", { name: "Accepter : Lumen" }).click();
+    await expect(page.getByRole("status")).toHaveText("Décision enregistrée.");
+
+    // 3. Le compte de test, devenu membre, s'inscrit au raid.
+    await page.goto("/fr/admin/apercu");
+    await page.getByRole("button", { name: "Piloter : Testeur" }).click();
+    await expect(banner).toContainText("Tu pilotes le compte de test Testeur");
+    await page.goto("/fr/calendrier");
+    const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    await raid.locator("label", { hasText: "Présent" }).click();
+    await raid.getByRole("button", { name: "Valider" }).click();
+    await expect(page.getByRole("status")).toHaveText("Inscription enregistrée.");
+    await expect(
+      page
+        .getByRole("article")
+        .filter({ hasText: "Onyxia's Lair" })
+        .first()
+        .locator("section", { hasText: "Présent" })
+        .getByText("Lumen"),
+    ).toBeVisible();
+    await exit();
+
+    // 4. Suppression du compte de test.
+    await page.getByRole("button", { name: "Supprimer : Testeur" }).click();
+    await expect(page.getByText("Aucun compte de test.")).toBeVisible();
+  });
+
+  test("voit le site comme un vrai joueur, sans pouvoir agir, puis comme un visiteur", async ({
+    page,
+  }) => {
+    const banner = page.getByRole("complementary", { name: "Voir en tant que" });
+
+    await page.goto("/fr/admin/apercu");
+    await page.getByLabel("Joueur").selectOption({ label: "Membre Test · Membre" });
+    await page.getByRole("button", { name: "Voir", exact: true }).click();
+    await expect(banner).toContainText("Aperçu de Membre Test : lecture seule");
+    await page.goto("/fr/calendrier");
+    await expect(page).toHaveURL(/\/fr\/calendrier$/);
+    const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    await raid.locator("label", { hasText: "Absent" }).click();
+    await raid.getByRole("button", { name: "Valider" }).click();
+    await expect(page.locator("main [role=alert]")).toHaveText("Action non autorisée.");
+    // L'administration reste fermée : on voit ce que voit un membre.
+    await page.goto("/fr/admin/raids");
+    await expect(page).toHaveURL(/\/fr\/compte$/);
+    await expectNoA11yViolations(page);
+    await banner.getByRole("button", { name: "Quitter l'aperçu" }).click();
+
+    await page.getByLabel("Joueur").selectOption("visitor");
+    await page.getByRole("button", { name: "Voir", exact: true }).click();
+    await expect(page).toHaveURL(/\/fr$/);
+    await expect(banner).toContainText("Aperçu : visiteur non connecté");
+    await expect(page.getByRole("link", { name: "Connexion" })).toBeVisible();
+    await banner.getByRole("button", { name: "Quitter l'aperçu" }).click();
+    await expect(page.getByRole("link", { name: "Aperçu" })).toBeVisible();
   });
 });

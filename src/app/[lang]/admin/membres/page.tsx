@@ -1,18 +1,19 @@
 import { PageShell } from "@/components/page-shell";
 import {
   CharacterName,
+  dangerButtonClass,
   inputClass,
   Notice,
   PageTitle,
   Panel,
   subtleButtonClass,
 } from "@/components/ui";
-import { canAssignRole, USER_ROLES } from "@/lib/auth/roles";
+import { canAssignRole, canModerate, moderationActionsFor, USER_ROLES } from "@/lib/auth/roles";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
 import { listAllUsers } from "@/server/members/repository";
-import { setRoleAction } from "./actions";
+import { moderateAction, setRoleAction } from "./actions";
 
 export default async function MembersAdminPage({
   params,
@@ -30,6 +31,7 @@ export default async function MembersAdminPage({
       <div className="space-y-6">
         <PageTitle eyebrow={dict.nav.admin}>{t.title}</PageTitle>
         <p className="text-sm text-muted">{t.intro}</p>
+        <p className="text-xs text-muted">{t.moderationHelp}</p>
         {ok && <Notice tone="ok">{t.saved}</Notice>}
         {err && <Notice tone="error">{err}</Notice>}
 
@@ -47,50 +49,91 @@ export default async function MembersAdminPage({
                     newRole: role,
                   }),
               );
-              const editable = options.length > 1;
+              const editable = u.status === "active" && options.length > 1;
+              const sanctions = canModerate({
+                actorId: user.id,
+                actorRole: user.role,
+                targetId: u.id,
+                targetRole: u.role,
+              })
+                ? moderationActionsFor(u.status)
+                : [];
               return (
-                <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                  <div>
-                    <p className="text-sm">
-                      {u.name}
-                      {u.id === user.id && <span className="text-muted"> ({t.you})</span>}
-                    </p>
-                    <p className="font-mono text-xs text-muted">
-                      {u.main ? (
-                        <CharacterName
-                          name={u.main.name}
-                          classSlug={u.main.classSlug}
-                          lang={lang}
-                        />
-                      ) : (
-                        "—"
-                      )}
-                    </p>
+                <li key={u.id} className="space-y-3 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm">
+                        {u.name}
+                        {u.id === user.id && <span className="text-muted"> ({t.you})</span>}
+                        {u.status !== "active" && (
+                          <span className="ml-2 border border-warn px-1.5 py-0.5 font-mono text-xs uppercase tracking-widest text-warn">
+                            {t.statuses[u.status]}
+                          </span>
+                        )}
+                      </p>
+                      <p className="font-mono text-xs text-muted">
+                        {u.main ? (
+                          <CharacterName
+                            name={u.main.name}
+                            classSlug={u.main.classSlug}
+                            lang={lang}
+                          />
+                        ) : (
+                          "—"
+                        )}
+                      </p>
+                    </div>
+                    {editable ? (
+                      <form action={setRoleAction} className="flex items-center gap-2">
+                        <input type="hidden" name="lang" value={lang} />
+                        <input type="hidden" name="userId" value={u.id} />
+                        <select
+                          name="role"
+                          defaultValue={u.role}
+                          aria-label={`${t.role} ${u.name}`}
+                          className={inputClass}
+                        >
+                          {options.map((role) => (
+                            <option key={role} value={role}>
+                              {dict.roles[role]}
+                            </option>
+                          ))}
+                        </select>
+                        <button type="submit" className={subtleButtonClass}>
+                          {t.apply}
+                        </button>
+                      </form>
+                    ) : (
+                      <span className="font-mono text-xs uppercase tracking-widest text-muted">
+                        {dict.roles[u.role]}
+                      </span>
+                    )}
                   </div>
-                  {editable ? (
-                    <form action={setRoleAction} className="flex items-center gap-2">
-                      <input type="hidden" name="lang" value={lang} />
-                      <input type="hidden" name="userId" value={u.id} />
-                      <select
-                        name="role"
-                        defaultValue={u.role}
-                        aria-label={`${t.role} ${u.name}`}
-                        className={inputClass}
-                      >
-                        {options.map((role) => (
-                          <option key={role} value={role}>
-                            {dict.roles[role]}
-                          </option>
+                  {sanctions.length > 0 && (
+                    <details key={u.status} className="group">
+                      <summary className="cursor-pointer font-mono text-xs uppercase tracking-widest text-muted hover:text-fg">
+                        {t.moderation}
+                        <span className="sr-only"> : {u.name}</span>
+                      </summary>
+                      <div className="mt-2 flex flex-wrap gap-2">
+                        {sanctions.map((action) => (
+                          <form key={action} action={moderateAction}>
+                            <input type="hidden" name="lang" value={lang} />
+                            <input type="hidden" name="userId" value={u.id} />
+                            <input type="hidden" name="action" value={action} />
+                            <button
+                              type="submit"
+                              className={
+                                action === "reinstate" ? subtleButtonClass : dangerButtonClass
+                              }
+                              aria-label={`${t[action]} : ${u.name}`}
+                            >
+                              {t[action]}
+                            </button>
+                          </form>
                         ))}
-                      </select>
-                      <button type="submit" className={subtleButtonClass}>
-                        {t.apply}
-                      </button>
-                    </form>
-                  ) : (
-                    <span className="font-mono text-xs uppercase tracking-widest text-muted">
-                      {dict.roles[u.role]}
-                    </span>
+                      </div>
+                    </details>
                   )}
                 </li>
               );

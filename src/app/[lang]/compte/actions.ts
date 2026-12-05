@@ -4,7 +4,7 @@ import { z } from "zod";
 import { COMBAT_ROLES } from "@/lib/game/classes";
 import { runAction, langFrom } from "@/server/action-utils";
 import { getBattlenetAccessToken } from "@/server/auth/battlenet";
-import { requireActionRole } from "@/server/auth/session";
+import { getViewAs, requireActionRole } from "@/server/auth/session";
 import { saveImportedCharacters } from "@/server/characters/repository";
 import { db } from "@/server/db";
 import { DomainError } from "@/server/errors";
@@ -16,6 +16,8 @@ export async function saveCharactersAction(formData: FormData) {
   const lang = langFrom(formData);
   await runAction(`/${lang}/compte`, async () => {
     const current = await requireActionRole("pending");
+    // La session Battle.net est celle de l'admin réel : jamais pendant un aperçu.
+    if (await getViewAs()) throw new DomainError("forbidden");
 
     const selected = formData.getAll("character").map(String);
     const parsed = z

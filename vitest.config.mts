@@ -20,6 +20,7 @@ export default defineConfig({
         "src/lib/**",
         "src/components/**",
         "src/server/raids/rules.ts",
+        "src/server/view-as/token.ts",
         "src/server/integrations/**",
         "src/proxy.ts",
         "src/env.ts",
