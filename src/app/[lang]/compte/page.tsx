@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { LinkBattlenetButton } from "@/components/auth-buttons";
 import { PageShell } from "@/components/page-shell";
@@ -5,7 +6,7 @@ import { buttonClass, CharacterName, inputClass, Notice, PageTitle, Panel } from
 import { serverEnv } from "@/env";
 import { classBySlug, defaultRole } from "@/lib/game/classes";
 import { findBattlenetAccount, getBattlenetAccessToken } from "@/server/auth/battlenet";
-import { requirePageRole } from "@/server/auth/session";
+import { getViewAs, requirePageRole } from "@/server/auth/session";
 import { listCharacters } from "@/server/characters/repository";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
@@ -15,12 +16,14 @@ import { saveCharactersAction } from "./actions";
 export default async function AccountPage({ params, searchParams }: PageProps<"/[lang]/compte">) {
   const { lang, dict } = await resolveLang(params);
   const user = await requirePageRole(lang, "pending");
-  const { ok, error } = await searchParams;
+  const { ok, error, bienvenue } = await searchParams;
   const env = serverEnv();
   const bnetReady = Boolean(env.BATTLENET_CLIENT_ID && env.BATTLENET_CLIENT_SECRET);
   const requestHeaders = await headers();
 
-  const bnetLinked = Boolean(await findBattlenetAccount(requestHeaders));
+  // Pendant un aperçu, la session Battle.net est celle de l'admin : on ne l'utilise pas.
+  const previewing = Boolean(await getViewAs());
+  const bnetLinked = !previewing && Boolean(await findBattlenetAccount(requestHeaders));
   const saved = await listCharacters(db(), user.id);
   const savedByBnet = new Map(saved.map((c) => [c.bnetId, c]));
 
@@ -43,14 +46,36 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
     <PageShell lang={lang} dict={dict} user={user} path="/compte">
       <div className="space-y-6">
         <PageTitle eyebrow={dict.roles[user.role]}>{user.name}</PageTitle>
-        {user.role === "pending" && <Notice tone="info">{dict.account.pending}</Notice>}
+        {bienvenue && (
+          <Notice tone="ok">
+            {(user.role === "pending" ? dict.account.welcomePending : dict.account.welcome).replace(
+              "{name}",
+              user.name,
+            )}
+          </Notice>
+        )}
+        {user.role === "pending" && (
+          <div className="space-y-2">
+            <Notice tone="info">
+              {user.status === "kicked" ? dict.account.kicked : dict.account.pending}
+            </Notice>
+            <Link
+              href={`/${lang}/candidature`}
+              className="inline-block font-mono text-xs uppercase tracking-widest text-accent hover:underline"
+            >
+              {dict.account.applyLink}
+            </Link>
+          </div>
+        )}
         {ok && <Notice tone="ok">{dict.account.saved}</Notice>}
         {err && <Notice tone="error">{err}</Notice>}
 
         <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
           <div className="space-y-6">
             <Panel title={dict.account.step1}>
-              {!bnetReady ? (
+              {previewing ? (
+                <Notice tone="info">{dict.preview.bnetDisabled}</Notice>
+              ) : !bnetReady ? (
                 <Notice tone="info">{dict.account.bnetUnavailable}</Notice>
               ) : bnetLinked ? (
                 <div className="space-y-4">

@@ -17,7 +17,10 @@ export default async function globalSetup() {
   const { db, close } = createDatabase(url);
   try {
     await migrate(db, { migrationsFolder: "./drizzle" });
-    await db.execute(sql`truncate table signup, raid_event, character, session, audit_log cascade`);
+    await db.execute(
+      sql`truncate table resource, application, signup, raid_event, character, session, audit_log cascade`,
+    );
+    await db.execute(sql`delete from "user" where is_test`);
     const { users } = await seedDemoData(db);
     await mkdir(AUTH_DIR, { recursive: true });
     const base = new URL(
@@ -40,7 +43,7 @@ export default async function globalSetup() {
         ],
         origins: [],
       };
-      await writeFile(`${AUTH_DIR}/${u.role}.json`, JSON.stringify(state));
+      await writeFile(`${AUTH_DIR}/${u.id.replace(/^seed-/, "")}.json`, JSON.stringify(state));
     }
   } finally {
     await close();

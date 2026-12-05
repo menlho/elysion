@@ -58,7 +58,10 @@ export function Panel({
   id?: string;
 }) {
   return (
-    <section id={id} className="border border-line bg-surface p-4 sm:p-6">
+    <section
+      id={id}
+      className="border border-line bg-surface p-4 transition-colors duration-300 hover:border-line-strong sm:p-6"
+    >
       {title && <h2 className="mb-4 font-display text-sm uppercase tracking-[0.25em]">{title}</h2>}
       {children}
     </section>
@@ -74,7 +77,7 @@ export function Notice({ tone, children }: { tone: "ok" | "error" | "info"; chil
   return (
     <p
       role={tone === "error" ? "alert" : "status"}
-      className={`border px-4 py-3 text-sm ${styles}`}
+      className={`animate-enter border px-4 py-3 text-sm ${styles}`}
     >
       {children}
     </p>
@@ -82,8 +85,10 @@ export function Notice({ tone, children }: { tone: "ok" | "error" | "info"; chil
 }
 
 export const inputClass =
-  "w-full border border-line bg-bg px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none";
+  "w-full border border-line bg-bg px-3 py-2 text-sm text-fg transition-colors duration-200 placeholder:text-muted hover:border-line-strong focus:border-accent focus:outline-none";
 export const buttonClass =
-  "inline-flex items-center justify-center border border-accent px-4 py-2 text-sm uppercase tracking-widest text-accent transition-colors hover:bg-accent hover:text-bg";
+  "inline-flex items-center justify-center border border-accent px-4 py-2 text-sm uppercase tracking-widest text-accent transition-colors duration-200 hover:bg-accent hover:text-bg active:translate-y-px";
 export const subtleButtonClass =
-  "inline-flex items-center justify-center border border-line px-3 py-1.5 text-xs uppercase tracking-widest text-muted transition-colors hover:border-accent hover:text-fg";
+  "inline-flex items-center justify-center border border-line px-3 py-1.5 text-xs uppercase tracking-widest text-muted transition-colors duration-200 hover:border-accent hover:text-fg active:translate-y-px";
+export const dangerButtonClass =
+  "inline-flex items-center justify-center border border-warn px-3 py-1.5 text-xs uppercase tracking-widest text-warn transition-colors duration-200 hover:bg-warn hover:text-bg active:translate-y-px";

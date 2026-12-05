@@ -57,3 +57,12 @@ export function formatRaidDate(date: Date, lang: "fr" | "en"): string {
     timeZone: GUILD_TIME_ZONE,
   }).format(date);
 }
+
+export function formatShortDate(date: Date, lang: "fr" | "en"): string {
+  return new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: GUILD_TIME_ZONE,
+  }).format(date);
+}

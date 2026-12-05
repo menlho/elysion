@@ -6,7 +6,12 @@ export type DomainErrorCode =
   | "character_not_owned"
   | "invalid_role"
   | "invalid_input"
-  | "battlenet_unavailable";
+  | "battlenet_unavailable"
+  | "already_member"
+  | "application_exists"
+  | "application_reviewed"
+  | "not_active"
+  | "no_character";
 
 export class DomainError extends Error {
   constructor(readonly code: DomainErrorCode) {
