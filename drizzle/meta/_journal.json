@@ -50,6 +50,13 @@
       "when": 1796470510323,
       "tag": "0006_ressources_icones",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796472512658,
+      "tag": "0007_categories_objets",
+      "breakpoints": true
     }
   ]
 }

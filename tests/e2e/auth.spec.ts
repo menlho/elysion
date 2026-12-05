@@ -267,6 +267,10 @@ test.describe("ressources", () => {
     );
     await page.route("https://wow.zamimg.com/**", (route) => route.abort());
     await page.goto("/fr/admin/ressources");
+    // La catégorie n'est pas modifiable : aucun menu, seulement une explication.
+    await expect(page.getByLabel("Catégorie")).toHaveCount(0);
+    await expect(page.getByText(/catégorie est attribuée automatiquement/)).toBeVisible();
+    await expect(page.getByText(/Catégories automatiques indisponibles/)).toBeVisible();
     await page.getByRole("combobox", { name: "Objet" }).pressSequentially("flacon");
     await page.getByRole("option", { name: /Flacon des Titans/ }).click();
     await expect(page.getByText("Objet Wowhead #13510 sélectionné.")).toBeVisible();
@@ -293,8 +297,8 @@ test.describe("ressources", () => {
     await expect(link).toHaveAttribute("href", "https://www.wowhead.com/forever/fr/item=13510");
     await expect(visitor.getByText("Pour Onyxia")).toBeVisible();
     await expect(visitor.getByText("Un maximum")).toBeVisible();
-    // Rangée sous sa catégorie devinée, avec sa miniature.
-    await expect(visitor.getByRole("heading", { name: /Flacons/ })).toBeVisible();
+    // Sans identifiants Battle.net (CI), la catégorie est inconnue : groupe « Autres objets ».
+    await expect(visitor.getByRole("heading", { name: /Autres objets/ })).toBeVisible();
     await expect(
       visitor.locator(
         "img[src='https://wow.zamimg.com/images/wow/icons/medium/inv_potion_62.jpg']",

@@ -248,24 +248,14 @@
     "empty": "No resources yet.",
     "quantityMax": "As many as possible",
     "quantity": "× {n}",
-    "categories": {
-      "flask": "Flasks",
-      "elixir": "Elixirs",
-      "potion": "Potions",
-      "food": "Food",
-      "scroll": "Scrolls",
-      "reagent": "Reagents",
-      "other": "Miscellaneous"
-    },
-    "count": "{n} items"
+    "count": "{n} items",
+    "otherCategory": "Other items"
   },
   "resourcesAdmin": {
     "title": "Manage resources",
     "create": "New resource",
     "edit": "Edit resource",
     "note": "Detail (optional)",
-    "category": "Category",
-    "categoryAuto": "Automatic, from the name",
     "quantity": "Quantity",
     "quantityMax": "As many as possible",
     "quantityHint": "Tick “As many as possible” when there is no set amount.",
@@ -283,7 +273,11 @@
     "searchNoResult": "No item found.",
     "searchUnavailable": "Wowhead is not responding. You can save the name as is.",
     "searchSelected": "Wowhead item #{id} selected.",
-    "searchClear": "Remove link"
+    "searchClear": "Remove link",
+    "categoryHint": "The category is set automatically from the item picked in the search.",
+    "refreshCategories": "Update categories",
+    "refreshHelp": "Reads each item's category again from the game's item database.",
+    "categoryMissing": "Automatic categories unavailable: the site's Battle.net credentials are not configured."
   },
   "composition": {
     "title": "Raid composition",

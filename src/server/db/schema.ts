@@ -228,27 +228,26 @@ export const application = pgTable(
 /* Ressources                                                          */
 /* ------------------------------------------------------------------ */
 
-export const resourceCategory = pgEnum("resource_category", [
-  "flask",
-  "elixir",
-  "potion",
-  "food",
-  "scroll",
-  "reagent",
-  "other",
-]);
-
 export const resource = pgTable(
   "resource",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    category: resourceCategory("category").notNull(),
     name: text("name").notNull(),
     /** Identifiant d'objet Wowhead, pour l'infobulle ; null si l'objet n'y figure pas. */
     itemId: integer("item_id"),
     /** Nom d'icône Wowhead et qualité (0 à 7), repris de la suggestion choisie. */
     itemIcon: text("item_icon"),
     itemQuality: smallint("item_quality"),
+    /**
+     * Classe et sous-classe WoW de l'objet (ex. Consommable › Potion), noms en français et en anglais.
+     * Renseignées automatiquement depuis la base d'objets ; null si inconnues.
+     */
+    itemClass: smallint("item_class"),
+    itemSubclass: smallint("item_subclass"),
+    classNameFr: text("class_name_fr"),
+    classNameEn: text("class_name_en"),
+    subclassNameFr: text("subclass_name_fr"),
+    subclassNameEn: text("subclass_name_en"),
     note: text("note"),
     /** Quantité souhaitée ; null si non précisée ou si « un maximum ». */
     quantity: integer("quantity"),
@@ -259,7 +258,7 @@ export const resource = pgTable(
     ...timestamps,
   },
   (t) => [
-    index("resource_category_idx").on(t.category, t.sortOrder),
+    index("resource_category_idx").on(t.itemClass, t.itemSubclass),
     check("resource_item_id_ck", sql`${t.itemId} is null or ${t.itemId} > 0`),
     check(
       "resource_item_icon_ck",
@@ -268,6 +267,10 @@ export const resource = pgTable(
     check(
       "resource_item_quality_ck",
       sql`${t.itemQuality} is null or ${t.itemQuality} between 0 and 7`,
+    ),
+    check(
+      "resource_item_class_ck",
+      sql`num_nulls(${t.itemClass}, ${t.itemSubclass}, ${t.classNameFr}, ${t.classNameEn}, ${t.subclassNameFr}, ${t.subclassNameEn}) in (0, 6)`,
     ),
     check(
       "resource_quantity_ck",

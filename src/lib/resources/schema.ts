@@ -1,23 +1,56 @@
 import { z } from "zod";
 import { ICON_NAME } from "@/lib/resources/quality";
 
-export const RESOURCE_CATEGORIES = [
-  "flask",
-  "elixir",
-  "potion",
-  "food",
-  "scroll",
-  "reagent",
-  "other",
-] as const;
-export type ResourceCategory = (typeof RESOURCE_CATEGORIES)[number];
+export type CategorizedRow = {
+  itemClass: number | null;
+  itemSubclass: number | null;
+  classNameFr: string | null;
+  classNameEn: string | null;
+  subclassNameFr: string | null;
+  subclassNameEn: string | null;
+};
 
-/** Regroupe les ressources par catégorie, dans l'ordre fixe, sans catégorie vide. */
-export function groupByCategory<T extends { category: ResourceCategory }>(rows: T[]) {
-  return RESOURCE_CATEGORIES.map((category) => ({
-    category,
-    items: rows.filter((r) => r.category === category),
-  })).filter((g) => g.items.length > 0);
+export type CategoryGroup<T> = {
+  /** Clé stable (ancre HTML) : « c0-1 » pour Consommable › Potion, « autres » sinon. */
+  key: string;
+  className: string | null;
+  subclassName: string | null;
+  items: T[];
+};
+
+/**
+ * Regroupe par sous-classe (la catégorie la plus précise), triée par classe puis sous-classe ;
+ * les objets sans catégorie connue finissent dans un groupe à part, en dernier.
+ */
+export function groupByItemClass<T extends CategorizedRow>(
+  rows: T[],
+  lang: "fr" | "en",
+): CategoryGroup<T>[] {
+  const groups = new Map<string, CategoryGroup<T> & { order: number }>();
+  for (const row of rows) {
+    const known = row.itemClass !== null && row.itemSubclass !== null;
+    const key = known ? `c${row.itemClass}-${row.itemSubclass}` : "autres";
+    let group = groups.get(key);
+    if (!group) {
+      group = {
+        key,
+        className: known ? (lang === "fr" ? row.classNameFr : row.classNameEn) : null,
+        subclassName: known ? (lang === "fr" ? row.subclassNameFr : row.subclassNameEn) : null,
+        items: [],
+        order: known ? row.itemClass! * 1000 + row.itemSubclass! : Number.MAX_SAFE_INTEGER,
+      };
+      groups.set(key, group);
+    }
+    group.items.push(row);
+  }
+  return [...groups.values()]
+    .sort((a, b) => a.order - b.order)
+    .map((g) => ({
+      key: g.key,
+      className: g.className,
+      subclassName: g.subclassName,
+      items: g.items,
+    }));
 }
 
 /** Branche Wowhead utilisée pour les liens et les infobulles d'objets. */
@@ -52,28 +85,6 @@ export function parseItemReference(value: string): number | null | undefined {
   return Number.isSafeInteger(id) && id > 0 && id <= MAX_ITEM_ID ? id : undefined;
 }
 
-/** Mots-clés (sans accents) qui rangent un objet dans une catégorie, dans l'ordre de priorité. */
-const CATEGORY_KEYWORDS: [ResourceCategory, RegExp][] = [
-  ["flask", /\b(flacon|flask)/],
-  ["elixir", /\b(elixir)/],
-  ["potion", /\b(potion)/],
-  ["scroll", /\b(parchemin|scroll)/],
-  [
-    "food",
-    /\b(poisson|fish|ragout|stew|steak|soupe|soup|pain|bread|viande|meat|biscuit|festin|feast|brochette|kabob|filet|fillet|omelette|omelet|roti|roast|grill)/,
-  ],
-  [
-    "reagent",
-    /\b(poudre|powder|composant|reagent|reactif|essence|eclat|shard|cristal|crystal|herbe|herb|minerai|ore|lingot|ingot|tissu|cloth|cuir|leather)/,
-  ],
-];
-
-/** Devine la catégorie d'un objet d'après son nom (français ou anglais). */
-export function guessCategory(name: string): ResourceCategory {
-  const plain = name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
-  return CATEGORY_KEYWORDS.find(([, re]) => re.test(plain))?.[0] ?? "other";
-}
-
 export function wowheadItemUrl(itemId: number, lang: "fr" | "en"): string {
   const locale = lang === "fr" ? "fr/" : "";
   return `https://www.wowhead.com/${WOWHEAD_BRANCH}/${locale}item=${itemId}`;
@@ -96,8 +107,6 @@ const quantitySchema = z
   });
 
 const baseResourceSchema = z.object({
-  /** « auto » : la catégorie est devinée d'après le nom. */
-  category: z.enum([...RESOURCE_CATEGORIES, "auto"]),
   name: z
     .string()
     .transform((v) => v.trim())
@@ -131,13 +140,12 @@ const baseResourceSchema = z.object({
 
 export const resourceInputSchema = baseResourceSchema
   .extend({ amount: quantitySchema })
-  .transform(({ amount, category, ...rest }) => {
+  .transform(({ amount, ...rest }) => {
     // Sans objet Wowhead, ni icône ni qualité.
     const linked = rest.itemId !== null;
     return {
       ...rest,
       ...amount,
-      category: category === "auto" ? guessCategory(rest.name) : category,
       itemIcon: linked ? rest.itemIcon : null,
       itemQuality: linked ? rest.itemQuality : null,
     };
@@ -150,7 +158,6 @@ export function parseResourceForm(formData: FormData): ResourceInput | null {
     return typeof value === "string" ? value : "";
   };
   const parsed = resourceInputSchema.safeParse({
-    category: field("category") || "auto",
     name: field("name"),
     itemId: field("itemId"),
     note: field("note"),
