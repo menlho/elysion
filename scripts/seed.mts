@@ -33,7 +33,7 @@ try {
   const { users } = await seedDemoData(db);
   console.log(`Cookie à créer sur http://localhost:3000 : ${SESSION_COOKIE}=<valeur>\n`);
   for (const u of users) {
-    console.log(`${u.role.padEnd(8)} ${await createSessionCookie(db, u.id, secret)}`);
+    console.log(`${u.id.padEnd(16)} ${await createSessionCookie(db, u.id, secret)}`);
   }
 } finally {
   await close();

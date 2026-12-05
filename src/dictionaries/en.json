@@ -15,7 +15,8 @@
     "admin": "Administration",
     "raidsAdmin": "Manage raids",
     "membersAdmin": "Members",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "applicationsAdmin": "Applications"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -49,7 +50,8 @@
       "body": "Elysion plays WoW Forever and targets raid content from day one."
     },
     "soon": "Coming soon",
-    "open": "Open the calendar"
+    "open": "Open the calendar",
+    "apply": "Apply"
   },
   "footer": {
     "fanSite": "Unofficial fan site. World of Warcraft is a trademark of Blizzard Entertainment."
@@ -84,7 +86,7 @@
   },
   "account": {
     "title": "My account",
-    "pending": "Your account is waiting for an officer's approval. You can already link Battle.net and pick your characters.",
+    "pending": "Your account is waiting for an officer's approval. Send your application, link Battle.net and pick your characters.",
     "step1": "1. Link Battle.net",
     "step2": "2. Pick my characters",
     "linked": "Battle.net account linked",
@@ -100,7 +102,8 @@
     "saved": "Characters saved.",
     "current": "My characters",
     "none": "No character saved.",
-    "relink": "Reconnect Battle.net"
+    "relink": "Reconnect Battle.net",
+    "applyLink": "Send or track my application"
   },
   "calendar": {
     "title": "Raid calendar",
@@ -153,6 +156,45 @@
     "character_not_owned": "This character is not yours.",
     "invalid_role": "This role is not possible for this class.",
     "invalid_input": "Invalid input.",
-    "battlenet_unavailable": "Battle.net is not responding right now."
+    "battlenet_unavailable": "Battle.net is not responding right now.",
+    "already_member": "You are already part of the guild.",
+    "application_exists": "You already have a pending application.",
+    "application_reviewed": "This application has already been handled."
+  },
+  "application": {
+    "title": "Application",
+    "intro": "A few lines to get to know you. An officer reads every application and contacts you through your BattleTag or Discord.",
+    "signInFirst": "Sign in with Discord first: your application will be linked to your account and you can follow the answer.",
+    "alreadyMember": "You are already part of the guild.",
+    "characterName": "In-game name",
+    "battletag": "BattleTag",
+    "battletagPlaceholder": "Name#1234",
+    "age": "Age",
+    "availability": "Availability",
+    "availabilityHint": "Days and times you can raid.",
+    "message": "Message",
+    "messageHint": "Introduce yourself: your background, what you look for in a guild.",
+    "submit": "Send my application",
+    "saved": "Application sent. An officer will read it.",
+    "sentTitle": "Application sent",
+    "sentOn": "Sent on {date}. An officer will read it.",
+    "rejected": "Your previous application was not accepted. You can send a new one.",
+    "accountLink": "Back to my account"
+  },
+  "applicationsAdmin": {
+    "title": "Applications",
+    "intro": "Accepting an application approves the account as a member. Every decision is recorded in the log.",
+    "pending": "Pending",
+    "empty": "No pending application.",
+    "history": "Recent decisions",
+    "discord": "Discord:",
+    "accept": "Accept",
+    "reject": "Decline",
+    "saved": "Decision saved.",
+    "statuses": {
+      "pending": "Pending",
+      "accepted": "Accepted",
+      "rejected": "Declined"
+    }
   }
 }

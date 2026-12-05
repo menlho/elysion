@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { LinkBattlenetButton } from "@/components/auth-buttons";
 import { PageShell } from "@/components/page-shell";
@@ -43,7 +44,17 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
     <PageShell lang={lang} dict={dict} user={user} path="/compte">
       <div className="space-y-6">
         <PageTitle eyebrow={dict.roles[user.role]}>{user.name}</PageTitle>
-        {user.role === "pending" && <Notice tone="info">{dict.account.pending}</Notice>}
+        {user.role === "pending" && (
+          <div className="space-y-2">
+            <Notice tone="info">{dict.account.pending}</Notice>
+            <Link
+              href={`/${lang}/candidature`}
+              className="inline-block font-mono text-xs uppercase tracking-widest text-accent hover:underline"
+            >
+              {dict.account.applyLink}
+            </Link>
+          </div>
+        )}
         {ok && <Notice tone="ok">{dict.account.saved}</Notice>}
         {err && <Notice tone="error">{err}</Notice>}
 
