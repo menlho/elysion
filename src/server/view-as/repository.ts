@@ -7,6 +7,7 @@ import { writeAudit } from "@/server/audit";
 import type { Database } from "@/server/db";
 import { character, user } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
+import { CHARACTER_NAME } from "@/lib/applications/schema";
 
 type Actor = { id: string; role: UserRole };
 
@@ -18,8 +19,8 @@ export const testAccountSchema = z
       .pipe(z.string().min(2).max(32)),
     characterName: z
       .string()
-      .transform((v) => v.trim())
-      .pipe(z.string().regex(/^\p{L}{2,12}$/u)),
+      .transform((v) => v.trim().replace(/\s+/g, " "))
+      .pipe(z.string().regex(CHARACTER_NAME)),
     classSlug: z.string().refine((slug) => Boolean(classBySlug(slug))),
     role: z.enum(["tank", "heal", "dps"]),
   })

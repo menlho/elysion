@@ -81,7 +81,7 @@ export default async function PreviewAdminPage({
                   name="characterName"
                   required
                   minLength={2}
-                  maxLength={12}
+                  maxLength={25}
                   className={`${inputClass} mt-1`}
                 />
               </label>

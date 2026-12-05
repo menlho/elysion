@@ -42,6 +42,10 @@ describe("comptes de test", () => {
       false,
     );
     expect(testAccountSchema.safeParse({ ...input, characterName: "L1" }).success).toBe(false);
+    expect(
+      testAccountSchema.safeParse({ ...input, characterName: "Lumen  Aubeclaire" }).data
+        ?.characterName,
+    ).toBe("Lumen Aubeclaire");
     expect(testAccountSchema.safeParse({ ...input, name: " " }).success).toBe(false);
   });
 
