@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ItemSearch } from "@/components/item-search";
 import { PageShell } from "@/components/page-shell";
+import { QuantityField } from "@/components/quantity-field";
 import {
   buttonClass,
   dangerButtonClass,
@@ -10,6 +11,7 @@ import {
   Panel,
   subtleButtonClass,
 } from "@/components/ui";
+import { ResourceQuantity } from "@/components/resource-quantity";
 import { wowheadItemUrl } from "@/lib/resources/schema";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -59,6 +61,15 @@ export default async function ResourcesAdminPage({
                   clear: t.searchClear,
                 }}
               />
+              <QuantityField
+                labels={{
+                  quantity: t.quantity,
+                  quantityMax: t.quantityMax,
+                  quantityHint: t.quantityHint,
+                }}
+                defaultQuantity={editing?.quantity ?? null}
+                defaultMax={editing?.quantityMax ?? false}
+              />
               <label className={label}>
                 {t.note}
                 <input
@@ -91,7 +102,7 @@ export default async function ResourcesAdminPage({
                     key={r.id}
                     className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
                   >
-                    <span>
+                    <span className="flex items-baseline gap-2">
                       {r.itemId ? (
                         <a
                           href={wowheadItemUrl(r.itemId, lang)}
@@ -104,6 +115,7 @@ export default async function ResourcesAdminPage({
                       ) : (
                         r.name
                       )}
+                      <ResourceQuantity resource={r} dict={dict.resources} />
                     </span>
                     <span className="flex gap-2">
                       <Link

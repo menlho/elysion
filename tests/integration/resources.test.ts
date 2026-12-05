@@ -31,6 +31,8 @@ const flask: ResourceInput = {
   itemId: 13510,
   note: null,
   sortOrder: 0,
+  quantity: 20,
+  quantityMax: false,
 };
 
 describe("ressources", () => {
@@ -41,6 +43,21 @@ describe("ressources", () => {
     const [row] = await db.select().from(resource).where(eq(resource.id, created.id));
     expect(row).toMatchObject({ note: "Pour Onyxia", createdBy: officer.id });
 
+    await updateResource(db, officer, created.id, { ...flask, quantity: null, quantityMax: true });
+    const [max] = await db.select().from(resource).where(eq(resource.id, created.id));
+    expect(max).toMatchObject({ quantity: null, quantityMax: true });
+
+    // La base refuse une quantité incohérente, même si le code la laissait passer.
+    await expect(
+      db
+        .update(resource)
+        .set({ quantity: 5, quantityMax: true })
+        .where(eq(resource.id, created.id)),
+    ).rejects.toThrow();
+    await expect(
+      db.update(resource).set({ quantity: 0 }).where(eq(resource.id, created.id)),
+    ).rejects.toThrow();
+
     await deleteResource(db, officer, created.id);
     expect(await db.select().from(resource).where(eq(resource.id, created.id))).toHaveLength(0);
     const actions = await db
@@ -50,6 +67,7 @@ describe("ressources", () => {
     expect(actions.map((a) => a.action).sort()).toEqual([
       "resource.create",
       "resource.delete",
+      "resource.update",
       "resource.update",
     ]);
   });

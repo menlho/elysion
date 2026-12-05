@@ -246,6 +246,10 @@ export const resource = pgTable(
     /** Identifiant d'objet Wowhead, pour l'infobulle ; null si l'objet n'y figure pas. */
     itemId: integer("item_id"),
     note: text("note"),
+    /** Quantité souhaitée ; null si non précisée ou si « un maximum ». */
+    quantity: integer("quantity"),
+    /** « Un maximum » : quantité indéfinie. */
+    quantityMax: boolean("quantity_max").notNull().default(false),
     sortOrder: integer("sort_order").notNull().default(0),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     ...timestamps,
@@ -253,6 +257,10 @@ export const resource = pgTable(
   (t) => [
     index("resource_category_idx").on(t.category, t.sortOrder),
     check("resource_item_id_ck", sql`${t.itemId} is null or ${t.itemId} > 0`),
+    check(
+      "resource_quantity_ck",
+      sql`(${t.quantity} is null or ${t.quantity} between 1 and 9999) and not (${t.quantityMax} and ${t.quantity} is not null)`,
+    ),
   ],
 );
 

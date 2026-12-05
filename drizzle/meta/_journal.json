@@ -36,6 +36,13 @@
       "when": 1796467822105,
       "tag": "0004_ressources",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796470356613,
+      "tag": "0005_ressources_quantite",
+      "breakpoints": true
     }
   ]
 }

@@ -1,5 +1,6 @@
 import { PageShell } from "@/components/page-shell";
 import { PageTitle, Panel } from "@/components/ui";
+import { ResourceQuantity } from "@/components/resource-quantity";
 import { WowheadTooltips } from "@/components/wowhead-tooltips";
 import { wowheadItemUrl } from "@/lib/resources/schema";
 import { getCurrentUser } from "@/server/auth/session";
@@ -34,7 +35,8 @@ export default async function ResourcesPage({ params }: PageProps<"/[lang]/resso
                     </a>
                   ) : (
                     <span>{r.name}</span>
-                  )}
+                  )}{" "}
+                  <ResourceQuantity resource={r} dict={t} />
                   {r.note && <p className="mt-0.5 text-xs text-muted">{r.note}</p>}
                 </li>
               ))}

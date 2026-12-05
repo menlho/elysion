@@ -242,13 +242,18 @@
   "resources": {
     "title": "Resources",
     "intro": "Useful raid resources. Hover an item to see its details.",
-    "empty": "No resources yet."
+    "empty": "No resources yet.",
+    "quantityMax": "As many as possible",
+    "quantity": "× {n}"
   },
   "resourcesAdmin": {
     "title": "Manage resources",
     "create": "New resource",
     "edit": "Edit resource",
     "note": "Detail (optional)",
+    "quantity": "Quantity",
+    "quantityMax": "As many as possible",
+    "quantityHint": "Tick “As many as possible” when there is no set amount.",
     "submitCreate": "Add",
     "submitEdit": "Save",
     "cancelEdit": "Cancel",
