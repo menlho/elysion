@@ -214,3 +214,16 @@ describe("Cloche de notifications", () => {
     expect(screen.getByRole("button", { name: "Notifications : 120" })).toHaveTextContent("99+");
   });
 });
+
+describe("Menu burger (mobile)", () => {
+  it("déroule les liens de navigation selon le rang", () => {
+    render(<SiteHeader lang="fr" dict={fr} user={{ name: "M", role: "member" }} />);
+    const burger = screen.getByRole("button", { name: "Menu de navigation" });
+    // Fermé : seuls les liens de la barre desktop sont présents.
+    expect(screen.getAllByRole("link", { name: "Calendrier" })).toHaveLength(1);
+    fireEvent.click(burger);
+    expect(burger).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getAllByRole("link", { name: "Calendrier" })).toHaveLength(2);
+    expect(screen.queryAllByRole("link", { name: "Recrutement" })).toHaveLength(0);
+  });
+});
