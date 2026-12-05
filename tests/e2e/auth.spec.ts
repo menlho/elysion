@@ -285,11 +285,20 @@ test.describe("ressources", () => {
     // Un visiteur voit la ressource, sans les outils de gestion.
     const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
     const visitor = await context.newPage();
+    await visitor.route("https://wow.zamimg.com/**", (route) => route.abort());
     await visitor.goto("/fr/ressources");
     const link = visitor.getByRole("link", { name: "Flacon des Titans" });
     await expect(link).toHaveAttribute("href", "https://www.wowhead.com/forever/fr/item=13510");
     await expect(visitor.getByText("Pour Onyxia")).toBeVisible();
     await expect(visitor.getByText("Un maximum")).toBeVisible();
+    // Rangée sous sa catégorie devinée, avec sa miniature.
+    await expect(visitor.getByRole("heading", { name: /Flacons/ })).toBeVisible();
+    await expect(
+      visitor.locator(
+        "img[src='https://wow.zamimg.com/images/wow/icons/medium/inv_potion_62.jpg']",
+      ),
+    ).toHaveCount(1);
+    await expectNoA11yViolations(visitor);
     // Le navigateur masque la valeur du nonce : on vérifie la présence des deux scripts.
     await expect(visitor.locator("script[src='/wowhead-config.js'][nonce]")).toHaveCount(1);
     await expect(

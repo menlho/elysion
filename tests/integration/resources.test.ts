@@ -29,6 +29,8 @@ const flask: ResourceInput = {
   category: "flask",
   name: "Flacon des Titans",
   itemId: 13510,
+  itemIcon: "inv_potion_62",
+  itemQuality: 1,
   note: null,
   sortOrder: 0,
   quantity: 20,
@@ -41,7 +43,12 @@ describe("ressources", () => {
     const created = await createResource(db, officer, flask);
     await updateResource(db, officer, created.id, { ...flask, note: "Pour Onyxia" });
     const [row] = await db.select().from(resource).where(eq(resource.id, created.id));
-    expect(row).toMatchObject({ note: "Pour Onyxia", createdBy: officer.id });
+    expect(row).toMatchObject({
+      note: "Pour Onyxia",
+      createdBy: officer.id,
+      itemIcon: "inv_potion_62",
+      itemQuality: 1,
+    });
 
     await updateResource(db, officer, created.id, { ...flask, quantity: null, quantityMax: true });
     const [max] = await db.select().from(resource).where(eq(resource.id, created.id));
@@ -56,6 +63,12 @@ describe("ressources", () => {
     ).rejects.toThrow();
     await expect(
       db.update(resource).set({ quantity: 0 }).where(eq(resource.id, created.id)),
+    ).rejects.toThrow();
+    await expect(
+      db.update(resource).set({ itemIcon: "../evil" }).where(eq(resource.id, created.id)),
+    ).rejects.toThrow();
+    await expect(
+      db.update(resource).set({ itemQuality: 9 }).where(eq(resource.id, created.id)),
     ).rejects.toThrow();
 
     await deleteResource(db, officer, created.id);

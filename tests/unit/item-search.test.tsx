@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { ItemSearch, qualityClass } from "@/components/item-search";
+import { ItemSearch } from "@/components/item-search";
+import { qualityClass } from "@/lib/resources/quality";
 import fr from "@/dictionaries/fr.json";
 
 const t = fr.resourcesAdmin;
@@ -29,7 +30,8 @@ function setup(
       <ItemSearch labels={labels} defaultLang="fr" fetchImpl={fetchImpl} />
     </form>,
   );
-  const hidden = () => container.querySelector<HTMLInputElement>("input[name=itemId]")!.value;
+  const hidden = (name = "itemId") =>
+    container.querySelector<HTMLInputElement>(`input[name=${name}]`)!.value;
   return { fetchImpl, hidden, input: screen.getByRole("combobox", { name: "Objet" }) };
 }
 
@@ -50,10 +52,14 @@ describe("ItemSearch", () => {
     expect(icons()).toEqual(["https://wow.zamimg.com/images/wow/icons/medium/inv_potion_62.jpg"]);
     expect(input).toHaveValue("Flacon des Titans");
     expect(hidden()).toBe("13510");
+    expect(hidden("itemIcon")).toBe("inv_potion_62");
+    expect(hidden("itemQuality")).toBe("1");
     expect(screen.getByText("Objet Wowhead #13510 sélectionné.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Retirer le lien" }));
     expect(hidden()).toBe("");
+    expect(hidden("itemIcon")).toBe("");
+    expect(hidden("itemQuality")).toBe("");
     expect(icons()).toEqual([]);
   });
 
@@ -94,5 +100,25 @@ describe("ItemSearch", () => {
   it("colore selon la qualité", () => {
     expect(qualityClass(4)).toBe("text-[#a335ee]");
     expect(qualityClass(42)).toBe("text-fg");
+  });
+});
+
+describe("ItemSearch en modification", () => {
+  it("garde l'icône et la qualité déjà enregistrées", () => {
+    const { container } = render(
+      <ItemSearch
+        labels={labels}
+        defaultLang="fr"
+        defaultName="Flacon des Titans"
+        defaultItemId={13510}
+        defaultIcon="inv_potion_62"
+        defaultQuality={1}
+      />,
+    );
+    const value = (name: string) =>
+      container.querySelector<HTMLInputElement>(`input[name=${name}]`)!.value;
+    expect(value("itemIcon")).toBe("inv_potion_62");
+    expect(value("itemQuality")).toBe("1");
+    expect(container.querySelector("img")?.getAttribute("src")).toContain("inv_potion_62");
   });
 });

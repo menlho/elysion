@@ -1,22 +1,8 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
+import { itemIconUrl, qualityClass } from "@/lib/resources/quality";
 
 export type ItemSuggestion = { id: number; name: string; quality: number; icon: string | null };
-
-/** Couleurs de qualité Wowhead, en classes statiques (aucun style inline : CSP). */
-const QUALITY_TEXT = [
-  "text-[#9d9d9d]",
-  "text-fg",
-  "text-[#1eff00]",
-  "text-[#0070dd]",
-  "text-[#a335ee]",
-  "text-[#ff8000]",
-  "text-[#e6cc80]",
-  "text-[#00ccff]",
-];
-export function qualityClass(quality: number): string {
-  return QUALITY_TEXT[quality] ?? "text-fg";
-}
 
 export type ItemSearchLabels = {
   search: string;
@@ -30,11 +16,6 @@ export type ItemSearchLabels = {
 };
 
 const DEBOUNCE_MS = 250;
-
-/** Icône Wowhead « medium » (36 px), affichée réduite pour rester nette. */
-export function itemIconUrl(icon: string): string {
-  return `https://wow.zamimg.com/images/wow/icons/medium/${icon}.jpg`;
-}
 
 function ItemIcon({ icon, size }: { icon: string | null; size: "sm" | "md" }) {
   const box = size === "md" ? "size-9" : "size-7";
@@ -64,12 +45,16 @@ export function ItemSearch({
   defaultLang,
   defaultName = "",
   defaultItemId = null,
+  defaultIcon = null,
+  defaultQuality = null,
   fetchImpl = fetch,
 }: {
   labels: ItemSearchLabels;
   defaultLang: "fr" | "en";
   defaultName?: string;
   defaultItemId?: number | null;
+  defaultIcon?: string | null;
+  defaultQuality?: number | null;
   fetchImpl?: typeof fetch;
 }) {
   const id = useId();
@@ -77,7 +62,8 @@ export function ItemSearch({
   const [lang, setLang] = useState<"fr" | "en">(defaultLang);
   const [query, setQuery] = useState(defaultName);
   const [itemId, setItemId] = useState<number | null>(defaultItemId);
-  const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
+  const [selectedIcon, setSelectedIcon] = useState<string | null>(defaultIcon);
+  const [selectedQuality, setSelectedQuality] = useState<number | null>(defaultQuality);
   const [results, setResults] = useState<ItemSuggestion[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [open, setOpen] = useState(false);
@@ -131,6 +117,7 @@ export function ItemSearch({
     setQuery(item.name);
     setItemId(item.id);
     setSelectedIcon(item.icon);
+    setSelectedQuality(item.quality);
     setOpen(false);
     setActive(-1);
   }
@@ -206,6 +193,7 @@ export function ItemSearch({
             setQuery(e.target.value);
             setItemId(null);
             setSelectedIcon(null);
+            setSelectedQuality(null);
             search(e.target.value, lang);
           }}
           onKeyDown={onKeyDown}
@@ -214,6 +202,12 @@ export function ItemSearch({
           className="w-full min-w-0 flex-1 border border-line bg-bg px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
         />
         <input type="hidden" name="itemId" value={itemId ?? ""} />
+        <input type="hidden" name="itemIcon" value={itemId !== null ? (selectedIcon ?? "") : ""} />
+        <input
+          type="hidden"
+          name="itemQuality"
+          value={itemId !== null && selectedQuality !== null ? String(selectedQuality) : ""}
+        />
         {showList && (
           <ul
             id={listId}
@@ -259,6 +253,7 @@ export function ItemSearch({
             onClick={() => {
               setItemId(null);
               setSelectedIcon(null);
+              setSelectedQuality(null);
             }}
             className="ml-2 underline hover:text-fg"
           >

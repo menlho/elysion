@@ -244,13 +244,25 @@
     "intro": "Useful raid resources. Hover an item to see its details.",
     "empty": "No resources yet.",
     "quantityMax": "As many as possible",
-    "quantity": "× {n}"
+    "quantity": "× {n}",
+    "categories": {
+      "flask": "Flasks",
+      "elixir": "Elixirs",
+      "potion": "Potions",
+      "food": "Food",
+      "scroll": "Scrolls",
+      "reagent": "Reagents",
+      "other": "Miscellaneous"
+    },
+    "count": "{n} items"
   },
   "resourcesAdmin": {
     "title": "Manage resources",
     "create": "New resource",
     "edit": "Edit resource",
     "note": "Detail (optional)",
+    "category": "Category",
+    "categoryAuto": "Automatic, from the name",
     "quantity": "Quantity",
     "quantityMax": "As many as possible",
     "quantityHint": "Tick “As many as possible” when there is no set amount.",

@@ -244,13 +244,25 @@
     "intro": "Les ressources utiles en raid. Survole un objet pour voir son détail.",
     "empty": "Aucune ressource pour le moment.",
     "quantityMax": "Un maximum",
-    "quantity": "× {n}"
+    "quantity": "× {n}",
+    "categories": {
+      "flask": "Flacons",
+      "elixir": "Élixirs",
+      "potion": "Potions",
+      "food": "Nourriture",
+      "scroll": "Parchemins",
+      "reagent": "Composants",
+      "other": "Divers"
+    },
+    "count": "{n} objets"
   },
   "resourcesAdmin": {
     "title": "Gérer les ressources",
     "create": "Nouvelle ressource",
     "edit": "Modifier la ressource",
     "note": "Précision (facultatif)",
+    "category": "Catégorie",
+    "categoryAuto": "Automatique, d'après le nom",
     "quantity": "Quantité",
     "quantityMax": "Un maximum",
     "quantityHint": "Coche « Un maximum » si la quantité n'a pas de limite.",

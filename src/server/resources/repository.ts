@@ -12,6 +12,8 @@ function assertOfficer(actor: Actor) {
   if (!hasRole(actor.role, "officer")) throw new DomainError("forbidden");
 }
 
+export type ResourceRow = Awaited<ReturnType<typeof listResources>>[number];
+
 /** Ressources triées par catégorie (ordre fixe), puis ordre choisi, puis nom. */
 export async function listResources(database: Database) {
   const rows = await database
@@ -57,6 +59,8 @@ export async function updateResource(
       category: before.category,
       name: before.name,
       itemId: before.itemId,
+      itemIcon: before.itemIcon,
+      itemQuality: before.itemQuality,
       note: before.note,
       quantity: before.quantity,
       quantityMax: before.quantityMax,

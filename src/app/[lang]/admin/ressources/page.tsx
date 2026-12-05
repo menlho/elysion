@@ -12,7 +12,9 @@ import {
   subtleButtonClass,
 } from "@/components/ui";
 import { ResourceQuantity } from "@/components/resource-quantity";
-import { wowheadItemUrl } from "@/lib/resources/schema";
+import { ResourceIcon } from "@/components/resource-icon";
+import { qualityClass } from "@/lib/resources/quality";
+import { groupByCategory, RESOURCE_CATEGORIES, wowheadItemUrl } from "@/lib/resources/schema";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
@@ -50,6 +52,8 @@ export default async function ResourcesAdminPage({
                 defaultLang={lang}
                 defaultName={editing?.name}
                 defaultItemId={editing?.itemId ?? null}
+                defaultIcon={editing?.itemIcon ?? null}
+                defaultQuality={editing?.itemQuality ?? null}
                 labels={{
                   search: t.search,
                   placeholder: t.searchPlaceholder,
@@ -61,6 +65,21 @@ export default async function ResourcesAdminPage({
                   clear: t.searchClear,
                 }}
               />
+              <label className={label}>
+                {t.category}
+                <select
+                  name="category"
+                  defaultValue={editing?.category ?? "auto"}
+                  className={`${inputClass} mt-1`}
+                >
+                  <option value="auto">{t.categoryAuto}</option>
+                  {RESOURCE_CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {dict.resources.categories[c]}
+                    </option>
+                  ))}
+                </select>
+              </label>
               <QuantityField
                 labels={{
                   quantity: t.quantity,
@@ -96,50 +115,63 @@ export default async function ResourcesAdminPage({
             {resources.length === 0 ? (
               <p className="text-sm text-muted">{dict.resources.empty}</p>
             ) : (
-              <ul className="divide-y divide-line">
-                {resources.map((r) => (
-                  <li
-                    key={r.id}
-                    className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
+              <div className="space-y-5">
+                {groupByCategory(resources).map((group) => (
+                  <section
+                    key={group.category}
+                    aria-label={dict.resources.categories[group.category]}
                   >
-                    <span className="flex items-baseline gap-2">
-                      {r.itemId ? (
-                        <a
-                          href={wowheadItemUrl(r.itemId, lang)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-accent hover:underline"
+                    <h3 className="border-b border-line pb-1 text-xs uppercase tracking-widest text-muted">
+                      {dict.resources.categories[group.category]}
+                    </h3>
+                    <ul className="divide-y divide-line">
+                      {group.items.map((r) => (
+                        <li
+                          key={r.id}
+                          className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
                         >
-                          {r.name}
-                        </a>
-                      ) : (
-                        r.name
-                      )}
-                      <ResourceQuantity resource={r} dict={dict.resources} />
-                    </span>
-                    <span className="flex gap-2">
-                      <Link
-                        href={`/${lang}/admin/ressources?edit=${r.id}`}
-                        className={subtleButtonClass}
-                        aria-label={`${t.editLink} : ${r.name}`}
-                      >
-                        {t.editLink}
-                      </Link>
-                      <form action={deleteResourceAction}>
-                        <input type="hidden" name="lang" value={lang} />
-                        <input type="hidden" name="id" value={r.id} />
-                        <button
-                          type="submit"
-                          className={dangerButtonClass}
-                          aria-label={`${t.delete} : ${r.name}`}
-                        >
-                          {t.delete}
-                        </button>
-                      </form>
-                    </span>
-                  </li>
+                          <span className="flex min-w-0 items-center gap-3">
+                            <ResourceIcon icon={r.itemIcon} />
+                            {r.itemId ? (
+                              <a
+                                href={wowheadItemUrl(r.itemId, lang)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`hover:underline ${qualityClass(r.itemQuality)}`}
+                              >
+                                {r.name}
+                              </a>
+                            ) : (
+                              r.name
+                            )}
+                            <ResourceQuantity resource={r} dict={dict.resources} />
+                          </span>
+                          <span className="flex gap-2">
+                            <Link
+                              href={`/${lang}/admin/ressources?edit=${r.id}`}
+                              className={subtleButtonClass}
+                              aria-label={`${t.editLink} : ${r.name}`}
+                            >
+                              {t.editLink}
+                            </Link>
+                            <form action={deleteResourceAction}>
+                              <input type="hidden" name="lang" value={lang} />
+                              <input type="hidden" name="id" value={r.id} />
+                              <button
+                                type="submit"
+                                className={dangerButtonClass}
+                                aria-label={`${t.delete} : ${r.name}`}
+                              >
+                                {t.delete}
+                              </button>
+                            </form>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
+              </div>
             )}
           </Panel>
         </div>
