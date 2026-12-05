@@ -12,13 +12,13 @@ export const RESOURCE_CATEGORIES = [
 export type ResourceCategory = (typeof RESOURCE_CATEGORIES)[number];
 
 /** Branche Wowhead utilisée pour les liens et les infobulles d'objets. */
-export const WOWHEAD_BRANCH = "classic";
+export const WOWHEAD_BRANCH = "forever";
 
 const MAX_ITEM_ID = 10_000_000;
 
 /**
  * Accepte un identifiant d'objet (« 13510 ») ou un lien Wowhead
- * (« https://www.wowhead.com/classic/item=13510/flacon-des-titans »).
+ * (« https://www.wowhead.com/forever/item=13510/flacon-des-titans »).
  * Renvoie null pour une saisie vide, undefined si la saisie est invalide.
  */
 export function parseItemReference(value: string): number | null | undefined {
@@ -76,7 +76,8 @@ export function parseResourceForm(formData: FormData): ResourceInput | null {
     return typeof value === "string" ? value : "";
   };
   const parsed = resourceInputSchema.safeParse({
-    category: field("category"),
+    // La catégorie n'est plus saisie : « divers » par défaut.
+    category: field("category") || "other",
     name: field("name"),
     itemId: field("itemId"),
     note: field("note"),

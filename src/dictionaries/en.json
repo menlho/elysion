@@ -106,7 +106,9 @@
     "none": "No character saved.",
     "relink": "Reconnect Battle.net",
     "applyLink": "Send or track my application",
-    "kicked": "You have been removed from the roster. You can send a new application."
+    "kicked": "You have been removed from the roster. You can send a new application.",
+    "welcome": "Signed in. Welcome back, {name}!",
+    "welcomePending": "Signed in. Welcome, {name}! Your account is created: send your application whenever you like, an officer will review it."
   },
   "calendar": {
     "title": "Raid calendar",
@@ -240,34 +242,28 @@
   "resources": {
     "title": "Resources",
     "intro": "Useful raid resources. Hover an item to see its details.",
-    "empty": "No resources yet.",
-    "categories": {
-      "flask": "Flasks",
-      "elixir": "Elixirs",
-      "potion": "Potions",
-      "food": "Food",
-      "scroll": "Scrolls",
-      "reagent": "Reagents",
-      "other": "Other"
-    }
+    "empty": "No resources yet."
   },
   "resourcesAdmin": {
     "title": "Manage resources",
     "create": "New resource",
     "edit": "Edit resource",
-    "category": "Category",
-    "name": "Name",
-    "itemId": "Wowhead item (optional)",
-    "itemIdHint": "Item number or Wowhead link, for the tooltip.",
     "note": "Detail (optional)",
-    "sortOrder": "Display order",
     "submitCreate": "Add",
     "submitEdit": "Save",
     "cancelEdit": "Cancel",
     "editLink": "Edit",
     "delete": "Delete",
     "list": "List",
-    "saved": "Change saved."
+    "saved": "Change saved.",
+    "search": "Item",
+    "searchPlaceholder": "Type an item name, e.g. Flask of the Titans",
+    "searchLanguage": "Search language",
+    "searchLoading": "Searching Wowhead…",
+    "searchNoResult": "No item found.",
+    "searchUnavailable": "Wowhead is not responding. You can save the name as is.",
+    "searchSelected": "Wowhead item #{id} selected.",
+    "searchClear": "Remove link"
   },
   "composition": {
     "title": "Raid composition",

@@ -35,7 +35,10 @@ export default async function ApplicationPage({
       <Panel>
         <p className="mb-6 text-sm text-muted">{t.signInFirst}</p>
         {discordReady ? (
-          <DiscordSignInButton label={dict.auth.discord} callbackURL={`/${lang}/candidature`} />
+          <DiscordSignInButton
+            label={dict.auth.discord}
+            callbackURL={`/${lang}/compte?bienvenue=1`}
+          />
         ) : (
           <Notice tone="info">{dict.auth.unavailable}</Notice>
         )}
