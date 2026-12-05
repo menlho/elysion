@@ -20,6 +20,7 @@ export default async function globalSetup() {
     await db.execute(
       sql`truncate table application, signup, raid_event, character, session, audit_log cascade`,
     );
+    await db.execute(sql`delete from "user" where is_test`);
     const { users } = await seedDemoData(db);
     await mkdir(AUTH_DIR, { recursive: true });
     const base = new URL(

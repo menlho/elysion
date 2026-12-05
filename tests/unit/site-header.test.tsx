@@ -65,9 +65,18 @@ describe("SiteHeader selon le rôle", () => {
       "href",
       "/fr/admin/candidatures",
     );
+    expect(screen.queryByRole("link", { name: "Aperçu" })).toBeNull();
     expect(screen.getByRole("link", { name: "Langue : EN" })).toHaveAttribute(
       "href",
       "/en/admin/raids",
+    );
+  });
+
+  it("seul un admin voit l'aperçu", () => {
+    render(<SiteHeader lang="fr" dict={fr} user={{ name: "A", role: "admin" }} />);
+    expect(screen.getByRole("link", { name: "Aperçu" })).toHaveAttribute(
+      "href",
+      "/fr/admin/apercu",
     );
   });
 });

@@ -37,6 +37,8 @@ export const user = pgTable("user", {
   image: text("image"),
   role: userRole("role").notNull().default("pending"),
   status: userStatus("status").notNull().default("active"),
+  /** Compte de test créé par un admin : sans connexion possible, pilotable depuis l'aperçu. */
+  isTest: boolean("is_test").notNull().default(false),
   ...timestamps,
 });
 

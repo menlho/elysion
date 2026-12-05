@@ -70,6 +70,13 @@ export function SiteHeader({
                 </li>
               </>
             )}
+            {hasRole(user?.role, "admin") && (
+              <li>
+                <Link href={`/${lang}/admin/apercu`} className={link}>
+                  {dict.nav.preview}
+                </Link>
+              </li>
+            )}
             {user ? (
               <>
                 <li>

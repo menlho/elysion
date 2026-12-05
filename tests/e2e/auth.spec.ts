@@ -256,3 +256,98 @@ test.describe("admin", () => {
     ).toHaveCount(0);
   });
 });
+
+test.describe("aperçu admin", () => {
+  test.use({ storageState: state("admin") });
+
+  test("pilote un compte de test de la candidature à l'inscription en raid", async ({ page }) => {
+    const banner = page.getByRole("complementary", { name: "Voir en tant que" });
+    const exit = () => banner.getByRole("button", { name: "Quitter l'aperçu" }).click();
+
+    await page.goto("/fr/admin/apercu");
+    await page.getByLabel("Nom du compte").fill("Testeur");
+    await page.getByLabel("Personnage").fill("Lumen");
+    await page.getByLabel("Classe").selectOption("priest");
+    await page.getByLabel("Rôle").selectOption("heal");
+    await page.getByRole("button", { name: "Créer le compte de test" }).click();
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
+    await expectNoA11yViolations(page);
+
+    // 1. Le compte de test postule.
+    await page.getByRole("button", { name: "Piloter : Testeur" }).click();
+    await expect(page).toHaveURL(/\/fr\/compte$/);
+    await expect(banner).toContainText("Tu pilotes le compte de test Testeur");
+    await expect(page.getByText(/pas disponible pendant un aperçu/)).toBeVisible();
+    await page.goto("/fr/candidature");
+    await page.getByLabel("Pseudo en jeu").fill("Lumen");
+    await page.getByLabel("BattleTag").fill("Lumen#4242");
+    await page.getByLabel("Âge").fill("30");
+    await page.getByLabel("Disponibilités").fill("Tous les soirs");
+    await page.getByLabel("Message").fill("Compte de test");
+    await page.getByRole("button", { name: "Envoyer ma candidature" }).click();
+    await expect(page.getByRole("status")).toHaveText(
+      "Candidature envoyée. Un officier va la lire.",
+    );
+
+    // 2. L'admin, revenu à lui, accepte.
+    await exit();
+    await expect(page).toHaveURL(/\/fr\/admin\/apercu$/);
+    await expect(banner).toHaveCount(0);
+    await page.goto("/fr/admin/candidatures");
+    await page.getByRole("button", { name: "Accepter : Lumen" }).click();
+    await expect(page.getByRole("status")).toHaveText("Décision enregistrée.");
+
+    // 3. Le compte de test, devenu membre, s'inscrit au raid.
+    await page.goto("/fr/admin/apercu");
+    await page.getByRole("button", { name: "Piloter : Testeur" }).click();
+    await expect(banner).toContainText("Tu pilotes le compte de test Testeur");
+    await page.goto("/fr/calendrier");
+    const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    await raid.locator("label", { hasText: "Présent" }).click();
+    await raid.getByRole("button", { name: "Valider" }).click();
+    await expect(page.getByRole("status")).toHaveText("Inscription enregistrée.");
+    await expect(
+      page
+        .getByRole("article")
+        .filter({ hasText: "Onyxia's Lair" })
+        .first()
+        .locator("section", { hasText: "Présent" })
+        .getByText("Lumen"),
+    ).toBeVisible();
+    await exit();
+
+    // 4. Suppression du compte de test.
+    await page.getByRole("button", { name: "Supprimer : Testeur" }).click();
+    await expect(page.getByText("Aucun compte de test.")).toBeVisible();
+  });
+
+  test("voit le site comme un vrai joueur, sans pouvoir agir, puis comme un visiteur", async ({
+    page,
+  }) => {
+    const banner = page.getByRole("complementary", { name: "Voir en tant que" });
+
+    await page.goto("/fr/admin/apercu");
+    await page.getByLabel("Joueur").selectOption({ label: "Membre Test · Membre" });
+    await page.getByRole("button", { name: "Voir", exact: true }).click();
+    await expect(banner).toContainText("Aperçu de Membre Test : lecture seule");
+    await page.goto("/fr/calendrier");
+    await expect(page).toHaveURL(/\/fr\/calendrier$/);
+    const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    await raid.locator("label", { hasText: "Absent" }).click();
+    await raid.getByRole("button", { name: "Valider" }).click();
+    await expect(page.locator("main [role=alert]")).toHaveText("Action non autorisée.");
+    // L'administration reste fermée : on voit ce que voit un membre.
+    await page.goto("/fr/admin/raids");
+    await expect(page).toHaveURL(/\/fr\/compte$/);
+    await expectNoA11yViolations(page);
+    await banner.getByRole("button", { name: "Quitter l'aperçu" }).click();
+
+    await page.getByLabel("Joueur").selectOption("visitor");
+    await page.getByRole("button", { name: "Voir", exact: true }).click();
+    await expect(page).toHaveURL(/\/fr$/);
+    await expect(banner).toContainText("Aperçu : visiteur non connecté");
+    await expect(page.getByRole("link", { name: "Connexion" })).toBeVisible();
+    await banner.getByRole("button", { name: "Quitter l'aperçu" }).click();
+    await expect(page.getByRole("link", { name: "Aperçu" })).toBeVisible();
+  });
+});

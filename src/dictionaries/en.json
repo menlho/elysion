@@ -16,7 +16,8 @@
     "raidsAdmin": "Manage raids",
     "membersAdmin": "Members",
     "signOut": "Sign out",
-    "applicationsAdmin": "Applications"
+    "applicationsAdmin": "Applications",
+    "preview": "Preview"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -208,5 +209,30 @@
       "accepted": "Accepted",
       "rejected": "Declined"
     }
+  },
+  "preview": {
+    "title": "View as",
+    "intro": "Check the site from another player's point of view. Viewing a real player is read-only; a test account can be fully driven. Every preview is logged and expires after two hours.",
+    "viewTitle": "View as",
+    "viewHelp": "Pick a signed-out visitor or a player. No action is possible while viewing a real player.",
+    "target": "Player",
+    "visitor": "Signed-out visitor",
+    "view": "View",
+    "createTitle": "Create a test account",
+    "createHelp": "The account starts as pending with a placeholder character. Drive it to send an application, accept it with your account, then sign it up for raids.",
+    "name": "Account name",
+    "characterName": "Character",
+    "class": "Class",
+    "create": "Create test account",
+    "listTitle": "Test accounts",
+    "empty": "No test account.",
+    "pilot": "Drive",
+    "delete": "Delete",
+    "saved": "Change saved.",
+    "bannerVisitor": "Preview: signed-out visitor",
+    "bannerReadOnly": "Preview of {name}: read-only",
+    "bannerPilot": "You are driving the test account {name}",
+    "exit": "Exit preview",
+    "bnetDisabled": "Battle.net linking is not available during a preview."
   }
 }
