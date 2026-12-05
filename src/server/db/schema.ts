@@ -189,6 +189,39 @@ export const signup = pgTable(
 );
 
 /* ------------------------------------------------------------------ */
+/* Candidatures                                                        */
+/* ------------------------------------------------------------------ */
+
+export const applicationStatus = pgEnum("application_status", ["pending", "accepted", "rejected"]);
+
+export const application = pgTable(
+  "application",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    characterName: text("character_name").notNull(),
+    battletag: text("battletag").notNull(),
+    age: integer("age").notNull(),
+    availability: text("availability").notNull(),
+    message: text("message").notNull(),
+    status: applicationStatus("status").notNull().default("pending"),
+    reviewedBy: text("reviewed_by").references(() => user.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
+    ...timestamps,
+  },
+  (t) => [
+    index("application_user_idx").on(t.userId),
+    index("application_status_idx").on(t.status, t.createdAt),
+    uniqueIndex("application_one_pending_per_user_uq")
+      .on(t.userId)
+      .where(sql`${t.status} = 'pending'`),
+    check("application_age_ck", sql`${t.age} between 13 and 99`),
+  ],
+);
+
+/* ------------------------------------------------------------------ */
 /* Audit                                                               */
 /* ------------------------------------------------------------------ */
 

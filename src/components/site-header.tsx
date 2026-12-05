@@ -37,6 +37,13 @@ export function SiteHeader({
         </Link>
         <nav aria-label={dict.nav.label} className="flex flex-wrap items-center gap-1 text-sm">
           <ul className="flex flex-wrap items-center">
+            {!hasRole(user?.role, "member") && (
+              <li>
+                <Link href={`/${lang}/candidature`} className={link}>
+                  {dict.nav.recruitment}
+                </Link>
+              </li>
+            )}
             {hasRole(user?.role, "member") && (
               <li>
                 <Link href={`/${lang}/calendrier`} className={link}>
@@ -49,6 +56,11 @@ export function SiteHeader({
                 <li>
                   <Link href={`/${lang}/admin/raids`} className={link}>
                     {dict.nav.raidsAdmin}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={`/${lang}/admin/candidatures`} className={link}>
+                    {dict.nav.applicationsAdmin}
                   </Link>
                 </li>
                 <li>

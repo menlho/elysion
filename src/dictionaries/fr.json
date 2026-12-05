@@ -15,7 +15,8 @@
     "admin": "Administration",
     "raidsAdmin": "Gérer les raids",
     "membersAdmin": "Membres",
-    "signOut": "Déconnexion"
+    "signOut": "Déconnexion",
+    "applicationsAdmin": "Candidatures"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -49,7 +50,8 @@
       "body": "Elysion joue sur WoW Forever et vise le contenu raid dès son ouverture."
     },
     "soon": "Bientôt disponible",
-    "open": "Ouvrir le calendrier"
+    "open": "Ouvrir le calendrier",
+    "apply": "Postuler"
   },
   "footer": {
     "fanSite": "Site de fans non officiel. World of Warcraft est une marque de Blizzard Entertainment."
@@ -84,7 +86,7 @@
   },
   "account": {
     "title": "Mon compte",
-    "pending": "Ton compte attend la validation d'un officier. Relie déjà Battle.net et choisis tes personnages.",
+    "pending": "Ton compte attend la validation d'un officier. Envoie ta candidature, relie Battle.net et choisis tes personnages.",
     "step1": "1. Relier Battle.net",
     "step2": "2. Choisir mes personnages",
     "linked": "Compte Battle.net relié",
@@ -100,7 +102,8 @@
     "saved": "Personnages enregistrés.",
     "current": "Mes personnages",
     "none": "Aucun personnage enregistré.",
-    "relink": "Reconnecter Battle.net"
+    "relink": "Reconnecter Battle.net",
+    "applyLink": "Envoyer ou suivre ma candidature"
   },
   "calendar": {
     "title": "Calendrier de raid",
@@ -153,6 +156,45 @@
     "character_not_owned": "Ce personnage ne t'appartient pas.",
     "invalid_role": "Ce rôle n'est pas possible pour cette classe.",
     "invalid_input": "Saisie invalide.",
-    "battlenet_unavailable": "Battle.net ne répond pas pour le moment."
+    "battlenet_unavailable": "Battle.net ne répond pas pour le moment.",
+    "already_member": "Tu fais déjà partie de la guilde.",
+    "application_exists": "Tu as déjà une candidature en attente.",
+    "application_reviewed": "Cette candidature a déjà été traitée."
+  },
+  "application": {
+    "title": "Candidature",
+    "intro": "Quelques lignes pour faire connaissance. Un officier lit chaque candidature et te contacte via ton BattleTag ou Discord.",
+    "signInFirst": "Connecte-toi d'abord avec Discord : ta candidature sera liée à ton compte et tu pourras suivre la réponse.",
+    "alreadyMember": "Tu fais déjà partie de la guilde.",
+    "characterName": "Pseudo en jeu",
+    "battletag": "BattleTag",
+    "battletagPlaceholder": "Pseudo#1234",
+    "age": "Âge",
+    "availability": "Disponibilités",
+    "availabilityHint": "Jours et horaires où tu peux raider.",
+    "message": "Message",
+    "messageHint": "Présente-toi : ton parcours, ce que tu cherches dans une guilde.",
+    "submit": "Envoyer ma candidature",
+    "saved": "Candidature envoyée. Un officier va la lire.",
+    "sentTitle": "Candidature envoyée",
+    "sentOn": "Envoyée le {date}. Un officier va la lire.",
+    "rejected": "Ta précédente candidature n'a pas été retenue. Tu peux en envoyer une nouvelle.",
+    "accountLink": "Retour à mon compte"
+  },
+  "applicationsAdmin": {
+    "title": "Candidatures",
+    "intro": "Accepter une candidature valide le compte en tant que membre. Chaque décision est enregistrée dans le journal.",
+    "pending": "En attente",
+    "empty": "Aucune candidature en attente.",
+    "history": "Décisions récentes",
+    "discord": "Discord :",
+    "accept": "Accepter",
+    "reject": "Refuser",
+    "saved": "Décision enregistrée.",
+    "statuses": {
+      "pending": "En attente",
+      "accepted": "Acceptée",
+      "rejected": "Refusée"
+    }
   }
 }

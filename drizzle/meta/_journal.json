@@ -15,6 +15,13 @@
       "when": 1796461855298,
       "tag": "0001_calendrier",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796465823526,
+      "tag": "0002_candidatures",
+      "breakpoints": true
     }
   ]
 }

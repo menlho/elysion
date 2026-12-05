@@ -10,7 +10,11 @@ export type AuditEntry = {
   after?: unknown;
 };
 
-export async function writeAudit(database: Database, entry: AuditEntry): Promise<void> {
+/** Accepte la base ou une transaction en cours. */
+export async function writeAudit(
+  database: Pick<Database, "insert">,
+  entry: AuditEntry,
+): Promise<void> {
   await database.insert(auditLog).values({
     actorId: entry.actorId,
     action: entry.action,

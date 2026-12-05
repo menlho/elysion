@@ -12,11 +12,26 @@ test.describe.configure({ mode: "serial" });
 
 test.describe("visiteur", () => {
   test("est renvoyé vers la connexion sur les pages protégées", async ({ page }) => {
-    for (const path of ["/fr/calendrier", "/fr/compte", "/fr/admin/raids", "/fr/admin/membres"]) {
+    for (const path of [
+      "/fr/calendrier",
+      "/fr/compte",
+      "/fr/admin/raids",
+      "/fr/admin/membres",
+      "/fr/admin/candidatures",
+    ]) {
       await page.goto(path);
       await expect(page).toHaveURL(/\/fr\/connexion$/);
     }
     await expect(page.getByRole("heading", { level: 1, name: "Connexion" })).toBeVisible();
+  });
+
+  test("voit la page de candidature et doit d'abord se connecter", async ({ page }) => {
+    await page.goto("/fr");
+    await page.getByRole("link", { name: "Postuler" }).first().click();
+    await expect(page).toHaveURL(/\/fr\/candidature$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Candidature" })).toBeVisible();
+    await expect(page.getByText(/Connecte-toi d'abord avec Discord/)).toBeVisible();
+    await expect(page.locator("form textarea")).toHaveCount(0);
   });
 
   test("ne peut pas forger une session", async ({ browser }) => {
@@ -42,6 +57,43 @@ test.describe("compte en attente", () => {
     await page.goto("/fr/calendrier");
     await expect(page).toHaveURL(/\/fr\/compte$/);
     await expect(page.getByText(/attend la validation d'un officier/)).toBeVisible();
+  });
+});
+
+test.describe("candidat", () => {
+  test.use({ storageState: state("applicant") });
+
+  test("envoie sa candidature, une seule à la fois", async ({ page }) => {
+    await page.goto("/fr/candidature");
+    await page.getByLabel("Pseudo en jeu").fill("Thalren");
+    await page.getByLabel("BattleTag").fill("Thalren#2187");
+    await page.getByLabel("Âge").fill("27");
+    await page.getByLabel("Disponibilités").fill("Mercredi et dimanche, 21 h – minuit");
+    await page.getByLabel("Message").fill("Prêtre soigneur, raids en Vanilla et en Classic.");
+    await expectNoA11yViolations(page);
+    await page.getByRole("button", { name: "Envoyer ma candidature" }).click();
+
+    await expect(page.getByRole("status")).toHaveText(
+      "Candidature envoyée. Un officier va la lire.",
+    );
+    await expect(page.getByRole("heading", { name: "Candidature envoyée" })).toBeVisible();
+    await expect(page.getByText("Thalren#2187")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Envoyer ma candidature" })).toHaveCount(0);
+  });
+
+  test("est refusé par le serveur si la saisie est invalide", async ({ browser }) => {
+    // Compte neuf : le seul candidat a déjà une candidature en attente.
+    const context = await browser.newContext({ storageState: state("pending") });
+    const page = await context.newPage();
+    await page.goto("/fr/candidature");
+    await page.getByLabel("Pseudo en jeu").fill("Ab1");
+    await page.getByLabel("BattleTag").fill("pas-un-battletag");
+    await page.getByLabel("Âge").fill("30");
+    await page.getByLabel("Disponibilités").fill("Le soir");
+    await page.getByLabel("Message").fill("Bonjour");
+    await page.getByRole("button", { name: "Envoyer ma candidature" }).click();
+    await expect(page.locator("main [role=alert]")).toHaveText("Saisie invalide.");
+    await context.close();
   });
 });
 
@@ -77,6 +129,8 @@ test.describe("membre", () => {
     await expect(page).toHaveURL(/\/fr\/compte$/);
     await page.goto("/fr/admin/membres");
     await expect(page).toHaveURL(/\/fr\/compte$/);
+    await page.goto("/fr/admin/candidatures");
+    await expect(page).toHaveURL(/\/fr\/compte$/);
   });
 });
 
@@ -110,6 +164,28 @@ test.describe("officier", () => {
     await page.getByLabel("DPS").fill("30");
     await page.getByRole("button", { name: "Créer le raid" }).click();
     await expect(page.locator("main [role=alert]")).toHaveText("Saisie invalide.");
+  });
+
+  test("accepte une candidature, ce qui ouvre le calendrier au candidat", async ({
+    page,
+    browser,
+  }) => {
+    await page.goto("/fr/admin/candidatures");
+    const card = page.getByRole("article", { name: "Thalren" });
+    await expect(card).toContainText("Thalren#2187");
+    await expect(card).toContainText("Candidat Test");
+    await expectNoA11yViolations(page);
+    await card.getByRole("button", { name: "Accepter : Thalren" }).click();
+    await expect(page.getByRole("status")).toHaveText("Décision enregistrée.");
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "Thalren" }).getByText("Acceptée"),
+    ).toBeVisible();
+
+    const context = await browser.newContext({ storageState: state("applicant") });
+    const applicant = await context.newPage();
+    await applicant.goto("/fr/calendrier");
+    await expect(applicant).toHaveURL(/\/fr\/calendrier$/);
+    await context.close();
   });
 
   test("valide un compte en attente, sans pouvoir nommer d'officier", async ({ page }) => {

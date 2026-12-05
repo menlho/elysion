@@ -77,7 +77,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             </dl>
             <div className="flex items-center border-t border-line px-4 py-5 sm:border-t-0 sm:px-6">
               <a
-                href={`/${lang}#recruitment`}
+                href={`/${lang}/candidature`}
                 className="w-full border border-accent px-4 py-2 text-center text-sm uppercase tracking-widest text-accent hover:bg-accent hover:text-bg"
               >
                 {dict.status.apply}
@@ -100,7 +100,15 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                   {dict.panels.open}
                 </a>
               )}
-              {(panel.id === "recruitment" || panel.id === "resources") && (
+              {panel.id === "recruitment" && (
+                <a
+                  href={`/${lang}/candidature`}
+                  className="mt-6 inline-block font-mono text-xs uppercase tracking-widest text-accent hover:underline"
+                >
+                  {dict.panels.apply}
+                </a>
+              )}
+              {panel.id === "resources" && (
                 <p className="mt-6 font-mono text-xs uppercase tracking-widest text-warn">
                   {dict.panels.soon}
                 </p>
