@@ -20,6 +20,11 @@ function json(body: unknown, status = 200) {
 
 beforeEach(() => resetBlizzardToken());
 
+/** Demande de jeton : comparée sur l'origine exacte, pas sur une sous-chaîne. */
+function isTokenRequest(url: string) {
+  return new URL(url).origin === "https://oauth.battle.net";
+}
+
 describe("realmSlug", () => {
   it("suit le format des slugs Blizzard", () => {
     expect(realmSlug("Chants éternels")).toBe("chants-eternels");
@@ -112,7 +117,7 @@ describe("fetchCharacterProfile", () => {
     const fetchImpl = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);
       urls.push(url);
-      if (url.includes("oauth.battle.net")) return json({ access_token: "t", expires_in: 3600 });
+      if (isTokenRequest(url)) return json({ access_token: "t", expires_in: 3600 });
       if (url.includes("/character-media"))
         return json({ assets: [{ key: "avatar", value: AVATAR }] });
       return json({ primaries: [{ profession: { id: 197 }, skill_points: 250 }] });
@@ -134,7 +139,7 @@ describe("fetchCharacterProfile", () => {
   it("laisse les métiers à saisir quand Blizzard ne les fournit pas", async () => {
     const fetchImpl = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);
-      if (url.includes("oauth.battle.net")) return json({ access_token: "t", expires_in: 3600 });
+      if (isTokenRequest(url)) return json({ access_token: "t", expires_in: 3600 });
       if (url.includes("/character-media")) return json({}, 404);
       return json({}, 404);
     }) as unknown as typeof fetch;
@@ -158,8 +163,7 @@ describe("fetchCharacterProfile", () => {
     ).toEqual({ avatarUrl: null, professions: null });
 
     const partial = vi.fn(async (input: string | URL | Request) => {
-      if (String(input).includes("oauth.battle.net"))
-        return json({ access_token: "t", expires_in: 3600 });
+      if (isTokenRequest(String(input))) return json({ access_token: "t", expires_in: 3600 });
       throw new Error("coupure");
     }) as unknown as typeof fetch;
     expect(
@@ -177,7 +181,7 @@ describe("fetchCharacterAvatar", () => {
     const fetchImpl = vi.fn(async (input: string | URL | Request) => {
       const url = String(input);
       urls.push(url);
-      if (url.includes("oauth.battle.net")) return json({ access_token: "t", expires_in: 3600 });
+      if (isTokenRequest(url)) return json({ access_token: "t", expires_in: 3600 });
       return json({ assets: [{ key: "avatar", value: AVATAR }] });
     }) as unknown as typeof fetch;
     expect(
@@ -191,9 +195,7 @@ describe("fetchCharacterAvatar", () => {
 
   it("renvoie null sans royaume, sans identifiants ou si l'avatar manque", async () => {
     const fetchImpl = vi.fn(async (input: string | URL | Request) =>
-      String(input).includes("oauth.battle.net")
-        ? json({ access_token: "t", expires_in: 3600 })
-        : json({}, 404),
+      isTokenRequest(String(input)) ? json({ access_token: "t", expires_in: 3600 }) : json({}, 404),
     ) as unknown as typeof fetch;
     expect(
       await fetchCharacterAvatar({ name: "K", realm: null }, { credentials, fetchImpl }),
