@@ -1,12 +1,7 @@
 import { devices, expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoA11yViolations } from "./a11y";
 
 const state = (role: string) => `tests/e2e/.auth/${role}.json`;
-
-async function expectNoA11yViolations(page: import("@playwright/test").Page) {
-  const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa"]).analyze();
-  expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
-}
 
 test.describe.configure({ mode: "serial" });
 
@@ -17,6 +12,7 @@ test.describe("visiteur", () => {
       "/fr/compte",
       "/fr/membres",
       "/fr/membres/seed-member",
+      "/fr/ressources",
       "/fr/admin/raids",
       "/fr/admin/membres",
       "/fr/admin/candidatures",
@@ -75,6 +71,9 @@ test.describe("compte en attente", () => {
     await expect(page).toHaveURL(/\/fr\/compte$/);
     await page.goto("/fr/membres/seed-officer");
     await expect(page).toHaveURL(/\/fr\/compte$/);
+    await page.goto("/fr/ressources");
+    await expect(page).toHaveURL(/\/fr\/compte$/);
+    await expect(page.getByRole("link", { name: "Ressources" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Membres" })).toHaveCount(0);
     await expect(page.getByText("Membre Test")).toHaveCount(0);
   });
@@ -150,6 +149,9 @@ test.describe("membre", () => {
   });
 
   test("n'accède pas à l'administration", async ({ page }) => {
+    await page.goto("/fr/admin");
+    await expect(page).toHaveURL(/\/fr\/compte$/);
+    await expect(page.getByRole("link", { name: "Panel Gestion" })).toHaveCount(0);
     await page.goto("/fr/admin/raids");
     await expect(page).toHaveURL(/\/fr\/compte$/);
     await page.goto("/fr/admin/membres");
@@ -232,6 +234,38 @@ test.describe("membre : profil et membres", () => {
 test.describe("officier", () => {
   test.use({ storageState: state("officer") });
 
+  test("ouvre le Panel Gestion depuis la barre et chaque tuile mène à sa page", async ({
+    page,
+  }) => {
+    await page.goto("/fr");
+    const nav = page.getByRole("navigation", { name: "Navigation principale" });
+    for (const name of ["Raid Planner", "Gestion membres", "Ressources Manager", "Candidatures"]) {
+      await expect(nav.getByRole("link", { name })).toHaveCount(0);
+    }
+    await nav.getByRole("link", { name: "Panel Gestion" }).click();
+    await expect(page).toHaveURL(/\/fr\/admin$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Panel Gestion");
+    const tiles = page.getByRole("navigation", { name: "Panel Gestion" });
+    await expect(tiles.getByRole("link", { name: /Raid Planner/ })).toContainText("Onyxia's Lair");
+    await expect(tiles.getByRole("link", { name: /Gestion membres/ })).toContainText(
+      "membre(s) sans roster",
+    );
+    // L'aperçu est réservé aux admins.
+    await expect(tiles.getByRole("link", { name: /Aperçu/ })).toHaveCount(0);
+    await expectNoA11yViolations(page);
+
+    await tiles.getByRole("link", { name: /Raid Planner/ }).click();
+    await expect(page).toHaveURL(/\/fr\/admin\/raids$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Raid Planner");
+    await page
+      .getByRole("link", { name: /Panel Gestion/ })
+      .first()
+      .click();
+    await expect(page).toHaveURL(/\/fr\/admin$/);
+    await page.goto("/fr/admin/apercu");
+    await expect(page).toHaveURL(/\/fr\/compte$/);
+  });
+
   test("crée puis annule un raid", async ({ page }) => {
     await page.goto("/fr/admin/raids");
     await page.getByLabel("Raid").selectOption("barrow-deeps");
@@ -285,7 +319,7 @@ test.describe("officier", () => {
 
   test("valide un compte en attente, sans pouvoir nommer d'officier", async ({ page }) => {
     await page.goto("/fr/admin/membres");
-    const row = page.getByRole("listitem").filter({ hasText: "Recrue Test" });
+    const row = page.getByRole("listitem").filter({ hasText: "Nouvelle Recrue" });
     const select = row.getByRole("combobox");
     await expect(select.locator("option")).toHaveText(["En attente", "Membre"]);
     await select.selectOption("member");
@@ -321,6 +355,7 @@ test.describe("composition du raid", () => {
 
     // Menu (clavier, mobile) : vers Absent.
     await column("Bench").getByLabel("Déplacer Aldren").selectOption("absent");
+    await expect(page.getByRole("status")).toHaveText("Aldren → Absent");
     await expect(column("Absent").getByText("Aldren")).toBeVisible();
 
     // Le changement est visible dans le calendrier après rechargement.
@@ -328,6 +363,7 @@ test.describe("composition du raid", () => {
     await expect(column("Absent").getByText("Aldren")).toBeVisible();
 
     await column("Absent").getByRole("button", { name: "Retirer : Aldren" }).click();
+    await expect(page.getByRole("status")).toHaveText("Aldren → Non inscrit");
     await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
     await page.reload();
     await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
@@ -372,8 +408,8 @@ test.describe("ressources", () => {
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
 
-    // Un visiteur voit la ressource, sans les outils de gestion.
-    const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+    // Un membre voit la ressource, sans les outils de gestion.
+    const context = await browser.newContext({ storageState: state("member") });
     const visitor = await context.newPage();
     await visitor.route("https://wow.zamimg.com/**", (route) => route.abort());
     await visitor.goto("/fr/ressources");
@@ -395,7 +431,7 @@ test.describe("ressources", () => {
       visitor.locator("script[src='https://wow.zamimg.com/js/tooltips.js'][nonce]"),
     ).toHaveCount(1);
     await visitor.goto("/fr/admin/ressources");
-    await expect(visitor).toHaveURL(/\/fr\/connexion$/);
+    await expect(visitor).toHaveURL(/\/fr\/compte$/);
     // La recherche Wowhead n'est pas un relais ouvert.
     const api = await visitor.request.get("/api/wowhead/items?q=flacon&lang=fr");
     expect(api.status()).toBe(403);
@@ -404,7 +440,7 @@ test.describe("ressources", () => {
     // Sur mobile : toucher l'objet ouvre l'infobulle sans quitter la page, toucher ailleurs la ferme.
     const phone = await browser.newContext({
       ...devices["Pixel 7"],
-      storageState: { cookies: [], origins: [] },
+      storageState: state("member"),
     });
     const mobile = await phone.newPage();
     await mobile.route("https://wow.zamimg.com/**", (route) => route.abort());
@@ -465,6 +501,14 @@ test.describe("sanctions", () => {
 
 test.describe("admin", () => {
   test.use({ storageState: state("admin") });
+
+  test("voit la tuile Aperçu dans le Panel Gestion", async ({ page }) => {
+    await page.goto("/fr/admin");
+    const tile = page.getByRole("link", { name: /Aperçu/ });
+    await expect(tile).toContainText("comptes de test");
+    await tile.click();
+    await expect(page).toHaveURL(/\/fr\/admin\/apercu$/);
+  });
 
   test("peut nommer un officier, mais pas modifier son propre rôle", async ({ page }) => {
     await page.goto("/fr/admin/membres");
@@ -582,6 +626,6 @@ test.describe("aperçu admin", () => {
     await expect(banner).toContainText("Aperçu : visiteur non connecté");
     await expect(page.getByRole("link", { name: "Connexion" })).toBeVisible();
     await banner.getByRole("button", { name: "Quitter l'aperçu" }).click();
-    await expect(page.getByRole("link", { name: "Aperçu" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Panel Gestion", exact: true })).toBeVisible();
   });
 });

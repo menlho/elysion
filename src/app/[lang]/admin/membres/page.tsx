@@ -1,3 +1,4 @@
+import { BackToPanel } from "@/components/back-to-panel";
 import { PageShell } from "@/components/page-shell";
 import {
   CharacterName,
@@ -37,6 +38,7 @@ export default async function MembersAdminPage({
   return (
     <PageShell lang={lang} dict={dict} user={user} path="/admin/membres">
       <div className="space-y-6">
+        <BackToPanel lang={lang} label={dict.panel.back} />
         <PageTitle eyebrow={dict.nav.admin}>{t.title}</PageTitle>
         <p className="text-sm text-muted">{t.intro}</p>
         <p className="text-xs text-muted">{t.moderationHelp}</p>

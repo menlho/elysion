@@ -12,14 +12,15 @@
     "language": "Language",
     "skip": "Skip to content",
     "account": "My profile",
-    "admin": "Administration",
-    "raidsAdmin": "Manage raids",
-    "membersAdmin": "Manage members",
+    "admin": "Management Panel",
+    "raidsAdmin": "Raid Planner",
+    "membersAdmin": "Member management",
     "signOut": "Sign out",
     "applicationsAdmin": "Applications",
     "preview": "Preview",
-    "resourcesAdmin": "Manage resources",
-    "members": "Members"
+    "resourcesAdmin": "Resources Manager",
+    "members": "Members",
+    "panel": "Management Panel"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -130,7 +131,7 @@
     "withoutCharacter": "{count} without a saved character"
   },
   "raidsAdmin": {
-    "title": "Manage raids",
+    "title": "Raid Planner",
     "create": "New raid",
     "edit": "Edit raid",
     "instance": "Raid",
@@ -148,7 +149,7 @@
     "list": "Upcoming raids"
   },
   "membersAdmin": {
-    "title": "Members",
+    "title": "Member management",
     "intro": "Approve new accounts, remove or ban a player. Only an admin can appoint an officer or an admin, or sanction an officer.",
     "name": "Player",
     "main": "Main",
@@ -259,7 +260,7 @@
     "otherCategory": "Other items"
   },
   "resourcesAdmin": {
-    "title": "Manage resources",
+    "title": "Resources Manager",
     "create": "New resource",
     "edit": "Edit resource",
     "note": "Detail (optional)",
@@ -331,5 +332,21 @@
     "saveProfessions": "Save my professions",
     "characters": "Characters and Battle.net",
     "noMainOther": "This player has not picked a main character yet."
+  },
+  "panel": {
+    "title": "Management Panel",
+    "intro": "Guild overview. Click a tile to open its management page.",
+    "upcomingRaids": "upcoming raids",
+    "noRaid": "No raid scheduled.",
+    "present": "{present} present out of {needed} spots",
+    "activeMembers": "members",
+    "pendingAccounts": "{n} account(s) awaiting approval",
+    "withoutRoster": "{n} member(s) without a roster",
+    "toReview": "to review",
+    "items": "items",
+    "uncategorized": "{n} item(s) without a category",
+    "testAccounts": "test accounts",
+    "previewHelp": "See the site as a player or a visitor.",
+    "back": "Management Panel"
   }
 }

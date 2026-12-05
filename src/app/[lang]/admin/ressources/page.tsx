@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ItemSearch } from "@/components/item-search";
+import { BackToPanel } from "@/components/back-to-panel";
 import { PageShell } from "@/components/page-shell";
 import { QuantityField } from "@/components/quantity-field";
 import {
@@ -41,6 +42,7 @@ export default async function ResourcesAdminPage({
   return (
     <PageShell lang={lang} dict={dict} user={user} path="/admin/ressources">
       <div className="space-y-6">
+        <BackToPanel lang={lang} label={dict.panel.back} />
         <PageTitle eyebrow={dict.nav.admin}>{t.title}</PageTitle>
         {ok && <Notice tone="ok">{t.saved}</Notice>}
         {err && <Notice tone="error">{err}</Notice>}

@@ -32,11 +32,9 @@ describe("SiteHeader selon le rôle", () => {
       "/fr/connexion",
     );
     expect(screen.queryByRole("link", { name: "Calendrier" })).toBeNull();
-    expect(screen.getByRole("link", { name: "Ressources" })).toHaveAttribute(
-      "href",
-      "/fr/ressources",
-    );
-    expect(screen.queryByRole("link", { name: "Gérer les ressources" })).toBeNull();
+    // Ressources : réservées aux membres.
+    expect(screen.queryByRole("link", { name: "Ressources" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Panel Gestion" })).toBeNull();
     expect(screen.getByRole("link", { name: "Recrutement" })).toHaveAttribute(
       "href",
       "/fr/candidature",
@@ -46,6 +44,7 @@ describe("SiteHeader selon le rôle", () => {
   it("un compte en attente n'a pas accès au calendrier", () => {
     render(<SiteHeader lang="fr" dict={fr} user={{ name: "R", role: "pending" }} />);
     expect(screen.queryByRole("link", { name: "Calendrier" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Ressources" })).toBeNull();
     expect(screen.getByRole("link", { name: "Mon profil" })).toBeInTheDocument();
   });
 
@@ -55,37 +54,41 @@ describe("SiteHeader selon le rôle", () => {
       "href",
       "/fr/calendrier",
     );
-    expect(screen.queryByRole("link", { name: "Gérer les raids" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Ressources" })).toHaveAttribute(
+      "href",
+      "/fr/ressources",
+    );
+    expect(screen.queryByRole("link", { name: "Panel Gestion" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Recrutement" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Candidatures" })).toBeNull();
   });
 
-  it("un officier voit l'administration, et la bascule de langue garde la page", () => {
+  it("un officier voit le Panel Gestion, sans les pages de gestion dans la barre", () => {
     render(
       <SiteHeader lang="fr" dict={fr} user={{ name: "O", role: "officer" }} path="/admin/raids" />,
     );
-    expect(screen.getByRole("link", { name: "Gérer les raids" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Gérer les membres" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Gérer les ressources" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Panel Gestion" })).toHaveAttribute(
       "href",
-      "/fr/admin/ressources",
+      "/fr/admin",
     );
-    expect(screen.getByRole("link", { name: "Candidatures" })).toHaveAttribute(
-      "href",
-      "/fr/admin/candidatures",
-    );
-    expect(screen.queryByRole("link", { name: "Aperçu" })).toBeNull();
+    for (const name of [
+      "Raid Planner",
+      "Gestion membres",
+      "Ressources Manager",
+      "Candidatures",
+      "Aperçu",
+    ]) {
+      expect(screen.queryByRole("link", { name })).toBeNull();
+    }
     expect(screen.getByRole("link", { name: "Langue : EN" })).toHaveAttribute(
       "href",
       "/en/admin/raids",
     );
   });
 
-  it("seul un admin voit l'aperçu", () => {
+  it("un admin passe aussi par le Panel Gestion", () => {
     render(<SiteHeader lang="fr" dict={fr} user={{ name: "A", role: "admin" }} />);
-    expect(screen.getByRole("link", { name: "Aperçu" })).toHaveAttribute(
-      "href",
-      "/fr/admin/apercu",
-    );
+    expect(screen.getByRole("link", { name: "Panel Gestion" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Aperçu" })).toBeNull();
   });
 });

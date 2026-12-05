@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackToPanel } from "@/components/back-to-panel";
 import { PageShell } from "@/components/page-shell";
 import {
   buttonClass,
@@ -34,6 +35,7 @@ export default async function RaidsAdminPage({
   return (
     <PageShell lang={lang} dict={dict} user={user} path="/admin/raids">
       <div className="space-y-6">
+        <BackToPanel lang={lang} label={dict.panel.back} />
         <PageTitle eyebrow={dict.nav.admin}>{t.title}</PageTitle>
         {ok && <Notice tone="ok">{t.saved}</Notice>}
         {err && <Notice tone="error">{err}</Notice>}

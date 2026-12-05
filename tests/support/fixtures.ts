@@ -54,6 +54,8 @@ export async function seedDemoData(db: Database) {
     await createSeedUser(db, { role: "member", name: "Membre Test" }),
     await createSeedUser(db, { role: "pending", name: "Recrue Test" }),
     await createSeedUser(db, { role: "pending", name: "Candidat Test", id: "seed-applicant" }),
+    // Compte validé par un officier dans l'e2e, distinct de « Recrue Test » qui doit rester en attente.
+    await createSeedUser(db, { role: "pending", name: "Nouvelle Recrue", id: "seed-newcomer" }),
     await createSeedUser(db, { role: "member", name: "Fauteur Test", id: "seed-troublemaker" }),
   ];
 
