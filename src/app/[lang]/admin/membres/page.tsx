@@ -73,6 +73,9 @@ export default async function MembersAdminPage({
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="text-sm">
+                        <span className="font-mono text-xs uppercase tracking-widest text-muted">
+                          {t.discord}{" "}
+                        </span>
                         {u.name}
                         {u.id === user.id && <span className="text-muted"> ({t.you})</span>}
                         {u.status !== "active" && (

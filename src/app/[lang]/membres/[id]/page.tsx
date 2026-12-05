@@ -33,7 +33,9 @@ export default async function MemberProfilePage({ params }: PageProps<"/[lang]/m
         >
           ← {dict.members.back}
         </Link>
-        <PageTitle eyebrow={dict.profile.title}>{profile.main?.name ?? member.name}</PageTitle>
+        <PageTitle eyebrow={dict.profile.title}>
+          {profile.main?.name ?? dict.members.noCharacter}
+        </PageTitle>
         <ProfileCard lang={lang} dict={dict} profile={profile} own={member.id === user.id} />
       </div>
     </PageShell>

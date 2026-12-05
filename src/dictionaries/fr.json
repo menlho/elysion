@@ -172,7 +172,8 @@
     },
     "rosters": "Rosters",
     "rostersOf": "Rosters de {name}",
-    "saveRosters": "Enregistrer les rosters"
+    "saveRosters": "Enregistrer les rosters",
+    "discord": "Discord :"
   },
   "errors": {
     "forbidden": "Action non autorisée.",
@@ -310,7 +311,6 @@
     "intro": "Liste réservée aux membres de la guilde.",
     "count": "{count} membres",
     "character": "Personnage principal",
-    "discord": "Discord",
     "rank": "Rang",
     "noCharacter": "Aucun personnage enregistré",
     "back": "Tous les membres"
@@ -320,8 +320,6 @@
     "avatarAlt": "Avatar de {name}",
     "noMain": "Choisis ton personnage principal dans les Paramètres pour compléter ton profil.",
     "rank": "Rang",
-    "discord": "Discord",
-    "discordPrivate": "Visible par les membres de la guilde uniquement.",
     "noRoster": "Aucun roster pour le moment",
     "professions": "Métiers",
     "noProfession": "Aucun métier renseigné.",

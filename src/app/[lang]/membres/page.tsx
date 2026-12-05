@@ -13,8 +13,8 @@ import { fetchCharacterAvatar } from "@/server/integrations/character-profile";
 import { listRosterMembers } from "@/server/members/repository";
 
 /**
- * Liste des membres de la guilde. Elle montre les pseudos Discord : réservée aux membres,
- * officiers et admins (jamais aux visiteurs ni aux candidats en attente).
+ * Liste des membres de la guilde, réservée aux membres, officiers et admins.
+ * Les pseudos Discord n'y figurent pas : ils ne sont visibles que dans Gestion membres.
  */
 export default async function MembersPage({ params }: PageProps<"/[lang]/membres">) {
   const { lang, dict } = await resolveLang(params);
@@ -42,9 +42,6 @@ export default async function MembersPage({ params }: PageProps<"/[lang]/membres
                     {t.character}
                   </th>
                   <th scope="col" className="py-2 pr-3">
-                    {t.discord}
-                  </th>
-                  <th scope="col" className="py-2 pr-3">
                     {t.rank}
                   </th>
                   <th scope="col" className="py-2">
@@ -59,7 +56,7 @@ export default async function MembersPage({ params }: PageProps<"/[lang]/membres
                       <div className="flex items-center gap-3">
                         <Avatar
                           src={avatars[index]}
-                          alt={dict.profile.avatarAlt.replace("{name}", m.main?.name ?? m.name)}
+                          alt={m.main ? dict.profile.avatarAlt.replace("{name}", m.main.name) : ""}
                         />
                         <div className="ml-[5px] space-y-[5px]">
                           <Link href={`/${lang}/membres/${m.id}`} className="block hover:underline">
@@ -82,7 +79,6 @@ export default async function MembersPage({ params }: PageProps<"/[lang]/membres
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 pr-3 font-mono text-xs text-muted">{m.name}</td>
                     <td
                       className={`py-3 pr-3 font-mono text-xs uppercase tracking-widest ${rankClass(m.role)}`}
                     >

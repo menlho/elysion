@@ -172,7 +172,8 @@
     },
     "rosters": "Rosters",
     "rostersOf": "{name}'s rosters",
-    "saveRosters": "Save rosters"
+    "saveRosters": "Save rosters",
+    "discord": "Discord:"
   },
   "errors": {
     "forbidden": "Action not allowed.",
@@ -310,7 +311,6 @@
     "intro": "This list is only visible to guild members.",
     "count": "{count} members",
     "character": "Main character",
-    "discord": "Discord",
     "rank": "Rank",
     "noCharacter": "No saved character",
     "back": "All members"
@@ -320,8 +320,6 @@
     "avatarAlt": "{name}'s avatar",
     "noMain": "Pick your main character in Settings to complete your profile.",
     "rank": "Rank",
-    "discord": "Discord",
-    "discordPrivate": "Only visible to guild members.",
     "noRoster": "No roster yet",
     "professions": "Professions",
     "noProfession": "No profession set.",
