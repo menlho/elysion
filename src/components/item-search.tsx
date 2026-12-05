@@ -31,6 +31,27 @@ export type ItemSearchLabels = {
 
 const DEBOUNCE_MS = 250;
 
+/** Icône Wowhead « medium » (36 px), affichée réduite pour rester nette. */
+export function itemIconUrl(icon: string): string {
+  return `https://wow.zamimg.com/images/wow/icons/medium/${icon}.jpg`;
+}
+
+function ItemIcon({ icon, size }: { icon: string | null; size: "sm" | "md" }) {
+  const box = size === "md" ? "size-9" : "size-7";
+  if (!icon) return <span aria-hidden="true" className={`inline-block shrink-0 border border-line ${box}`} />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={itemIconUrl(icon)}
+      alt=""
+      width={size === "md" ? 36 : 28}
+      height={size === "md" ? 36 : 28}
+      loading="lazy"
+      className={`shrink-0 border border-line-strong ${box}`}
+    />
+  );
+}
+
 /**
  * Barre de recherche d'objets avec suggestions Wowhead (motif ARIA « combobox »).
  * Envoie `name` et `itemId` au formulaire parent ; sans choix, le nom tapé reste utilisable.
@@ -53,6 +74,7 @@ export function ItemSearch({
   const [lang, setLang] = useState<"fr" | "en">(defaultLang);
   const [query, setQuery] = useState(defaultName);
   const [itemId, setItemId] = useState<number | null>(defaultItemId);
+  const [selectedIcon, setSelectedIcon] = useState<string | null>(null);
   const [results, setResults] = useState<ItemSuggestion[]>([]);
   const [state, setState] = useState<"idle" | "loading" | "done" | "error">("idle");
   const [open, setOpen] = useState(false);
@@ -105,6 +127,7 @@ export function ItemSearch({
   function choose(item: ItemSuggestion) {
     setQuery(item.name);
     setItemId(item.id);
+    setSelectedIcon(item.icon);
     setOpen(false);
     setActive(-1);
   }
@@ -159,7 +182,8 @@ export function ItemSearch({
           ))}
         </fieldset>
       </div>
-      <div className="relative">
+      <div className="relative flex items-center gap-2">
+        {itemId !== null && <ItemIcon icon={selectedIcon} size="md" />}
         <input
           id={`${id}-input`}
           name="name"
@@ -178,12 +202,13 @@ export function ItemSearch({
           onChange={(e) => {
             setQuery(e.target.value);
             setItemId(null);
+            setSelectedIcon(null);
             search(e.target.value, lang);
           }}
           onKeyDown={onKeyDown}
           onFocus={() => results.length > 0 && setOpen(true)}
           onBlur={() => setTimeout(() => setOpen(false), 150)}
-          className="w-full border border-line bg-bg px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
+          className="w-full min-w-0 flex-1 border border-line bg-bg px-3 py-2 text-sm text-fg placeholder:text-muted focus:border-accent focus:outline-none"
         />
         <input type="hidden" name="itemId" value={itemId ?? ""} />
         {showList && (
@@ -191,7 +216,7 @@ export function ItemSearch({
             id={listId}
             role="listbox"
             aria-label={labels.search}
-            className="absolute z-30 mt-px max-h-72 w-full overflow-y-auto border border-line-strong bg-surface"
+            className="absolute top-full left-0 z-30 mt-px max-h-80 w-full overflow-y-auto border border-line-strong bg-surface"
           >
             {state === "error" && (
               <li className="px-3 py-2 text-sm text-warn">{labels.unavailable}</li>
@@ -211,18 +236,7 @@ export function ItemSearch({
                 }}
                 className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${index === active ? "bg-line" : "hover:bg-line"}`}
               >
-                {item.icon ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={`https://wow.zamimg.com/images/wow/icons/small/${item.icon}.jpg`}
-                    alt=""
-                    width={18}
-                    height={18}
-                    className="border border-line"
-                  />
-                ) : (
-                  <span className="inline-block size-[18px] border border-line" />
-                )}
+                <ItemIcon icon={item.icon} size="sm" />
                 <span className={qualityClass(item.quality)}>{item.name}</span>
                 <span className="ml-auto font-mono text-xs text-muted">#{item.id}</span>
               </li>
@@ -239,7 +253,10 @@ export function ItemSearch({
         {itemId && state !== "loading" && (
           <button
             type="button"
-            onClick={() => setItemId(null)}
+            onClick={() => {
+              setItemId(null);
+              setSelectedIcon(null);
+            }}
             className="ml-2 underline hover:text-fg"
           >
             {labels.clear}

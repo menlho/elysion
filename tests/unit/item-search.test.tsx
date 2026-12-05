@@ -36,18 +36,25 @@ function setup(
 describe("ItemSearch", () => {
   it("suggère des objets en tapant et enregistre le choix à la souris", async () => {
     const { fetchImpl, hidden, input } = setup();
+    const icons = () =>
+      Array.from(document.querySelectorAll("img")).map((img) => img.getAttribute("src"));
     fireEvent.change(input, { target: { value: "f" } });
     fireEvent.change(input, { target: { value: "flacon" } });
     const option = await screen.findByRole("option", { name: /Flacon des Titans/ });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0][0]).toBe("/api/wowhead/items?q=flacon&lang=fr");
+    // Miniature dans la suggestion (le 2e objet sans icône garde un cadre vide).
+    expect(icons()).toEqual(["https://wow.zamimg.com/images/wow/icons/medium/inv_potion_62.jpg"]);
     fireEvent.mouseDown(option);
+    // La miniature de l'objet choisi reste à côté du champ.
+    expect(icons()).toEqual(["https://wow.zamimg.com/images/wow/icons/medium/inv_potion_62.jpg"]);
     expect(input).toHaveValue("Flacon des Titans");
     expect(hidden()).toBe("13510");
     expect(screen.getByText("Objet Wowhead #13510 sélectionné.")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Retirer le lien" }));
     expect(hidden()).toBe("");
+    expect(icons()).toEqual([]);
   });
 
   it("se pilote au clavier et change de langue", async () => {
