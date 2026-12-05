@@ -319,7 +319,7 @@ test.describe("officier", () => {
 
   test("valide un compte en attente, sans pouvoir nommer d'officier", async ({ page }) => {
     await page.goto("/fr/admin/membres");
-    const row = page.getByRole("listitem").filter({ hasText: "Recrue Test" });
+    const row = page.getByRole("listitem").filter({ hasText: "Nouvelle Recrue" });
     const select = row.getByRole("combobox");
     await expect(select.locator("option")).toHaveText(["En attente", "Membre"]);
     await select.selectOption("member");
@@ -355,6 +355,7 @@ test.describe("composition du raid", () => {
 
     // Menu (clavier, mobile) : vers Absent.
     await column("Bench").getByLabel("Déplacer Aldren").selectOption("absent");
+    await expect(page.getByRole("status")).toHaveText("Aldren → Absent");
     await expect(column("Absent").getByText("Aldren")).toBeVisible();
 
     // Le changement est visible dans le calendrier après rechargement.
@@ -362,6 +363,7 @@ test.describe("composition du raid", () => {
     await expect(column("Absent").getByText("Aldren")).toBeVisible();
 
     await column("Absent").getByRole("button", { name: "Retirer : Aldren" }).click();
+    await expect(page.getByRole("status")).toHaveText("Aldren → Non inscrit");
     await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
     await page.reload();
     await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
