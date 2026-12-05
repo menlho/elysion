@@ -10,8 +10,10 @@ export const APPLICATION_LIMITS = {
   messageMax: 2000,
 } as const;
 
-/** Nom de personnage WoW : lettres uniquement (accents compris), 2 à 12 caractères. */
-const CHARACTER_NAME = /^\p{L}{2,12}$/u;
+/** Prénom ou nom de famille en jeu : lettres uniquement (accents compris), 2 à 12 caractères. */
+const NAME_PART = /^\p{L}{2,12}$/u;
+/** Nom en jeu complet : un prénom, puis un nom de famille facultatif. */
+export const CHARACTER_NAME = /^\p{L}{2,12}(?: \p{L}{2,12})?$/u;
 /** BattleTag : 3 à 12 lettres ou chiffres, puis # et 4 à 6 chiffres. */
 const BATTLETAG = /^[\p{L}\p{N}]{3,12}#\d{4,6}$/u;
 
@@ -22,11 +24,25 @@ function clean(value: string): string {
 
 const text = (max: number) => z.string().transform(clean).pipe(z.string().min(1).max(max));
 
+const namePart = z
+  .string()
+  .transform((v) => v.trim())
+  .pipe(z.string().regex(NAME_PART));
+
+/** Assemble « Prénom Nom » ; le nom de famille peut rester vide. */
+export const characterNameSchema = z
+  .object({
+    firstName: namePart,
+    lastName: z
+      .string()
+      .transform((v) => v.trim())
+      .pipe(z.union([z.literal(""), z.string().regex(NAME_PART)])),
+  })
+  .transform(({ firstName, lastName }) => (lastName ? `${firstName} ${lastName}` : firstName))
+  .pipe(z.string().regex(CHARACTER_NAME));
+
 export const applicationInputSchema = z.object({
-  characterName: z
-    .string()
-    .transform((v) => v.trim())
-    .pipe(z.string().regex(CHARACTER_NAME)),
+  characterName: characterNameSchema,
   battletag: z
     .string()
     .transform((v) => v.replace(/\s+/g, ""))
@@ -45,7 +61,7 @@ export function parseApplicationForm(formData: FormData): ApplicationInput | nul
     return typeof value === "string" ? value : "";
   };
   const parsed = applicationInputSchema.safeParse({
-    characterName: field("characterName"),
+    characterName: { firstName: field("firstName"), lastName: field("lastName") },
     battletag: field("battletag"),
     age: field("age"),
     availability: field("availability"),

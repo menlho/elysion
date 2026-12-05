@@ -74,7 +74,8 @@ test.describe("candidat", () => {
 
   test("envoie sa candidature, une seule à la fois", async ({ page }) => {
     await page.goto("/fr/candidature");
-    await page.getByLabel("Pseudo en jeu").fill("Thalren");
+    await page.getByLabel("Prénom", { exact: true }).fill("Thalren");
+    await page.getByLabel("Nom de famille").fill("Aubelumière");
     await page.getByLabel("BattleTag").fill("Thalren#2187");
     await page.getByLabel("Âge").fill("27");
     await page.getByLabel("Disponibilités").fill("Mercredi et dimanche, 21 h – minuit");
@@ -87,6 +88,7 @@ test.describe("candidat", () => {
     );
     await expect(page.getByRole("heading", { name: "Candidature envoyée" })).toBeVisible();
     await expect(page.getByText("Thalren#2187")).toBeVisible();
+    await expect(page.getByText("Thalren Aubelumière")).toBeVisible();
     await expect(page.getByRole("button", { name: "Envoyer ma candidature" })).toHaveCount(0);
   });
 
@@ -95,7 +97,7 @@ test.describe("candidat", () => {
     const context = await browser.newContext({ storageState: state("pending") });
     const page = await context.newPage();
     await page.goto("/fr/candidature");
-    await page.getByLabel("Pseudo en jeu").fill("Ab1");
+    await page.getByLabel("Prénom", { exact: true }).fill("Ab1");
     await page.getByLabel("BattleTag").fill("pas-un-battletag");
     await page.getByLabel("Âge").fill("30");
     await page.getByLabel("Disponibilités").fill("Le soir");
@@ -377,7 +379,7 @@ test.describe("aperçu admin", () => {
     await expect(banner).toContainText("Tu pilotes le compte de test Testeur");
     await expect(page.getByText(/pas disponible pendant un aperçu/)).toBeVisible();
     await page.goto("/fr/candidature");
-    await page.getByLabel("Pseudo en jeu").fill("Lumen");
+    await page.getByLabel("Prénom", { exact: true }).fill("Lumen");
     await page.getByLabel("BattleTag").fill("Lumen#4242");
     await page.getByLabel("Âge").fill("30");
     await page.getByLabel("Disponibilités").fill("Tous les soirs");
