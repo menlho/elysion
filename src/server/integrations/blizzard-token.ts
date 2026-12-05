@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { serverEnv } from "@/env";
 
 /**
  * Jeton applicatif Battle.net (client_credentials), partagé par les appels aux données
@@ -41,4 +42,12 @@ export async function appToken(
   // Marge d'une minute avant l'expiration annoncée.
   cachedToken = { value: body.access_token, expiresAt: Date.now() + (body.expires_in - 60) * 1000 };
   return body.access_token;
+}
+
+/** Identifiants Battle.net de l'application, ou null s'ils ne sont pas configurés. */
+export function blizzardCredentials(): BlizzardCredentials | null {
+  const env = serverEnv();
+  return env.BATTLENET_CLIENT_ID && env.BATTLENET_CLIENT_SECRET
+    ? { clientId: env.BATTLENET_CLIENT_ID, clientSecret: env.BATTLENET_CLIENT_SECRET }
+    : null;
 }

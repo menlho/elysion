@@ -5,6 +5,7 @@ import { auditLog, character, profession, rosterMember, user } from "@/server/db
 import { DomainError } from "@/server/errors";
 import { listRosterMembers, moderateUser } from "@/server/members/repository";
 import { listProfessions, saveProfessions } from "@/server/professions/repository";
+import { findGuildMember, loadProfile } from "@/server/profile/repository";
 import {
   getUserRosters,
   isInRoster,
@@ -175,5 +176,69 @@ describe("métiers", () => {
         sql`insert into ${profession} (user_id, slug, skill) values (${member.id}, 'alchemy', 999)`,
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe("profils", () => {
+  it("n'ouvre le profil que des membres actifs de la guilde", async () => {
+    const member = await createUser(db, "member");
+    const pending = await createUser(db, "pending");
+    const kicked = await createUser(db, "member");
+    await db.update(user).set({ status: "kicked" }).where(eq(user.id, kicked.id));
+    expect(await findGuildMember(db, member.id)).toMatchObject({ id: member.id, role: "member" });
+    expect(await findGuildMember(db, pending.id)).toBeNull();
+    expect(await findGuildMember(db, kicked.id)).toBeNull();
+    expect(await findGuildMember(db, "inconnu")).toBeNull();
+  });
+
+  it("assemble main, rosters, avatar et métiers (Battle.net d'abord, sinon saisie)", async () => {
+    const member = await createUser(db, "member", "discord-prof");
+    await db.insert(character).values({
+      userId: member.id,
+      name: "Elwen",
+      classSlug: "priest",
+      level: 60,
+      role: "heal",
+      isMain: true,
+      realm: "Kirin Tor",
+    });
+    await addToRoster(db, member.id, 40);
+    await saveProfessions(db, member.id, [{ slug: "tailoring", skill: 250 }]);
+
+    const seen: string[] = [];
+    const manual = await loadProfile(db, member, async (main) => {
+      seen.push(`${main.name}@${main.realm}`);
+      return { avatarUrl: "https://render.worldofwarcraft.com/a.jpg", professions: null };
+    });
+    expect(seen).toEqual(["Elwen@Kirin Tor"]);
+    expect(manual).toMatchObject({
+      name: "discord-prof",
+      main: { name: "Elwen", classSlug: "priest", level: 60 },
+      rosters: [40],
+      avatarUrl: "https://render.worldofwarcraft.com/a.jpg",
+      professions: [{ slug: "tailoring", skill: 250 }],
+      autoProfessions: false,
+    });
+
+    const auto = await loadProfile(db, member, async () => ({
+      avatarUrl: null,
+      professions: [{ slug: "cooking", skill: 300 }],
+    }));
+    expect(auto).toMatchObject({
+      professions: [{ slug: "cooking", skill: 300 }],
+      autoProfessions: true,
+      manualProfessions: [{ slug: "tailoring", skill: 250 }],
+    });
+  });
+
+  it("ne consulte pas Battle.net sans personnage principal", async () => {
+    const member = await createUser(db, "member");
+    let calls = 0;
+    const profile = await loadProfile(db, member, async () => {
+      calls++;
+      return { avatarUrl: null, professions: null };
+    });
+    expect(calls).toBe(0);
+    expect(profile).toMatchObject({ main: null, avatarUrl: null, professions: [] });
   });
 });

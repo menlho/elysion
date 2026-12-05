@@ -16,6 +16,7 @@ test.describe("visiteur", () => {
       "/fr/calendrier",
       "/fr/compte",
       "/fr/membres",
+      "/fr/membres/seed-member",
       "/fr/admin/raids",
       "/fr/admin/membres",
       "/fr/admin/candidatures",
@@ -71,6 +72,8 @@ test.describe("compte en attente", () => {
 
   test("ne voit pas la liste des membres ni leurs pseudos Discord", async ({ page }) => {
     await page.goto("/fr/membres");
+    await expect(page).toHaveURL(/\/fr\/compte$/);
+    await page.goto("/fr/membres/seed-officer");
     await expect(page).toHaveURL(/\/fr\/compte$/);
     await expect(page.getByRole("link", { name: "Membres" })).toHaveCount(0);
     await expect(page.getByText("Membre Test")).toHaveCount(0);
@@ -168,7 +171,33 @@ test.describe("membre : profil et membres", () => {
     await expect(row.getByText("Roster 10")).toBeAttached();
     await expect(row.getByText("Roster 40")).toBeAttached();
     await expect(page.getByRole("row", { name: /Korvash/ }).getByText("Membre Test")).toBeVisible();
+    // Rang coloré, avatar générique faute d'avatar Battle.net.
+    await expect(row.getByText("Officier", { exact: true })).toHaveClass(/#c27cf5/);
+    await expect(row.getByRole("img", { name: "Avatar de Sylwen" })).toHaveAttribute(
+      "src",
+      "/avatars/default.svg",
+    );
     await expectNoA11yViolations(page);
+
+    // Un clic sur le nom ouvre le profil du membre.
+    await row.getByRole("link", { name: "Sylwen" }).click();
+    await expect(page).toHaveURL(/\/fr\/membres\/seed-officer$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sylwen");
+    const profile = page.getByRole("region", { name: "Profil" });
+    await expect(profile.getByText("Prêtre · Niv. 60")).toBeVisible();
+    await expect(profile.getByText("Officier Test")).toBeVisible();
+    await expect(profile.getByText("Roster 10")).toBeAttached();
+    await expect(profile.getByText("Modifier mes métiers")).toHaveCount(0);
+    await expectNoA11yViolations(page);
+    await page.getByRole("link", { name: /Tous les membres/ }).click();
+    await expect(page).toHaveURL(/\/fr\/membres$/);
+  });
+
+  test("n'ouvre pas le profil d'un candidat ni d'un inconnu", async ({ page }) => {
+    for (const id of ["seed-pending", "inconnu"]) {
+      const response = await page.goto(`/fr/membres/${id}`);
+      expect(response?.status()).toBe(404);
+    }
   });
 
   test("voit son profil avec ses badges et renseigne ses métiers", async ({ page }) => {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resetBlizzardToken } from "@/server/integrations/blizzard-token";
 import {
+  fetchCharacterAvatar,
   fetchCharacterProfile,
   parseCharacterMedia,
   parseCharacterProfessions,
@@ -167,5 +168,44 @@ describe("fetchCharacterProfile", () => {
         { credentials, fetchImpl: partial },
       ),
     ).toEqual({ avatarUrl: null, professions: null });
+  });
+});
+
+describe("fetchCharacterAvatar", () => {
+  it("ne lit que l'avatar", async () => {
+    const urls: string[] = [];
+    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      urls.push(url);
+      if (url.includes("oauth.battle.net")) return json({ access_token: "t", expires_in: 3600 });
+      return json({ assets: [{ key: "avatar", value: AVATAR }] });
+    }) as unknown as typeof fetch;
+    expect(
+      await fetchCharacterAvatar(
+        { name: "Korvash", realm: "Kirin Tor" },
+        { credentials, fetchImpl },
+      ),
+    ).toBe(AVATAR);
+    expect(urls.filter((u) => u.includes("/professions"))).toHaveLength(0);
+  });
+
+  it("renvoie null sans royaume, sans identifiants ou si l'avatar manque", async () => {
+    const fetchImpl = vi.fn(async (input: string | URL | Request) =>
+      String(input).includes("oauth.battle.net")
+        ? json({ access_token: "t", expires_in: 3600 })
+        : json({}, 404),
+    ) as unknown as typeof fetch;
+    expect(
+      await fetchCharacterAvatar({ name: "K", realm: null }, { credentials, fetchImpl }),
+    ).toBeNull();
+    expect(
+      await fetchCharacterAvatar({ name: "K", realm: "Kirin Tor" }, { credentials: null }),
+    ).toBeNull();
+    expect(
+      await fetchCharacterAvatar({ name: "K", realm: "Kirin Tor" }, { credentials, fetchImpl }),
+    ).toBeNull();
+    expect(
+      await fetchCharacterAvatar({ name: "K", realm: "'''" }, { credentials, fetchImpl }),
+    ).toBeNull();
   });
 });

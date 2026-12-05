@@ -88,44 +88,64 @@ export type CharacterProfile = {
 
 const EMPTY: CharacterProfile = { avatarUrl: null, professions: null };
 
-/** Ne lève jamais d'erreur : la page profil reste utilisable sans Battle.net. */
-export async function fetchCharacterProfile(
-  target: { name: string; realm: string | null },
-  {
-    credentials,
-    fetchImpl = fetch,
-  }: { credentials: BlizzardCredentials | null; fetchImpl?: typeof fetch },
-): Promise<CharacterProfile> {
-  if (!credentials || !target.realm) return EMPTY;
+type FetchOptions = { credentials: BlizzardCredentials | null; fetchImpl?: typeof fetch };
+type Target = { name: string; realm: string | null };
+
+/** Lit des ressources du profil public d'un personnage ; null pour chaque échec. */
+async function readCharacter(
+  target: Target,
+  paths: readonly string[],
+  { credentials, fetchImpl = fetch }: FetchOptions,
+): Promise<unknown[] | null> {
+  if (!credentials || !target.realm) return null;
   const realm = realmSlug(target.realm);
-  if (!realm) return EMPTY;
+  if (!realm) return null;
   const base = `/profile/wow/character/${encodeURIComponent(realm)}/${encodeURIComponent(
     target.name.toLocaleLowerCase("fr"),
   )}`;
-
   try {
     const token = await appToken(credentials, fetchImpl);
-    const get = async (path: string) => {
-      const url = new URL(`${base}${path}`, BATTLENET_API);
-      url.searchParams.set("namespace", FOREVER_PROFILE_NAMESPACE);
-      try {
-        const response = await fetchImpl(url, {
-          headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
-          signal: AbortSignal.timeout(TIMEOUT_MS),
-          next: { revalidate: 3600 },
-        } as RequestInit);
-        return response.ok ? ((await response.json()) as unknown) : null;
-      } catch {
-        return null;
-      }
-    };
-    const [media, professions] = await Promise.all([get("/character-media"), get("/professions")]);
-    const parsedProfessions = professions === null ? [] : parseCharacterProfessions(professions);
-    return {
-      avatarUrl: media === null ? null : parseCharacterMedia(media),
-      professions: parsedProfessions.length > 0 ? parsedProfessions : null,
-    };
+    return await Promise.all(
+      paths.map(async (path) => {
+        const url = new URL(`${base}${path}`, BATTLENET_API);
+        url.searchParams.set("namespace", FOREVER_PROFILE_NAMESPACE);
+        try {
+          const response = await fetchImpl(url, {
+            headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },
+            signal: AbortSignal.timeout(TIMEOUT_MS),
+            next: { revalidate: 3600 },
+          } as RequestInit);
+          return response.ok ? ((await response.json()) as unknown) : null;
+        } catch {
+          return null;
+        }
+      }),
+    );
   } catch {
-    return EMPTY;
+    return null;
   }
+}
+
+/** Avatar et métiers. Ne lève jamais d'erreur : la page profil reste utilisable sans Battle.net. */
+export async function fetchCharacterProfile(
+  target: Target,
+  options: FetchOptions,
+): Promise<CharacterProfile> {
+  const result = await readCharacter(target, ["/character-media", "/professions"], options);
+  if (!result) return EMPTY;
+  const [media, professions] = result;
+  const parsedProfessions = professions === null ? [] : parseCharacterProfessions(professions);
+  return {
+    avatarUrl: media === null ? null : parseCharacterMedia(media),
+    professions: parsedProfessions.length > 0 ? parsedProfessions : null,
+  };
+}
+
+/** Avatar seul (liste des membres) ; null si introuvable. */
+export async function fetchCharacterAvatar(
+  target: Target,
+  options: FetchOptions,
+): Promise<string | null> {
+  const result = await readCharacter(target, ["/character-media"], options);
+  return result?.[0] ? parseCharacterMedia(result[0]) : null;
 }
