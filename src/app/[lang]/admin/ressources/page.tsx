@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ItemSearch } from "@/components/item-search";
 import { PageShell } from "@/components/page-shell";
 import {
   buttonClass,
@@ -9,7 +10,7 @@ import {
   Panel,
   subtleButtonClass,
 } from "@/components/ui";
-import { RESOURCE_CATEGORIES, wowheadItemUrl } from "@/lib/resources/schema";
+import { wowheadItemUrl } from "@/lib/resources/schema";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
@@ -29,7 +30,6 @@ export default async function ResourcesAdminPage({
   const editing = typeof edit === "string" ? resources.find((r) => r.id === edit) : undefined;
   const err = errorMessage(dict, error);
   const t = dict.resourcesAdmin;
-  const c = dict.resources.categories;
 
   return (
     <PageShell lang={lang} dict={dict} user={user} path="/admin/ressources">
@@ -43,48 +43,22 @@ export default async function ResourcesAdminPage({
             <form action={saveResourceAction} className="space-y-4" key={editing?.id ?? "new"}>
               <input type="hidden" name="lang" value={lang} />
               {editing && <input type="hidden" name="id" value={editing.id} />}
-              <label className={label}>
-                {t.category}
-                <select
-                  name="category"
-                  required
-                  defaultValue={editing?.category}
-                  className={`${inputClass} mt-1`}
-                >
-                  {RESOURCE_CATEGORIES.map((cat) => (
-                    <option key={cat} value={cat}>
-                      {c[cat]}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={label}>
-                {t.name}
-                <input
-                  name="name"
-                  required
-                  minLength={2}
-                  maxLength={80}
-                  defaultValue={editing?.name}
-                  className={`${inputClass} mt-1`}
-                />
-              </label>
-              <div>
-                <label htmlFor="itemId" className={label}>
-                  {t.itemId}
-                </label>
-                <p id="itemId-hint" className="mt-1 text-xs text-muted">
-                  {t.itemIdHint}
-                </p>
-                <input
-                  id="itemId"
-                  name="itemId"
-                  aria-describedby="itemId-hint"
-                  maxLength={200}
-                  defaultValue={editing?.itemId ?? undefined}
-                  className={`${inputClass} mt-1 font-mono`}
-                />
-              </div>
+              <ItemSearch
+                key={editing?.id ?? "new"}
+                defaultLang={lang}
+                defaultName={editing?.name}
+                defaultItemId={editing?.itemId ?? null}
+                labels={{
+                  search: t.search,
+                  placeholder: t.searchPlaceholder,
+                  language: t.searchLanguage,
+                  loading: t.searchLoading,
+                  noResult: t.searchNoResult,
+                  unavailable: t.searchUnavailable,
+                  selected: t.searchSelected,
+                  clear: t.searchClear,
+                }}
+              />
               <label className={label}>
                 {t.note}
                 <input
@@ -92,17 +66,6 @@ export default async function ResourcesAdminPage({
                   maxLength={200}
                   defaultValue={editing?.note ?? undefined}
                   className={`${inputClass} mt-1`}
-                />
-              </label>
-              <label className={label}>
-                {t.sortOrder}
-                <input
-                  type="number"
-                  name="sortOrder"
-                  min={0}
-                  max={999}
-                  defaultValue={editing?.sortOrder ?? 0}
-                  className={`${inputClass} mt-1 font-mono`}
                 />
               </label>
               <div className="flex flex-wrap gap-2">
@@ -129,9 +92,6 @@ export default async function ResourcesAdminPage({
                     className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
                   >
                     <span>
-                      <span className="mr-2 font-mono text-xs uppercase tracking-widest text-muted">
-                        {c[r.category]}
-                      </span>
                       {r.itemId ? (
                         <a
                           href={wowheadItemUrl(r.itemId, lang)}

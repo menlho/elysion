@@ -20,9 +20,9 @@ describe("référence d'objet Wowhead", () => {
     expect(parseItemReference("13510")).toBe(13510);
     expect(parseItemReference(" 13510 ")).toBe(13510);
     expect(
-      parseItemReference("https://www.wowhead.com/classic/item=13510/flask-of-the-titans"),
+      parseItemReference("https://www.wowhead.com/forever/item=13510/flask-of-the-titans"),
     ).toBe(13510);
-    expect(parseItemReference("https://www.wowhead.com/classic/fr/item=13510")).toBe(13510);
+    expect(parseItemReference("https://www.wowhead.com/forever/fr/item=13510")).toBe(13510);
     expect(parseItemReference("https://fr.wowhead.com/item=13510")).toBe(13510);
     expect(parseItemReference("")).toBeNull();
   });
@@ -43,8 +43,8 @@ describe("référence d'objet Wowhead", () => {
   });
 
   it("construit le lien Wowhead selon la langue", () => {
-    expect(wowheadItemUrl(13510, "fr")).toBe("https://www.wowhead.com/classic/fr/item=13510");
-    expect(wowheadItemUrl(13510, "en")).toBe("https://www.wowhead.com/classic/item=13510");
+    expect(wowheadItemUrl(13510, "fr")).toBe("https://www.wowhead.com/forever/fr/item=13510");
+    expect(wowheadItemUrl(13510, "en")).toBe("https://www.wowhead.com/forever/item=13510");
   });
 });
 
@@ -60,6 +60,10 @@ describe("formulaire de ressource", () => {
     expect(
       parseResourceForm(form({ ...valid, itemId: "", note: " Pour Onyxia ", sortOrder: "" })),
     ).toMatchObject({ itemId: null, note: "Pour Onyxia", sortOrder: 0 });
+  });
+
+  it("utilise la catégorie « divers » quand elle n'est pas saisie", () => {
+    expect(parseResourceForm(form({ ...valid, category: "" }))?.category).toBe("other");
   });
 
   it.each([

@@ -16,7 +16,7 @@ import { saveCharactersAction } from "./actions";
 export default async function AccountPage({ params, searchParams }: PageProps<"/[lang]/compte">) {
   const { lang, dict } = await resolveLang(params);
   const user = await requirePageRole(lang, "pending");
-  const { ok, error } = await searchParams;
+  const { ok, error, bienvenue } = await searchParams;
   const env = serverEnv();
   const bnetReady = Boolean(env.BATTLENET_CLIENT_ID && env.BATTLENET_CLIENT_SECRET);
   const requestHeaders = await headers();
@@ -46,6 +46,14 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
     <PageShell lang={lang} dict={dict} user={user} path="/compte">
       <div className="space-y-6">
         <PageTitle eyebrow={dict.roles[user.role]}>{user.name}</PageTitle>
+        {bienvenue && (
+          <Notice tone="ok">
+            {(user.role === "pending" ? dict.account.welcomePending : dict.account.welcome).replace(
+              "{name}",
+              user.name,
+            )}
+          </Notice>
+        )}
         {user.role === "pending" && (
           <div className="space-y-2">
             <Notice tone="info">

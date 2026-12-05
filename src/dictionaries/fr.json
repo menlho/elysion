@@ -106,7 +106,9 @@
     "none": "Aucun personnage enregistré.",
     "relink": "Reconnecter Battle.net",
     "applyLink": "Envoyer ou suivre ma candidature",
-    "kicked": "Tu as été retiré du roster. Tu peux envoyer une nouvelle candidature."
+    "kicked": "Tu as été retiré du roster. Tu peux envoyer une nouvelle candidature.",
+    "welcome": "Connexion réussie. Bon retour, {name} !",
+    "welcomePending": "Connexion réussie. Bienvenue, {name} ! Ton compte est créé : envoie ta candidature quand tu veux, un officier la validera."
   },
   "calendar": {
     "title": "Calendrier de raid",
@@ -240,34 +242,28 @@
   "resources": {
     "title": "Ressources",
     "intro": "Les ressources utiles en raid. Survole un objet pour voir son détail.",
-    "empty": "Aucune ressource pour le moment.",
-    "categories": {
-      "flask": "Flacons",
-      "elixir": "Élixirs",
-      "potion": "Potions",
-      "food": "Nourriture",
-      "scroll": "Parchemins",
-      "reagent": "Composants",
-      "other": "Divers"
-    }
+    "empty": "Aucune ressource pour le moment."
   },
   "resourcesAdmin": {
     "title": "Gérer les ressources",
     "create": "Nouvelle ressource",
     "edit": "Modifier la ressource",
-    "category": "Catégorie",
-    "name": "Nom",
-    "itemId": "Objet Wowhead (facultatif)",
-    "itemIdHint": "Numéro d'objet ou lien Wowhead, pour l'infobulle.",
     "note": "Précision (facultatif)",
-    "sortOrder": "Ordre d'affichage",
     "submitCreate": "Ajouter",
     "submitEdit": "Enregistrer",
     "cancelEdit": "Annuler",
     "editLink": "Modifier",
     "delete": "Supprimer",
     "list": "Liste",
-    "saved": "Modification enregistrée."
+    "saved": "Modification enregistrée.",
+    "search": "Objet",
+    "searchPlaceholder": "Tape le nom d'un objet, par ex. Flacon des Titans",
+    "searchLanguage": "Langue de recherche",
+    "searchLoading": "Recherche sur Wowhead…",
+    "searchNoResult": "Aucun objet trouvé.",
+    "searchUnavailable": "Wowhead ne répond pas. Tu peux enregistrer le nom tel quel.",
+    "searchSelected": "Objet Wowhead #{id} sélectionné.",
+    "searchClear": "Retirer le lien"
   },
   "composition": {
     "title": "Composition du raid",

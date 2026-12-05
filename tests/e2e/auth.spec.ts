@@ -53,6 +53,15 @@ test.describe("visiteur", () => {
 test.describe("compte en attente", () => {
   test.use({ storageState: state("pending") });
 
+  test("arrive sur son profil avec un message de bienvenue après la connexion", async ({
+    page,
+  }) => {
+    await page.goto("/fr/compte?bienvenue=1");
+    await expect(page.getByRole("status").first()).toContainText(
+      "Connexion réussie. Bienvenue, Recrue Test !",
+    );
+  });
+
   test("voit sa page compte mais pas le calendrier", async ({ page }) => {
     await page.goto("/fr/calendrier");
     await expect(page).toHaveURL(/\/fr\/compte$/);
@@ -246,12 +255,19 @@ test.describe("ressources", () => {
     page,
     browser,
   }) => {
+    // Wowhead est simulé : les tests ne dépendent pas d'un service externe.
+    await page.route("**/api/wowhead/items?*", (route) =>
+      route.fulfill({
+        json: {
+          items: [{ id: 13510, name: "Flacon des Titans", quality: 1, icon: "inv_potion_62" }],
+        },
+      }),
+    );
+    await page.route("https://wow.zamimg.com/**", (route) => route.abort());
     await page.goto("/fr/admin/ressources");
-    await page.getByLabel("Catégorie").selectOption("flask");
-    await page.getByLabel("Nom").fill("Flacon des Titans");
-    await page
-      .getByLabel("Objet Wowhead (facultatif)")
-      .fill("https://www.wowhead.com/classic/item=13510/flask-of-the-titans");
+    await page.getByRole("combobox", { name: "Objet" }).pressSequentially("flacon");
+    await page.getByRole("option", { name: /Flacon des Titans/ }).click();
+    await expect(page.getByText("Objet Wowhead #13510 sélectionné.")).toBeVisible();
     await page.getByRole("button", { name: "Ajouter" }).click();
     await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
     await expectNoA11yViolations(page);
@@ -267,7 +283,7 @@ test.describe("ressources", () => {
     const visitor = await context.newPage();
     await visitor.goto("/fr/ressources");
     const link = visitor.getByRole("link", { name: "Flacon des Titans" });
-    await expect(link).toHaveAttribute("href", "https://www.wowhead.com/classic/fr/item=13510");
+    await expect(link).toHaveAttribute("href", "https://www.wowhead.com/forever/fr/item=13510");
     await expect(visitor.getByText("Pour Onyxia")).toBeVisible();
     // Le navigateur masque la valeur du nonce : on vérifie la présence des deux scripts.
     await expect(visitor.locator("script[src='/wowhead-config.js'][nonce]")).toHaveCount(1);
@@ -276,6 +292,9 @@ test.describe("ressources", () => {
     ).toHaveCount(1);
     await visitor.goto("/fr/admin/ressources");
     await expect(visitor).toHaveURL(/\/fr\/connexion$/);
+    // La recherche Wowhead n'est pas un relais ouvert.
+    const api = await visitor.request.get("/api/wowhead/items?q=flacon&lang=fr");
+    expect(api.status()).toBe(403);
     await context.close();
 
     await page.getByRole("button", { name: "Supprimer : Flacon des Titans" }).click();
