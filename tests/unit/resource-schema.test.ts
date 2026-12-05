@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { qualityClass } from "@/lib/resources/quality";
 import {
-  groupByCategory,
-  guessCategory,
+  groupByItemClass,
   parseItemReference,
   parseResourceForm,
   wowheadItemUrl,
@@ -15,7 +14,6 @@ function form(values: Record<string, string>) {
 }
 
 const valid = {
-  category: "flask",
   name: "Flacon des Titans",
   itemId: "13510",
   note: "",
@@ -61,7 +59,6 @@ describe("référence d'objet Wowhead", () => {
 describe("formulaire de ressource", () => {
   it("valide et normalise la saisie", () => {
     expect(parseResourceForm(form(valid))).toEqual({
-      category: "flask",
       name: "Flacon des Titans",
       itemId: 13510,
       itemIcon: "inv_potion_62",
@@ -85,15 +82,10 @@ describe("formulaire de ressource", () => {
     expect(parseResourceForm(empty)).toMatchObject({ quantity: null, quantityMax: true });
   });
 
-  it("devine la catégorie quand elle est automatique ou absente", () => {
-    expect(parseResourceForm(form({ ...valid, category: "" }))?.category).toBe("flask");
-    expect(
-      parseResourceForm(form({ ...valid, category: "auto", name: "Elixir of the Mongoose" }))
-        ?.category,
-    ).toBe("elixir");
-    expect(
-      parseResourceForm(form({ ...valid, category: "food", name: "Flacon décoratif" }))?.category,
-    ).toBe("food");
+  it("ignore une catégorie envoyée par le formulaire", () => {
+    expect(parseResourceForm(form({ ...valid, category: "armure" }))).not.toHaveProperty(
+      "category",
+    );
   });
 
   it("oublie icône et qualité quand l'objet n'est pas lié à Wowhead", () => {
@@ -108,7 +100,6 @@ describe("formulaire de ressource", () => {
   });
 
   it.each([
-    ["category", "armure"],
     ["name", "x"],
     ["name", "x".repeat(81)],
     ["itemId", "pas-un-objet"],
@@ -133,37 +124,43 @@ describe("formulaire de ressource", () => {
 });
 
 describe("catégories", () => {
-  it.each([
-    ["Flacon des Titans", "flask"],
-    ["Flask of Supreme Power", "flask"],
-    ["Élixir de la mangouste", "elixir"],
-    ["Potion de soins majeure", "potion"],
-    ["Major Healing Potion", "potion"],
-    ["Parchemin de Force IV", "scroll"],
-    ["Poisson-chat grillé", "food"],
-    ["Smoked Desert Dumplings", "other"],
-    ["Poudre arcanique", "reagent"],
-    ["Huile de mana brillante", "other"],
-  ])("%s → %s", (name, category) => {
-    expect(guessCategory(name)).toBe(category);
+  const cat = (
+    itemClass: number | null,
+    itemSubclass: number | null,
+    fr: [string, string] | null,
+    id: number,
+  ) => ({
+    id,
+    itemClass,
+    itemSubclass,
+    classNameFr: fr?.[0] ?? null,
+    classNameEn: fr ? `${fr[0]} (en)` : null,
+    subclassNameFr: fr?.[1] ?? null,
+    subclassNameEn: fr ? `${fr[1]} (en)` : null,
   });
 
-  it("regroupe dans l'ordre fixe, sans catégorie vide", () => {
+  it("regroupe par sous-classe, triée par classe puis sous-classe, inconnus en dernier", () => {
     const rows = [
-      { id: 1, category: "food" as const },
-      { id: 2, category: "flask" as const },
-      { id: 3, category: "food" as const },
+      cat(7, 5, ["Artisanat", "Tissu"], 1),
+      cat(null, null, null, 2),
+      cat(0, 5, ["Consommable", "Nourriture"], 3),
+      cat(0, 1, ["Consommable", "Potion"], 4),
+      cat(0, 5, ["Consommable", "Nourriture"], 5),
     ];
-    expect(groupByCategory(rows)).toEqual([
-      { category: "flask", items: [{ id: 2, category: "flask" }] },
-      {
-        category: "food",
-        items: [
-          { id: 1, category: "food" },
-          { id: 3, category: "food" },
-        ],
-      },
+    const groups = groupByItemClass(rows, "fr");
+    expect(
+      groups.map((g) => [g.key, g.className, g.subclassName, g.items.map((i) => i.id)]),
+    ).toEqual([
+      ["c0-1", "Consommable", "Potion", [4]],
+      ["c0-5", "Consommable", "Nourriture", [3, 5]],
+      ["c7-5", "Artisanat", "Tissu", [1]],
+      ["autres", null, null, [2]],
     ]);
+    expect(groupByItemClass(rows, "en")[0]).toMatchObject({
+      className: "Consommable (en)",
+      subclassName: "Potion (en)",
+    });
+    expect(groupByItemClass([], "fr")).toEqual([]);
   });
 
   it("colore selon la qualité, blanc par défaut", () => {

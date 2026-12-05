@@ -4,7 +4,7 @@ import { ResourceQuantity } from "@/components/resource-quantity";
 import { PageTitle } from "@/components/ui";
 import { WowheadTooltips } from "@/components/wowhead-tooltips";
 import { qualityClass } from "@/lib/resources/quality";
-import { groupByCategory, wowheadItemUrl } from "@/lib/resources/schema";
+import { groupByItemClass, wowheadItemUrl } from "@/lib/resources/schema";
 import { getCurrentUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { resolveLang } from "@/server/i18n-page";
@@ -14,7 +14,7 @@ export default async function ResourcesPage({ params }: PageProps<"/[lang]/resso
   const { lang, dict } = await resolveLang(params);
   const [user, resources] = await Promise.all([getCurrentUser(), listResources(db())]);
   const t = dict.resources;
-  const groups = groupByCategory(resources);
+  const groups = groupByItemClass(resources, lang);
   return (
     <PageShell lang={lang} dict={dict} user={user} path="/ressources">
       <div className="space-y-6">
@@ -27,11 +27,11 @@ export default async function ResourcesPage({ params }: PageProps<"/[lang]/resso
             <nav aria-label={t.title} className="flex flex-wrap gap-2 text-xs">
               {groups.map((g) => (
                 <a
-                  key={g.category}
-                  href={`#${g.category}`}
+                  key={g.key}
+                  href={`#${g.key}`}
                   className="border border-line px-2 py-1 uppercase tracking-widest text-muted transition-colors hover:border-accent hover:text-fg"
                 >
-                  {t.categories[g.category]}
+                  {g.subclassName ?? t.otherCategory}
                   <span className="ml-1.5 font-mono text-muted">{g.items.length}</span>
                 </a>
               ))}
@@ -39,16 +39,21 @@ export default async function ResourcesPage({ params }: PageProps<"/[lang]/resso
             <div className="space-y-8">
               {groups.map((g) => (
                 <section
-                  key={g.category}
-                  id={g.category}
-                  aria-labelledby={`${g.category}-title`}
+                  key={g.key}
+                  id={g.key}
+                  aria-labelledby={`${g.key}-title`}
                   className="scroll-mt-20"
                 >
                   <h2
-                    id={`${g.category}-title`}
+                    id={`${g.key}-title`}
                     className="mb-3 flex items-baseline justify-between border-b border-line pb-2 text-xs uppercase tracking-widest text-muted"
                   >
-                    <span className="text-fg">{t.categories[g.category]}</span>
+                    <span>
+                      {g.className && g.className !== g.subclassName && (
+                        <span className="text-muted">{g.className} · </span>
+                      )}
+                      <span className="text-fg">{g.subclassName ?? t.otherCategory}</span>
+                    </span>
                     <span className="font-mono">
                       {t.count.replace("{n}", String(g.items.length))}
                     </span>

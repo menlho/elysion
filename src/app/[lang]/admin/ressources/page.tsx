@@ -14,12 +14,13 @@ import {
 import { ResourceQuantity } from "@/components/resource-quantity";
 import { ResourceIcon } from "@/components/resource-icon";
 import { qualityClass } from "@/lib/resources/quality";
-import { groupByCategory, RESOURCE_CATEGORIES, wowheadItemUrl } from "@/lib/resources/schema";
+import { serverEnv } from "@/env";
+import { groupByItemClass, wowheadItemUrl } from "@/lib/resources/schema";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
 import { listResources } from "@/server/resources/repository";
-import { deleteResourceAction, saveResourceAction } from "./actions";
+import { deleteResourceAction, refreshCategoriesAction, saveResourceAction } from "./actions";
 
 const label = "block text-xs uppercase tracking-widest text-muted";
 
@@ -34,6 +35,8 @@ export default async function ResourcesAdminPage({
   const editing = typeof edit === "string" ? resources.find((r) => r.id === edit) : undefined;
   const err = errorMessage(dict, error);
   const t = dict.resourcesAdmin;
+  const env = serverEnv();
+  const categoriesAvailable = Boolean(env.BATTLENET_CLIENT_ID && env.BATTLENET_CLIENT_SECRET);
 
   return (
     <PageShell lang={lang} dict={dict} user={user} path="/admin/ressources">
@@ -41,6 +44,11 @@ export default async function ResourcesAdminPage({
         <PageTitle eyebrow={dict.nav.admin}>{t.title}</PageTitle>
         {ok && <Notice tone="ok">{t.saved}</Notice>}
         {err && <Notice tone="error">{err}</Notice>}
+        {!categoriesAvailable && (
+          <p className="border border-line-strong px-4 py-3 text-sm text-muted">
+            {t.categoryMissing}
+          </p>
+        )}
 
         <div className="grid gap-6 lg:grid-cols-[1fr_2fr]">
           <Panel title={editing ? t.edit : t.create}>
@@ -65,21 +73,7 @@ export default async function ResourcesAdminPage({
                   clear: t.searchClear,
                 }}
               />
-              <label className={label}>
-                {t.category}
-                <select
-                  name="category"
-                  defaultValue={editing?.category ?? "auto"}
-                  className={`${inputClass} mt-1`}
-                >
-                  <option value="auto">{t.categoryAuto}</option>
-                  {RESOURCE_CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {dict.resources.categories[c]}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <p className="text-xs text-muted">{t.categoryHint}</p>
               <QuantityField
                 labels={{
                   quantity: t.quantity,
@@ -112,17 +106,38 @@ export default async function ResourcesAdminPage({
           </Panel>
 
           <Panel title={t.list}>
+            {categoriesAvailable && resources.some((r) => r.itemId !== null) && (
+              <form
+                action={refreshCategoriesAction}
+                className="mb-4 flex flex-wrap items-center gap-3"
+              >
+                <input type="hidden" name="lang" value={lang} />
+                <button type="submit" className={subtleButtonClass}>
+                  {t.refreshCategories}
+                </button>
+                <span className="text-xs text-muted">{t.refreshHelp}</span>
+              </form>
+            )}
             {resources.length === 0 ? (
               <p className="text-sm text-muted">{dict.resources.empty}</p>
             ) : (
               <div className="space-y-5">
-                {groupByCategory(resources).map((group) => (
+                {groupByItemClass(resources, lang).map((group) => (
                   <section
-                    key={group.category}
-                    aria-label={dict.resources.categories[group.category]}
+                    key={group.key}
+                    aria-label={group.subclassName ?? dict.resources.otherCategory}
                   >
                     <h3 className="border-b border-line pb-1 text-xs uppercase tracking-widest text-muted">
-                      {dict.resources.categories[group.category]}
+                      {group.subclassName ? (
+                        <>
+                          {group.className !== group.subclassName && (
+                            <span className="text-muted">{group.className} · </span>
+                          )}
+                          <span className="text-fg">{group.subclassName}</span>
+                        </>
+                      ) : (
+                        dict.resources.otherCategory
+                      )}
                     </h3>
                     <ul className="divide-y divide-line">
                       {group.items.map((r) => (

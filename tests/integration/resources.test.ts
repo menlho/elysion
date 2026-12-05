@@ -4,10 +4,13 @@ import type { ResourceInput } from "@/lib/resources/schema";
 import type { Database } from "@/server/db";
 import { auditLog, resource } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
+import type { ItemCategory } from "@/server/integrations/item-category";
 import {
+  type CategoryLookup,
   createResource,
   deleteResource,
   listResources,
+  refreshResourceCategories,
   updateResource,
 } from "@/server/resources/repository";
 import { createUser, startDatabase } from "./helpers";
@@ -25,8 +28,24 @@ async function expectDomainError(promise: Promise<unknown>, code: string) {
   await expect(promise).rejects.toMatchObject({ code });
 }
 
+const potionCategory: ItemCategory = {
+  classId: 0,
+  subclassId: 3,
+  className: { fr: "Consommable", en: "Consumable" },
+  subclassName: { fr: "Flacon", en: "Flask" },
+};
+const foodCategory: ItemCategory = {
+  classId: 0,
+  subclassId: 5,
+  className: { fr: "Consommable", en: "Consumable" },
+  subclassName: { fr: "Nourriture et boissons", en: "Food & Drink" },
+};
+/** Base d'objets simulée : le flacon est connu, l'objet 999 introuvable. */
+const lookup: CategoryLookup = async (itemId) =>
+  itemId === 13510 ? potionCategory : itemId === 13935 ? foodCategory : null;
+const offline: CategoryLookup = async () => null;
+
 const flask: ResourceInput = {
-  category: "flask",
   name: "Flacon des Titans",
   itemId: 13510,
   itemIcon: "inv_potion_62",
@@ -40,19 +59,34 @@ const flask: ResourceInput = {
 describe("ressources", () => {
   it("un officier ajoute, modifie et supprime, avec journal", async () => {
     const officer = await createUser(db, "officer");
-    const created = await createResource(db, officer, flask);
-    await updateResource(db, officer, created.id, { ...flask, note: "Pour Onyxia" });
+    const created = await createResource(db, officer, flask, lookup);
+    await updateResource(db, officer, created.id, { ...flask, note: "Pour Onyxia" }, lookup);
     const [row] = await db.select().from(resource).where(eq(resource.id, created.id));
     expect(row).toMatchObject({
       note: "Pour Onyxia",
       createdBy: officer.id,
       itemIcon: "inv_potion_62",
       itemQuality: 1,
+      itemClass: 0,
+      itemSubclass: 3,
+      classNameFr: "Consommable",
+      subclassNameEn: "Flask",
     });
 
-    await updateResource(db, officer, created.id, { ...flask, quantity: null, quantityMax: true });
+    // Base d'objets injoignable : la catégorie déjà connue est conservée.
+    await updateResource(
+      db,
+      officer,
+      created.id,
+      { ...flask, quantity: null, quantityMax: true },
+      offline,
+    );
     const [max] = await db.select().from(resource).where(eq(resource.id, created.id));
-    expect(max).toMatchObject({ quantity: null, quantityMax: true });
+    expect(max).toMatchObject({ quantity: null, quantityMax: true, itemSubclass: 3 });
+    // Une catégorie incomplète est refusée par la base.
+    await expect(
+      db.update(resource).set({ classNameFr: null }).where(eq(resource.id, created.id)),
+    ).rejects.toThrow();
 
     // La base refuse une quantité incohérente, même si le code la laissait passer.
     await expect(
@@ -88,29 +122,66 @@ describe("ressources", () => {
   it("refuse un membre et une ressource inconnue", async () => {
     const member = await createUser(db, "member");
     const officer = await createUser(db, "officer");
-    await expectDomainError(createResource(db, member, flask), "forbidden");
-    const created = await createResource(db, officer, flask);
-    await expectDomainError(updateResource(db, member, created.id, flask), "forbidden");
+    await expectDomainError(createResource(db, member, flask, lookup), "forbidden");
+    const created = await createResource(db, officer, flask, lookup);
+    await expectDomainError(updateResource(db, member, created.id, flask, lookup), "forbidden");
+    await expectDomainError(refreshResourceCategories(db, member, lookup), "forbidden");
     await expectDomainError(deleteResource(db, member, created.id), "forbidden");
     const unknown = "00000000-0000-4000-8000-000000000000";
-    await expectDomainError(updateResource(db, officer, unknown, flask), "not_found");
+    await expectDomainError(updateResource(db, officer, unknown, flask, lookup), "not_found");
     await expectDomainError(deleteResource(db, officer, unknown), "not_found");
   });
 
-  it("trie par catégorie, puis ordre, puis nom", async () => {
+  it("trie par ordre puis nom, et range chaque objet dans sa catégorie", async () => {
     const officer = await createUser(db, "officer");
     await db.delete(resource);
-    await createResource(db, officer, { ...flask, category: "food", name: "Poisson" });
-    await createResource(db, officer, { ...flask, name: "Zeta", sortOrder: 1 });
-    await createResource(db, officer, { ...flask, name: "Beta", sortOrder: 1 });
-    await createResource(db, officer, { ...flask, name: "Omega", sortOrder: 0 });
-    const names = (await listResources(db)).map((r) => r.name);
-    expect(names).toEqual(["Omega", "Beta", "Zeta", "Poisson"]);
+    await createResource(db, officer, { ...flask, itemId: 13935, name: "Poisson" }, lookup);
+    await createResource(db, officer, { ...flask, name: "Zeta", sortOrder: 1 }, lookup);
+    await createResource(db, officer, { ...flask, name: "Beta", sortOrder: 1 }, lookup);
+    await createResource(db, officer, { ...flask, name: "Omega", sortOrder: 0 }, lookup);
+    await createResource(db, officer, { ...flask, itemId: null, name: "Libre" }, lookup);
+    const rows = await listResources(db);
+    expect(rows.map((r) => r.name)).toEqual(["Libre", "Omega", "Poisson", "Beta", "Zeta"]);
+    expect(rows.find((r) => r.name === "Poisson")).toMatchObject({
+      itemSubclass: 5,
+      subclassNameFr: "Nourriture et boissons",
+    });
+    // Sans objet Wowhead, pas de catégorie.
+    expect(rows.find((r) => r.name === "Libre")).toMatchObject({
+      itemClass: null,
+      subclassNameFr: null,
+    });
+  });
+
+  it("met à jour les catégories sans effacer celles qu'on ne retrouve pas", async () => {
+    const officer = await createUser(db, "officer");
+    await db.delete(resource);
+    const known = await createResource(db, officer, flask, offline);
+    const lost = await createResource(
+      db,
+      officer,
+      { ...flask, itemId: 999, name: "Perdu" },
+      lookup,
+    );
+    expect(known.itemClass).toBeNull();
+    expect(await refreshResourceCategories(db, officer, lookup)).toEqual({
+      updated: 1,
+      missing: 1,
+    });
+    const [row] = await db.select().from(resource).where(eq(resource.id, known.id));
+    expect(row).toMatchObject({ itemClass: 0, itemSubclass: 3 });
+    const [other] = await db.select().from(resource).where(eq(resource.id, lost.id));
+    expect(other.itemClass).toBeNull();
+    const [audit] = await db
+      .select()
+      .from(auditLog)
+      .where(
+        and(eq(auditLog.actorId, officer.id), eq(auditLog.action, "resource.refresh_categories")),
+      );
+    expect(audit.after).toEqual({ updated: 1, missing: 1 });
   });
 
   it("la base refuse un identifiant d'objet négatif", async () => {
-    await expect(
-      db.insert(resource).values({ category: "other", name: "X", itemId: -1 }),
-    ).rejects.toThrow();
+    await expect(db.insert(resource).values({ name: "X", itemId: -1 })).rejects.toThrow();
   });
 });
