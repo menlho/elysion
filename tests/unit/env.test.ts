@@ -32,3 +32,28 @@ describe("serverEnv", () => {
     process.env.DATABASE_URL = original;
   });
 });
+
+describe("variables d'authentification", () => {
+  it("exige un secret de 32 caractères en production", async () => {
+    const { parseServerEnv } = await import("@/env");
+    const url = "postgres://u:p@localhost/db";
+    expect(() => parseServerEnv({ NODE_ENV: "production", DATABASE_URL: url })).toThrow(
+      /BETTER_AUTH_SECRET/,
+    );
+    expect(() =>
+      parseServerEnv({
+        NODE_ENV: "production",
+        DATABASE_URL: url,
+        BETTER_AUTH_SECRET: "x".repeat(32),
+      }),
+    ).not.toThrow();
+  });
+
+  it("ne garde que des identifiants Discord numériques pour les admins", async () => {
+    const { adminDiscordIds } = await import("@/env");
+    expect([...adminDiscordIds({ ADMIN_DISCORD_IDS: " 208354996285079552, abc,,12 " })]).toEqual([
+      "208354996285079552",
+    ]);
+    expect(adminDiscordIds({ ADMIN_DISCORD_IDS: undefined }).size).toBe(0);
+  });
+});

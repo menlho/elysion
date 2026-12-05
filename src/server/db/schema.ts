@@ -1,10 +1,197 @@
-import { index, jsonb, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 
-/**
- * Journal d'audit : toute action d'officier ou d'admin y laisse une trace.
- * Les tables métier (comptes, personnages, raids, inscriptions) arrivent avec
- * le calendrier.
- */
+const timestamps = {
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true })
+    .notNull()
+    .defaultNow()
+    .$onUpdate(() => new Date()),
+};
+
+/* ------------------------------------------------------------------ */
+/* Authentification (format attendu par Better Auth)                    */
+/* ------------------------------------------------------------------ */
+
+export const userRole = pgEnum("user_role", ["pending", "member", "officer", "admin"]);
+export const userStatus = pgEnum("user_status", ["active", "kicked", "banned"]);
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  role: userRole("role").notNull().default("pending"),
+  status: userStatus("status").notNull().default("active"),
+  ...timestamps,
+});
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    token: text("token").notNull().unique(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    ...timestamps,
+  },
+  (t) => [index("session_user_idx").on(t.userId)],
+);
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    ...timestamps,
+  },
+  (t) => [
+    index("account_user_idx").on(t.userId),
+    uniqueIndex("account_provider_account_uq").on(t.providerId, t.accountId),
+  ],
+);
+
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    ...timestamps,
+  },
+  (t) => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+export const rateLimit = pgTable("rate_limit", {
+  id: text("id").primaryKey(),
+  key: text("key").notNull().unique(),
+  count: integer("count").notNull(),
+  lastRequest: bigint("last_request", { mode: "number" }).notNull(),
+});
+
+/* ------------------------------------------------------------------ */
+/* Personnages                                                         */
+/* ------------------------------------------------------------------ */
+
+export const combatRole = pgEnum("combat_role", ["tank", "heal", "dps"]);
+
+export const character = pgTable(
+  "character",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** Identifiant Battle.net du personnage ; null pour une saisie de secours. */
+    bnetId: text("bnet_id"),
+    name: text("name").notNull(),
+    surname: text("surname"),
+    classSlug: text("class_slug").notNull(),
+    raceName: text("race_name"),
+    level: integer("level").notNull(),
+    realm: text("realm"),
+    role: combatRole("role").notNull(),
+    isMain: boolean("is_main").notNull().default(false),
+    bnetVerified: boolean("bnet_verified").notNull().default(false),
+    ...timestamps,
+  },
+  (t) => [
+    index("character_user_idx").on(t.userId),
+    uniqueIndex("character_bnet_uq").on(t.bnetId),
+    uniqueIndex("character_one_main_per_user_uq")
+      .on(t.userId)
+      .where(sql`${t.isMain}`),
+    check("character_level_ck", sql`${t.level} between 1 and 60`),
+  ],
+);
+
+/* ------------------------------------------------------------------ */
+/* Raids et inscriptions                                               */
+/* ------------------------------------------------------------------ */
+
+export const raidStatus = pgEnum("raid_status", ["scheduled", "cancelled"]);
+export const signupStatus = pgEnum("signup_status", ["present", "bench", "absent"]);
+
+export const raidEvent = pgTable(
+  "raid_event",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    instanceSlug: text("instance_slug").notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+    needTank: integer("need_tank").notNull().default(0),
+    needHeal: integer("need_heal").notNull().default(0),
+    needDps: integer("need_dps").notNull().default(0),
+    notes: text("notes"),
+    status: raidStatus("status").notNull().default("scheduled"),
+    createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    ...timestamps,
+  },
+  (t) => [
+    index("raid_event_starts_idx").on(t.startsAt),
+    check(
+      "raid_event_needs_ck",
+      sql`${t.needTank} >= 0 and ${t.needHeal} >= 0 and ${t.needDps} >= 0`,
+    ),
+  ],
+);
+
+export const signup = pgTable(
+  "signup",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => raidEvent.id, { onDelete: "cascade" }),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    characterId: uuid("character_id")
+      .notNull()
+      .references(() => character.id, { onDelete: "cascade" }),
+    status: signupStatus("status").notNull(),
+    comment: text("comment"),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("signup_event_user_uq").on(t.eventId, t.userId),
+    index("signup_event_idx").on(t.eventId),
+  ],
+);
+
+/* ------------------------------------------------------------------ */
+/* Audit                                                               */
+/* ------------------------------------------------------------------ */
+
 export const auditLog = pgTable(
   "audit_log",
   {

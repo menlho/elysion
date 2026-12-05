@@ -1,0 +1,204 @@
+import { and, asc, eq, gte, inArray } from "drizzle-orm";
+import { hasRole } from "@/lib/auth/roles";
+import type { CombatRole } from "@/lib/game/classes";
+import { getRaidInstance } from "@/lib/game/raids";
+import { writeAudit } from "@/server/audit";
+import type { Database } from "@/server/db";
+import { character, raidEvent, signup, user } from "@/server/db/schema";
+import { DomainError } from "@/server/errors";
+import { isSignupOpen, type SignupStatus } from "./rules";
+
+type Actor = { id: string; role: "pending" | "member" | "officer" | "admin" };
+
+export type RaidInput = {
+  instanceSlug: string;
+  startsAt: Date;
+  needTank: number;
+  needHeal: number;
+  needDps: number;
+  notes: string | null;
+};
+
+function assertOfficer(actor: Actor) {
+  if (!hasRole(actor.role, "officer")) throw new DomainError("forbidden");
+}
+
+function assertValidRaid(input: RaidInput) {
+  const instance = getRaidInstance(input.instanceSlug);
+  if (!instance) throw new DomainError("invalid_input");
+  const needs = input.needTank + input.needHeal + input.needDps;
+  if (needs > instance.size) throw new DomainError("invalid_input");
+}
+
+export async function createRaid(database: Database, actor: Actor, input: RaidInput) {
+  assertOfficer(actor);
+  assertValidRaid(input);
+  const [created] = await database
+    .insert(raidEvent)
+    .values({ ...input, createdBy: actor.id })
+    .returning();
+  await writeAudit(database, {
+    actorId: actor.id,
+    action: "raid.create",
+    targetType: "raid_event",
+    targetId: created.id,
+    after: input,
+  });
+  return created;
+}
+
+export async function updateRaid(database: Database, actor: Actor, id: string, input: RaidInput) {
+  assertOfficer(actor);
+  assertValidRaid(input);
+  const [before] = await database.select().from(raidEvent).where(eq(raidEvent.id, id)).limit(1);
+  if (!before) throw new DomainError("not_found");
+  const [updated] = await database
+    .update(raidEvent)
+    .set(input)
+    .where(eq(raidEvent.id, id))
+    .returning();
+  await writeAudit(database, {
+    actorId: actor.id,
+    action: "raid.update",
+    targetType: "raid_event",
+    targetId: id,
+    before,
+    after: input,
+  });
+  return updated;
+}
+
+export async function setRaidCancelled(
+  database: Database,
+  actor: Actor,
+  id: string,
+  cancelled: boolean,
+) {
+  assertOfficer(actor);
+  const status = cancelled ? "cancelled" : "scheduled";
+  const [updated] = await database
+    .update(raidEvent)
+    .set({ status })
+    .where(eq(raidEvent.id, id))
+    .returning();
+  if (!updated) throw new DomainError("not_found");
+  await writeAudit(database, {
+    actorId: actor.id,
+    action: cancelled ? "raid.cancel" : "raid.restore",
+    targetType: "raid_event",
+    targetId: id,
+  });
+  return updated;
+}
+
+/** Inscription ou modification d'inscription d'un membre. */
+export async function upsertSignup(
+  database: Database,
+  actor: Actor,
+  input: { eventId: string; characterId: string; status: SignupStatus; comment: string | null },
+  now: Date = new Date(),
+) {
+  if (!hasRole(actor.role, "member")) throw new DomainError("forbidden");
+
+  const [event] = await database
+    .select()
+    .from(raidEvent)
+    .where(eq(raidEvent.id, input.eventId))
+    .limit(1);
+  if (!event) throw new DomainError("not_found");
+  if (!isSignupOpen(event, now)) throw new DomainError("signup_closed");
+
+  const [owned] = await database
+    .select({ id: character.id })
+    .from(character)
+    .where(and(eq(character.id, input.characterId), eq(character.userId, actor.id)))
+    .limit(1);
+  if (!owned) throw new DomainError("character_not_owned");
+
+  const values = {
+    eventId: input.eventId,
+    userId: actor.id,
+    characterId: input.characterId,
+    status: input.status,
+    comment: input.comment,
+  };
+  const [saved] = await database
+    .insert(signup)
+    .values(values)
+    .onConflictDoUpdate({
+      target: [signup.eventId, signup.userId],
+      set: { characterId: values.characterId, status: values.status, comment: values.comment },
+    })
+    .returning();
+  return saved;
+}
+
+export type RaidRosterLine = {
+  userId: string;
+  userName: string;
+  characterId: string;
+  characterName: string;
+  classSlug: string;
+  role: CombatRole;
+  status: SignupStatus;
+  comment: string | null;
+};
+
+export type RaidWithRoster = typeof raidEvent.$inferSelect & { roster: RaidRosterLine[] };
+
+/** Raids à venir (depuis 6 h avant maintenant), avec leur roster. */
+export async function listUpcomingRaids(
+  database: Database,
+  { includeCancelled = false, now = new Date() } = {},
+): Promise<RaidWithRoster[]> {
+  const from = new Date(now.getTime() - 6 * 60 * 60 * 1000);
+  const events = await database
+    .select()
+    .from(raidEvent)
+    .where(
+      includeCancelled
+        ? gte(raidEvent.startsAt, from)
+        : and(gte(raidEvent.startsAt, from), eq(raidEvent.status, "scheduled")),
+    )
+    .orderBy(asc(raidEvent.startsAt));
+  if (events.length === 0) return [];
+
+  const lines = await database
+    .select({
+      eventId: signup.eventId,
+      userId: signup.userId,
+      userName: user.name,
+      characterId: character.id,
+      characterName: character.name,
+      classSlug: character.classSlug,
+      role: character.role,
+      status: signup.status,
+      comment: signup.comment,
+    })
+    .from(signup)
+    .innerJoin(character, eq(signup.characterId, character.id))
+    .innerJoin(user, eq(signup.userId, user.id))
+    .where(
+      inArray(
+        signup.eventId,
+        events.map((e) => e.id),
+      ),
+    )
+    .orderBy(asc(character.name));
+
+  return events.map((event) => ({
+    ...event,
+    roster: lines
+      .filter((l) => l.eventId === event.id)
+      .map((line) => {
+        const { eventId, ...rest } = line;
+        void eventId;
+        return rest;
+      }),
+  }));
+}
+
+export async function getRaid(database: Database, id: string) {
+  const [row] = await database.select().from(raidEvent).where(eq(raidEvent.id, id)).limit(1);
+  return row ?? null;
+}

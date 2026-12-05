@@ -13,6 +13,15 @@ docker compose up --build
 
 Le site est sur http://localhost:3000 (redirige vers `/fr` ou `/en`).
 
+Pour naviguer connecté sans Discord, en local uniquement :
+
+```bash
+docker compose up -d db
+DATABASE_URL=postgres://elysion:elysion@localhost:5432/elysion BETTER_AUTH_SECRET=<même valeur que le serveur> pnpm db:seed
+```
+
+Le script affiche un cookie `better-auth.session_token` par rôle (admin, officier, membre, en attente) à créer dans le navigateur. Il refuse de tourner sur une base distante ou en production.
+
 ### Développement
 
 Prérequis : Node 22, pnpm 10, Docker.
@@ -25,13 +34,40 @@ pnpm db:migrate
 pnpm dev
 ```
 
+## Configuration
+
+Toutes les variables sont décrites dans `.env.example`. En production (Vercel) :
+
+| Variable                                          | Rôle                                                                 |
+| ------------------------------------------------- | -------------------------------------------------------------------- |
+| `DATABASE_URL`                                    | Base PostgreSQL (fournie par l'intégration Neon)                     |
+| `BETTER_AUTH_SECRET`                              | Secret de session, 32 caractères minimum (`openssl rand -base64 32`) |
+| `BETTER_AUTH_URL`                                 | URL publique du site                                                 |
+| `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET`     | Connexion Discord                                                    |
+| `BATTLENET_CLIENT_ID` / `BATTLENET_CLIENT_SECRET` | Liaison Battle.net (scope `wow.profile`)                             |
+| `ADMIN_DISCORD_IDS`                               | Identifiants Discord promus admin à leur première connexion          |
+
+Redirections OAuth à déclarer : `<BETTER_AUTH_URL>/api/auth/callback/discord` et `<BETTER_AUTH_URL>/api/auth/callback/battlenet`.
+
+## Rôles
+
+| Rôle       | Droits                                                                                    |
+| ---------- | ----------------------------------------------------------------------------------------- |
+| En attente | Compte créé à la première connexion Discord ; relie Battle.net et choisit ses personnages |
+| Membre     | S'inscrit aux raids (présent, bench, absent) jusqu'à l'heure de début                     |
+| Officier   | Crée, modifie et annule les raids ; valide les comptes en attente                         |
+| Admin      | Tout, dont nommer officiers et admins (jamais son propre rôle)                            |
+
+Toute action d'officier ou d'admin est inscrite dans `audit_log`.
+
 ## Qualité et tests
 
 ```bash
 pnpm lint && pnpm typecheck
 pnpm test:coverage   # unitaires + composants
 pnpm test:int        # intégration sur un vrai PostgreSQL (Testcontainers)
-pnpm build && pnpm test:e2e   # Playwright desktop + mobile, accessibilité, en-têtes de sécurité
+pnpm build && pnpm test:e2e   # Playwright : parcours par rôle, accessibilité, en-têtes de sécurité
+                              # (DATABASE_URL locale et BETTER_AUTH_SECRET requis)
 ```
 
 La CI GitHub Actions lance tout cela sur chaque PR, plus l'audit des dépendances, la recherche de secrets, CodeQL et la construction de l'image Docker.

@@ -5,15 +5,41 @@ import { z } from "zod";
  * Variables d'environnement serveur, validées au premier accès.
  * Aucune valeur secrète n'a de valeur par défaut.
  */
-const serverEnvSchema = z.object({
-  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  DATABASE_URL: z
-    .string()
-    .min(1)
-    .refine((v) => v.startsWith("postgres://") || v.startsWith("postgresql://"), {
-      message: "DATABASE_URL doit être une URL PostgreSQL",
-    }),
-});
+const optional = z
+  .string()
+  .optional()
+  .transform((v) => (v && v.trim() !== "" ? v.trim() : undefined));
+
+const serverEnvSchema = z
+  .object({
+    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+    DATABASE_URL: z
+      .string()
+      .min(1)
+      .refine((v) => v.startsWith("postgres://") || v.startsWith("postgresql://"), {
+        message: "DATABASE_URL doit être une URL PostgreSQL",
+      }),
+    BETTER_AUTH_SECRET: optional,
+    BETTER_AUTH_URL: optional,
+    DISCORD_CLIENT_ID: optional,
+    DISCORD_CLIENT_SECRET: optional,
+    BATTLENET_CLIENT_ID: optional,
+    BATTLENET_CLIENT_SECRET: optional,
+    /** Identifiants Discord (séparés par des virgules) promus admin à leur première connexion. */
+    ADMIN_DISCORD_IDS: optional,
+  })
+  .superRefine((env, ctx) => {
+    if (
+      env.NODE_ENV === "production" &&
+      (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["BETTER_AUTH_SECRET"],
+        message: "32 caractères minimum en production",
+      });
+    }
+  });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
 
@@ -31,4 +57,13 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
 export function serverEnv(): ServerEnv {
   cached ??= parseServerEnv(process.env);
   return cached;
+}
+
+export function adminDiscordIds(env: Pick<ServerEnv, "ADMIN_DISCORD_IDS">): Set<string> {
+  return new Set(
+    (env.ADMIN_DISCORD_IDS ?? "")
+      .split(",")
+      .map((id) => id.trim())
+      .filter((id) => /^\d{5,25}$/.test(id)),
+  );
 }

@@ -17,10 +17,12 @@
     "test:e2e": "playwright test",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:seed": "tsx --env-file-if-exists=.env.local --tsconfig tsconfig.json scripts/seed.mts"
   },
   "dependencies": {
     "@formatjs/intl-localematcher": "^0.10.4",
+    "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
     "negotiator": "^1.1.0",
     "next": "16.5.0",
