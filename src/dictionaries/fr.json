@@ -282,8 +282,8 @@
     "searchSelected": "Objet Wowhead #{id} sélectionné.",
     "searchClear": "Retirer le lien",
     "categoryHint": "La catégorie est attribuée automatiquement d'après l'objet choisi dans la recherche.",
-    "refreshCategories": "Mettre à jour les catégories",
-    "refreshHelp": "Relit la catégorie de chaque objet dans la base d'objets du jeu.",
+    "refreshCategories": "Mettre à jour les catégories et les noms",
+    "refreshHelp": "Relit la catégorie et le nom français et anglais de chaque objet dans la base d'objets du jeu.",
     "categoryMissing": "Catégories automatiques indisponibles : les identifiants Battle.net du site ne sont pas configurés."
   },
   "composition": {

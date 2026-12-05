@@ -22,6 +22,8 @@ export type ItemCategory = {
   subclassId: number;
   className: { fr: string; en: string };
   subclassName: { fr: string; en: string };
+  /** Nom de l'objet dans chaque langue du site, quand Blizzard le fournit. */
+  name: { fr: string; en: string } | null;
 };
 
 /** Nom localisé : objet { fr_FR, en_GB, … } (sans paramètre locale) ou simple texte. */
@@ -31,17 +33,18 @@ const itemSchema = z
   .object({
     item_class: z.object({ id: z.number().int().min(0).max(255), name: localized }).loose(),
     item_subclass: z.object({ id: z.number().int().min(0).max(255), name: localized }).loose(),
+    name: localized.optional(),
   })
   .loose();
 
-function pick(name: z.infer<typeof localized>, lang: "fr" | "en"): string | null {
+function pick(name: z.infer<typeof localized>, lang: "fr" | "en", max = 60): string | null {
   const raw =
     typeof name === "string"
       ? name
       : lang === "fr"
         ? (name.fr_FR ?? name.en_GB ?? name.en_US)
         : (name.en_GB ?? name.en_US ?? name.fr_FR);
-  const clean = raw?.trim().slice(0, 60);
+  const clean = raw?.trim().slice(0, max);
   return clean ? clean : null;
 }
 
@@ -55,7 +58,10 @@ export function parseItemCategory(payload: unknown): ItemCategory | null {
   const subFr = pick(s.name, "fr");
   const subEn = pick(s.name, "en");
   if (!classFr || !classEn || !subFr || !subEn) return null;
+  const nameFr = parsed.data.name ? pick(parsed.data.name, "fr", 120) : null;
+  const nameEn = parsed.data.name ? pick(parsed.data.name, "en", 120) : null;
   return {
+    name: nameFr && nameEn ? { fr: nameFr, en: nameEn } : null,
     classId: c.id,
     subclassId: s.id,
     className: { fr: classFr, en: classEn },

@@ -272,7 +272,11 @@ export const resource = pgTable(
   "resource",
   {
     id: uuid("id").primaryKey().defaultRandom(),
+    /** Nom saisi par l'officier ; sert de repli quand le nom traduit est inconnu. */
     name: text("name").notNull(),
+    /** Nom officiel de l'objet en français et en anglais (base d'objets Blizzard). */
+    nameFr: text("name_fr"),
+    nameEn: text("name_en"),
     /** Identifiant d'objet Wowhead, pour l'infobulle ; null si l'objet n'y figure pas. */
     itemId: integer("item_id"),
     /** Nom d'icône Wowhead et qualité (0 à 7), repris de la suggestion choisie. */

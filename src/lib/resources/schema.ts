@@ -168,3 +168,11 @@ export function parseResourceForm(formData: FormData): ResourceInput | null {
   });
   return parsed.success ? parsed.data : null;
 }
+
+/** Nom de la ressource dans la langue du site, sinon le nom saisi par l'officier. */
+export function localizedName(
+  row: { name: string; nameFr?: string | null; nameEn?: string | null },
+  lang: "fr" | "en",
+): string {
+  return (lang === "fr" ? row.nameFr : row.nameEn) ?? row.name;
+}
