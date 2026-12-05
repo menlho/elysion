@@ -7,6 +7,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -245,6 +246,9 @@ export const resource = pgTable(
     name: text("name").notNull(),
     /** Identifiant d'objet Wowhead, pour l'infobulle ; null si l'objet n'y figure pas. */
     itemId: integer("item_id"),
+    /** Nom d'icône Wowhead et qualité (0 à 7), repris de la suggestion choisie. */
+    itemIcon: text("item_icon"),
+    itemQuality: smallint("item_quality"),
     note: text("note"),
     /** Quantité souhaitée ; null si non précisée ou si « un maximum ». */
     quantity: integer("quantity"),
@@ -257,6 +261,14 @@ export const resource = pgTable(
   (t) => [
     index("resource_category_idx").on(t.category, t.sortOrder),
     check("resource_item_id_ck", sql`${t.itemId} is null or ${t.itemId} > 0`),
+    check(
+      "resource_item_icon_ck",
+      sql`${t.itemIcon} is null or ${t.itemIcon} ~ '^[a-z0-9_-]{1,80}$'`,
+    ),
+    check(
+      "resource_item_quality_ck",
+      sql`${t.itemQuality} is null or ${t.itemQuality} between 0 and 7`,
+    ),
     check(
       "resource_quantity_ck",
       sql`(${t.quantity} is null or ${t.quantity} between 1 and 9999) and not (${t.quantityMax} and ${t.quantity} is not null)`,
