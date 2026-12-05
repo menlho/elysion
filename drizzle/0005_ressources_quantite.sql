@@ -1,0 +1,3 @@
+ALTER TABLE "resource" ADD COLUMN "quantity" integer;--> statement-breakpoint
+ALTER TABLE "resource" ADD COLUMN "quantity_max" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "resource" ADD CONSTRAINT "resource_quantity_ck" CHECK (("resource"."quantity" is null or "resource"."quantity" between 1 and 9999) and not ("resource"."quantity_max" and "resource"."quantity" is not null));

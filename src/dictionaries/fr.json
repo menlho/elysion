@@ -245,13 +245,18 @@
   "resources": {
     "title": "Ressources",
     "intro": "Les ressources utiles en raid. Survole un objet pour voir son détail.",
-    "empty": "Aucune ressource pour le moment."
+    "empty": "Aucune ressource pour le moment.",
+    "quantityMax": "Un maximum",
+    "quantity": "× {n}"
   },
   "resourcesAdmin": {
     "title": "Gérer les ressources",
     "create": "Nouvelle ressource",
     "edit": "Modifier la ressource",
     "note": "Précision (facultatif)",
+    "quantity": "Quantité",
+    "quantityMax": "Un maximum",
+    "quantityHint": "Coche « Un maximum » si la quantité n'a pas de limite.",
     "submitCreate": "Ajouter",
     "submitEdit": "Enregistrer",
     "cancelEdit": "Annuler",

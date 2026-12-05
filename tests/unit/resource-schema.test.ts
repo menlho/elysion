@@ -13,6 +13,7 @@ const valid = {
   itemId: "13510",
   note: "",
   sortOrder: "2",
+  quantity: "20",
 };
 
 describe("référence d'objet Wowhead", () => {
@@ -56,10 +57,21 @@ describe("formulaire de ressource", () => {
       itemId: 13510,
       note: null,
       sortOrder: 2,
+      quantity: 20,
+      quantityMax: false,
     });
     expect(
       parseResourceForm(form({ ...valid, itemId: "", note: " Pour Onyxia ", sortOrder: "" })),
     ).toMatchObject({ itemId: null, note: "Pour Onyxia", sortOrder: 0 });
+  });
+
+  it("« Un maximum » remplace la quantité, même saisie", () => {
+    const data = form({ ...valid, quantity: "12" });
+    data.set("quantityMax", "on");
+    expect(parseResourceForm(data)).toMatchObject({ quantity: null, quantityMax: true });
+    const empty = form({ ...valid, quantity: "" });
+    empty.set("quantityMax", "on");
+    expect(parseResourceForm(empty)).toMatchObject({ quantity: null, quantityMax: true });
   });
 
   it("utilise la catégorie « divers » quand elle n'est pas saisie", () => {
@@ -74,6 +86,12 @@ describe("formulaire de ressource", () => {
     ["note", "x".repeat(201)],
     ["sortOrder", "-1"],
     ["sortOrder", "1000"],
+    ["quantity", ""],
+    ["quantity", "0"],
+    ["quantity", "10000"],
+    ["quantity", "2.5"],
+    ["quantity", "-3"],
+    ["quantity", "1e3"],
   ])("refuse %s = %j", (field, value) => {
     expect(parseResourceForm(form({ ...valid, [field]: value }))).toBeNull();
   });

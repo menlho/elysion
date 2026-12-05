@@ -15,6 +15,7 @@ export type ResourceCategory = (typeof RESOURCE_CATEGORIES)[number];
 export const WOWHEAD_BRANCH = "forever";
 
 const MAX_ITEM_ID = 10_000_000;
+export const MAX_QUANTITY = 9999;
 
 /**
  * Accepte un identifiant d'objet (« 13510 ») ou un lien Wowhead
@@ -47,7 +48,23 @@ export function wowheadItemUrl(itemId: number, lang: "fr" | "en"): string {
   return `https://www.wowhead.com/${WOWHEAD_BRANCH}/${locale}item=${itemId}`;
 }
 
-export const resourceInputSchema = z.object({
+const quantitySchema = z
+  .object({
+    quantity: z.string().transform((v) => v.trim()),
+    quantityMax: z.boolean(),
+  })
+  .transform(({ quantity, quantityMax }, ctx) => {
+    // « Un maximum » l'emporte : la quantité saisie est ignorée.
+    if (quantityMax) return { quantity: null, quantityMax: true };
+    const n = Number(quantity);
+    if (!/^\d+$/.test(quantity) || n < 1 || n > MAX_QUANTITY) {
+      ctx.addIssue({ code: "custom", message: "quantity" });
+      return z.NEVER;
+    }
+    return { quantity: n, quantityMax: false };
+  });
+
+const baseResourceSchema = z.object({
   category: z.enum(RESOURCE_CATEGORIES),
   name: z
     .string()
@@ -68,7 +85,11 @@ export const resourceInputSchema = z.object({
     .transform((v) => (v === "" ? null : v)),
   sortOrder: z.coerce.number().int().min(0).max(999),
 });
-export type ResourceInput = z.infer<typeof resourceInputSchema>;
+
+export const resourceInputSchema = baseResourceSchema
+  .extend({ amount: quantitySchema })
+  .transform(({ amount, ...rest }) => ({ ...rest, ...amount }));
+export type ResourceInput = z.output<typeof resourceInputSchema>;
 
 export function parseResourceForm(formData: FormData): ResourceInput | null {
   const field = (name: string) => {
@@ -82,6 +103,7 @@ export function parseResourceForm(formData: FormData): ResourceInput | null {
     itemId: field("itemId"),
     note: field("note"),
     sortOrder: field("sortOrder") || "0",
+    amount: { quantity: field("quantity"), quantityMax: formData.get("quantityMax") === "on" },
   });
   return parsed.success ? parsed.data : null;
 }

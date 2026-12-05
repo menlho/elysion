@@ -58,6 +58,8 @@ export async function updateResource(
       name: before.name,
       itemId: before.itemId,
       note: before.note,
+      quantity: before.quantity,
+      quantityMax: before.quantityMax,
       sortOrder: before.sortOrder,
     },
     after: input,

@@ -270,12 +270,16 @@ test.describe("ressources", () => {
     await page.getByRole("combobox", { name: "Objet" }).pressSequentially("flacon");
     await page.getByRole("option", { name: /Flacon des Titans/ }).click();
     await expect(page.getByText("Objet Wowhead #13510 sélectionné.")).toBeVisible();
+    await page.getByLabel("Quantité").fill("20");
     await page.getByRole("button", { name: "Ajouter" }).click();
     await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
     await expectNoA11yViolations(page);
 
     await page.getByRole("link", { name: "Modifier : Flacon des Titans" }).click();
     await expect(page.getByRole("heading", { name: "Modifier la ressource" })).toBeVisible();
+    await expect(page.getByLabel("Quantité")).toHaveValue("20");
+    await page.getByLabel("Un maximum").check();
+    await expect(page.getByLabel("Quantité")).toBeDisabled();
     await page.getByLabel("Précision (facultatif)").fill("Pour Onyxia");
     await page.getByRole("button", { name: "Enregistrer" }).click();
     await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
@@ -287,6 +291,7 @@ test.describe("ressources", () => {
     const link = visitor.getByRole("link", { name: "Flacon des Titans" });
     await expect(link).toHaveAttribute("href", "https://www.wowhead.com/forever/fr/item=13510");
     await expect(visitor.getByText("Pour Onyxia")).toBeVisible();
+    await expect(visitor.getByText("Un maximum")).toBeVisible();
     // Le navigateur masque la valeur du nonce : on vérifie la présence des deux scripts.
     await expect(visitor.locator("script[src='/wowhead-config.js'][nonce]")).toHaveCount(1);
     await expect(
