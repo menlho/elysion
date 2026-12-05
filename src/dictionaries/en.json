@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "title": "Elysion — WoW Forever guild",
+    "description": "Elysion, a World of Warcraft: Forever guild on an EU PvP server. Raids, recruitment and calendar."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "calendar": "Calendar",
+    "recruitment": "Recruitment",
+    "resources": "Resources",
+    "signIn": "Sign in",
+    "language": "Language",
+    "skip": "Skip to content"
+  },
+  "hero": {
+    "eyebrow": "WoW Forever · PvP · EU",
+    "title": "Elysion",
+    "tagline": "Raiding guild. Recruiting for the raid launch.",
+    "mapLabel": "Stylised map of Azeroth showing raid locations",
+    "players": "players"
+  },
+  "status": {
+    "unlock": "Raids unlock",
+    "raids": "Available raids",
+    "server": "Server",
+    "serverValue": "PvP · EU",
+    "apply": "Apply"
+  },
+  "panels": {
+    "calendar": {
+      "title": "Raid calendar",
+      "body": "Sign up as present, bench or absent until the raid starts."
+    },
+    "recruitment": {
+      "title": "Recruitment",
+      "body": "A short form: in-game name, BattleTag, availability and a few words about you."
+    },
+    "resources": {
+      "title": "Resources",
+      "body": "The resources useful for raids, with details for every item."
+    },
+    "guild": {
+      "title": "The guild",
+      "body": "Elysion plays WoW Forever and targets raid content from day one."
+    },
+    "soon": "Coming soon"
+  },
+  "footer": {
+    "fanSite": "Unofficial fan site. World of Warcraft is a trademark of Blizzard Entertainment."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to home"
+  }
+}

@@ -1,0 +1,44 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { buildCsp, generateNonce } from "@/lib/security/csp";
+import { localeFromPathname, negotiateLocale } from "@/lib/i18n/config";
+
+export function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // 1. Toute page vit sous /fr ou /en.
+  if (!localeFromPathname(pathname)) {
+    const locale = negotiateLocale(request.headers.get("accept-language"));
+    const url = request.nextUrl.clone();
+    url.pathname = `/${locale}${pathname === "/" ? "" : pathname}`;
+    return NextResponse.redirect(url);
+  }
+
+  // 2. CSP stricte avec un nonce neuf à chaque requête.
+  const nonce = generateNonce();
+  const isHttps =
+    request.nextUrl.protocol === "https:" || request.headers.get("x-forwarded-proto") === "https";
+  const csp = buildCsp(nonce, {
+    isDev: process.env.NODE_ENV === "development",
+    upgradeInsecure: isHttps,
+  });
+
+  const requestHeaders = new Headers(request.headers);
+  requestHeaders.set("x-nonce", nonce);
+  requestHeaders.set("Content-Security-Policy", csp);
+
+  const response = NextResponse.next({ request: { headers: requestHeaders } });
+  response.headers.set("Content-Security-Policy", csp);
+  return response;
+}
+
+export const config = {
+  matcher: [
+    {
+      source: "/((?!api|_next/static|_next/image|favicon.ico|robots.txt|map/).*)",
+      missing: [
+        { type: "header", key: "next-router-prefetch" },
+        { type: "header", key: "purpose", value: "prefetch" },
+      ],
+    },
+  ],
+};

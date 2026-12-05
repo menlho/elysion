@@ -1,0 +1,44 @@
+name: CodeQL
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "17 4 * * 1"
+
+permissions:
+  actions: read
+  contents: read
+
+# Le code scanning de GitHub n'est pas disponible gratuitement sur un dépôt privé :
+# l'analyse tourne quand même, ses résultats sont publiés en artefact SARIF
+# et le job échoue si CodeQL trouve un problème.
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v4
+        with:
+          upload: never
+          output: codeql-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: codeql-sarif
+          path: codeql-results
+          retention-days: 14
+      - name: Échouer si CodeQL signale un problème
+        run: |
+          count=$(jq '[.runs[].results[]] | length' codeql-results/*.sarif)
+          echo "Problèmes CodeQL : $count"
+          if [ "$count" -gt 0 ]; then
+            jq -r '.runs[].results[] | "- \(.ruleId) : \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine)"' codeql-results/*.sarif
+            exit 1
+          fi

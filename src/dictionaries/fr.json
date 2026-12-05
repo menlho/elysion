@@ -1,0 +1,55 @@
+{
+  "meta": {
+    "title": "Elysion — Guilde WoW Forever",
+    "description": "Elysion, guilde World of Warcraft: Forever sur serveur PvP EU. Raids, recrutement et calendrier."
+  },
+  "nav": {
+    "label": "Navigation principale",
+    "calendar": "Calendrier",
+    "recruitment": "Recrutement",
+    "resources": "Ressources",
+    "signIn": "Connexion",
+    "language": "Langue",
+    "skip": "Aller au contenu"
+  },
+  "hero": {
+    "eyebrow": "WoW Forever · PvP · EU",
+    "title": "Elysion",
+    "tagline": "Guilde de raid. On recrute pour l'ouverture des raids.",
+    "mapLabel": "Carte stylisée d'Azeroth avec l'emplacement des raids",
+    "players": "joueurs"
+  },
+  "status": {
+    "unlock": "Ouverture des raids",
+    "raids": "Raids disponibles",
+    "server": "Serveur",
+    "serverValue": "PvP · EU",
+    "apply": "Postuler"
+  },
+  "panels": {
+    "calendar": {
+      "title": "Calendrier de raid",
+      "body": "Inscriptions présent, bench ou absent jusqu'à l'heure du raid."
+    },
+    "recruitment": {
+      "title": "Recrutement",
+      "body": "Un formulaire court : pseudo en jeu, BattleTag, disponibilités et un mot sur toi."
+    },
+    "resources": {
+      "title": "Ressources",
+      "body": "La liste des ressources utiles aux raids, avec le détail de chaque objet."
+    },
+    "guild": {
+      "title": "La guilde",
+      "body": "Elysion joue sur WoW Forever et vise le contenu raid dès son ouverture."
+    },
+    "soon": "Bientôt disponible"
+  },
+  "footer": {
+    "fanSite": "Site de fans non officiel. World of Warcraft est une marque de Blizzard Entertainment."
+  },
+  "notFound": {
+    "title": "Page introuvable",
+    "back": "Retour à l'accueil"
+  }
+}
