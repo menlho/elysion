@@ -12,14 +12,15 @@
     "language": "Langue",
     "skip": "Aller au contenu",
     "account": "Mon profil",
-    "admin": "Administration",
-    "raidsAdmin": "Gérer les raids",
-    "membersAdmin": "Gérer les membres",
+    "admin": "Panel Gestion",
+    "raidsAdmin": "Raid Planner",
+    "membersAdmin": "Gestion membres",
     "signOut": "Déconnexion",
     "applicationsAdmin": "Candidatures",
     "preview": "Aperçu",
-    "resourcesAdmin": "Gérer les ressources",
-    "members": "Membres"
+    "resourcesAdmin": "Ressources Manager",
+    "members": "Membres",
+    "panel": "Panel Gestion"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -130,7 +131,7 @@
     "withoutCharacter": "{count} sans personnage enregistré"
   },
   "raidsAdmin": {
-    "title": "Gérer les raids",
+    "title": "Raid Planner",
     "create": "Nouveau raid",
     "edit": "Modifier le raid",
     "instance": "Raid",
@@ -148,7 +149,7 @@
     "list": "Raids à venir"
   },
   "membersAdmin": {
-    "title": "Membres",
+    "title": "Gestion membres",
     "intro": "Valide les nouveaux comptes, exclus ou bannis un joueur. Seul un admin peut nommer un officier ou un admin, ou sanctionner un officier.",
     "name": "Joueur",
     "main": "Main",
@@ -259,7 +260,7 @@
     "otherCategory": "Autres objets"
   },
   "resourcesAdmin": {
-    "title": "Gérer les ressources",
+    "title": "Ressources Manager",
     "create": "Nouvelle ressource",
     "edit": "Modifier la ressource",
     "note": "Précision (facultatif)",
@@ -331,5 +332,21 @@
     "saveProfessions": "Enregistrer mes métiers",
     "characters": "Personnages et Battle.net",
     "noMainOther": "Ce joueur n'a pas encore choisi de personnage principal."
+  },
+  "panel": {
+    "title": "Panel Gestion",
+    "intro": "Vue d'ensemble de la guilde. Un clic sur une tuile ouvre sa page de gestion.",
+    "upcomingRaids": "raids à venir",
+    "noRaid": "Aucun raid prévu.",
+    "present": "{present} présents sur {needed} places",
+    "activeMembers": "membres",
+    "pendingAccounts": "{n} compte(s) en attente de validation",
+    "withoutRoster": "{n} membre(s) sans roster",
+    "toReview": "à traiter",
+    "items": "objets",
+    "uncategorized": "{n} objet(s) sans catégorie",
+    "testAccounts": "comptes de test",
+    "previewHelp": "Voir le site comme un joueur ou un visiteur.",
+    "back": "Panel Gestion"
   }
 }

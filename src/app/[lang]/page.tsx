@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
 import { RAID_INSTANCES, RAID_UNLOCK_DATE } from "@/lib/game/raids";
+import { hasRole } from "@/lib/auth/roles";
 import { getCurrentUser } from "@/server/auth/session";
 
 /** Entrée des panneaux en cascade, en classes statiques (aucun style inline : CSP). */
@@ -120,7 +121,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
                   {dict.panels.apply}
                 </a>
               )}
-              {panel.id === "resources" && (
+              {panel.id === "resources" && hasRole(user?.role, "member") && (
                 <a
                   href={`/${lang}/ressources`}
                   className="mt-6 inline-block font-mono text-xs uppercase tracking-widest text-accent underline-offset-4 transition-colors hover:text-fg hover:underline"

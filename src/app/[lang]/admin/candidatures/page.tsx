@@ -1,3 +1,4 @@
+import { BackToPanel } from "@/components/back-to-panel";
 import { PageShell } from "@/components/page-shell";
 import { buttonClass, Notice, PageTitle, Panel, subtleButtonClass } from "@/components/ui";
 import { formatShortDate } from "@/lib/time";
@@ -30,6 +31,7 @@ export default async function ApplicationsAdminPage({
   return (
     <PageShell lang={lang} dict={dict} user={user} path="/admin/candidatures">
       <div className="space-y-6">
+        <BackToPanel lang={lang} label={dict.panel.back} />
         <PageTitle eyebrow={dict.nav.admin}>{t.title}</PageTitle>
         <p className="text-sm text-muted">{t.intro}</p>
         {ok && <Notice tone="ok">{t.saved}</Notice>}

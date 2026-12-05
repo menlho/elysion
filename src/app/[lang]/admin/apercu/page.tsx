@@ -1,3 +1,4 @@
+import { BackToPanel } from "@/components/back-to-panel";
 import { PageShell } from "@/components/page-shell";
 import {
   buttonClass,
@@ -34,6 +35,7 @@ export default async function PreviewAdminPage({
   return (
     <PageShell lang={lang} dict={dict} user={admin} path="/admin/apercu">
       <div className="space-y-6">
+        <BackToPanel lang={lang} label={dict.panel.back} />
         <PageTitle eyebrow={dict.nav.admin}>{t.title}</PageTitle>
         <p className="text-sm text-muted">{t.intro}</p>
         {ok && <Notice tone="ok">{t.saved}</Notice>}

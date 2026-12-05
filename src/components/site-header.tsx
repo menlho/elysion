@@ -45,11 +45,13 @@ export function SiteHeader({
                 </Link>
               </li>
             )}
-            <li>
-              <Link href={`/${lang}/ressources`} className={link}>
-                {dict.nav.resources}
-              </Link>
-            </li>
+            {hasRole(user?.role, "member") && (
+              <li>
+                <Link href={`/${lang}/ressources`} className={link}>
+                  {dict.nav.resources}
+                </Link>
+              </li>
+            )}
             {hasRole(user?.role, "member") && (
               <li>
                 <Link href={`/${lang}/calendrier`} className={link}>
@@ -65,33 +67,9 @@ export function SiteHeader({
               </li>
             )}
             {hasRole(user?.role, "officer") && (
-              <>
-                <li>
-                  <Link href={`/${lang}/admin/raids`} className={link}>
-                    {dict.nav.raidsAdmin}
-                  </Link>
-                </li>
-                <li>
-                  <Link href={`/${lang}/admin/ressources`} className={link}>
-                    {dict.nav.resourcesAdmin}
-                  </Link>
-                </li>
-                <li>
-                  <Link href={`/${lang}/admin/candidatures`} className={link}>
-                    {dict.nav.applicationsAdmin}
-                  </Link>
-                </li>
-                <li>
-                  <Link href={`/${lang}/admin/membres`} className={link}>
-                    {dict.nav.membersAdmin}
-                  </Link>
-                </li>
-              </>
-            )}
-            {hasRole(user?.role, "admin") && (
               <li>
-                <Link href={`/${lang}/admin/apercu`} className={link}>
-                  {dict.nav.preview}
+                <Link href={`/${lang}/admin`} className={link}>
+                  {dict.nav.panel}
                 </Link>
               </li>
             )}

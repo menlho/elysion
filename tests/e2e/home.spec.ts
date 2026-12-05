@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import AxeBuilder from "@axe-core/playwright";
+import { expectNoA11yViolations } from "./a11y";
 
 test.describe("page d'accueil", () => {
   test("redirige / vers la langue du navigateur", async ({ browser }) => {
@@ -19,14 +19,14 @@ test.describe("page d'accueil", () => {
   test("garde en mémoire la langue choisie avec la bascule FR/EN", async ({ browser }) => {
     const context = await browser.newContext({ locale: "fr-FR" });
     const page = await context.newPage();
-    await page.goto("/fr/ressources");
+    await page.goto("/fr/candidature");
     await page.getByRole("link", { name: "Langue : EN" }).click();
-    await expect(page).toHaveURL(/\/en\/ressources$/);
+    await expect(page).toHaveURL(/\/en\/candidature$/);
     // Retour sur une adresse sans langue : l'anglais choisi l'emporte sur le navigateur.
     await page.goto("/");
     await expect(page).toHaveURL(/\/en$/);
-    await page.goto("/ressources");
-    await expect(page).toHaveURL(/\/en\/ressources$/);
+    await page.goto("/candidature");
+    await expect(page).toHaveURL(/\/en\/candidature$/);
     await context.close();
   });
 
@@ -54,10 +54,7 @@ test.describe("page d'accueil", () => {
 
   test("ne présente aucune violation d'accessibilité", async ({ page }) => {
     await page.goto("/fr");
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa"])
-      .analyze();
-    expect(results.violations.map((v) => `${v.id}: ${v.help}`)).toEqual([]);
+    await expectNoA11yViolations(page, ["wcag2a", "wcag2aa", "wcag21aa"]);
   });
 
   test("ne déclenche aucune violation CSP ni erreur console", async ({ page }) => {

@@ -6,14 +6,16 @@ import { TouchTooltips } from "@/components/touch-tooltips";
 import { WowheadTooltips } from "@/components/wowhead-tooltips";
 import { qualityClass } from "@/lib/resources/quality";
 import { groupByItemClass, localizedName, wowheadItemUrl } from "@/lib/resources/schema";
-import { getCurrentUser } from "@/server/auth/session";
+import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { resolveLang } from "@/server/i18n-page";
 import { listResources } from "@/server/resources/repository";
 
 export default async function ResourcesPage({ params }: PageProps<"/[lang]/ressources">) {
   const { lang, dict } = await resolveLang(params);
-  const [user, resources] = await Promise.all([getCurrentUser(), listResources(db())]);
+  // Réservée aux membres : un visiteur ou un candidat en attente est redirigé.
+  const user = await requirePageRole(lang, "member");
+  const resources = await listResources(db());
   const t = dict.resources;
   const groups = groupByItemClass(resources, lang);
   return (
