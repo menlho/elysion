@@ -8,6 +8,7 @@ import {
 
 const potion = {
   id: 13510,
+  name: { fr_FR: "Flacon des Titans", en_GB: "Flask of the Titans", en_US: "Flask of the Titans" },
   item_class: { id: 0, name: { fr_FR: "Consommable", en_GB: "Consumable", en_US: "Consumable" } },
   item_subclass: { id: 3, name: { fr_FR: "Flacon", en_GB: "Flask", en_US: "Flask" } },
 };
@@ -26,6 +27,18 @@ describe("lecture de la catégorie d'un objet", () => {
       subclassId: 3,
       className: { fr: "Consommable", en: "Consumable" },
       subclassName: { fr: "Flacon", en: "Flask" },
+      name: { fr: "Flacon des Titans", en: "Flask of the Titans" },
+    });
+  });
+
+  it("laisse le nom de côté s'il manque ou s'il est vide", () => {
+    const { name, ...withoutName } = potion;
+    void name;
+    expect(parseItemCategory(withoutName)?.name).toBeNull();
+    expect(parseItemCategory({ ...potion, name: { fr_FR: " " } })?.name).toBeNull();
+    expect(parseItemCategory({ ...potion, name: "Flask" })?.name).toEqual({
+      fr: "Flask",
+      en: "Flask",
     });
   });
 

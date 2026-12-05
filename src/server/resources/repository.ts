@@ -27,6 +27,11 @@ function categoryColumns(category: ItemCategory | null) {
   };
 }
 
+/** Noms traduits : seulement s'ils sont connus, pour ne pas effacer ceux déjà enregistrés. */
+function nameColumns(category: ItemCategory | null) {
+  return category?.name ? { nameFr: category.name.fr, nameEn: category.name.en } : {};
+}
+
 /** Ressources dans l'ordre choisi, puis par nom ; le regroupement par catégorie se fait à l'affichage. */
 export async function listResources(database: Database) {
   return database.select().from(resource).orderBy(asc(resource.sortOrder), asc(resource.name));
@@ -44,7 +49,12 @@ export async function createResource(
   const category = input.itemId !== null ? await lookupCategory(input.itemId) : null;
   const [created] = await database
     .insert(resource)
-    .values({ ...input, ...categoryColumns(category), createdBy: actor.id })
+    .values({
+      ...input,
+      ...categoryColumns(category),
+      ...nameColumns(category),
+      createdBy: actor.id,
+    })
     .returning();
   await writeAudit(database, {
     actorId: actor.id,
@@ -67,8 +77,12 @@ export async function updateResource(
   const [before] = await database.select().from(resource).where(eq(resource.id, id)).limit(1);
   if (!before) throw new DomainError("not_found");
   let columns = categoryColumns(null);
+  // Objet changé ou retiré : les anciens noms traduits ne valent plus.
+  let names: { nameFr?: string | null; nameEn?: string | null } =
+    input.itemId === before.itemId ? {} : { nameFr: null, nameEn: null };
   if (input.itemId !== null) {
     const category = await lookupCategory(input.itemId);
+    if (category?.name) names = nameColumns(category);
     // Même objet et base injoignable : on garde la catégorie déjà connue.
     columns =
       category || input.itemId !== before.itemId
@@ -84,7 +98,7 @@ export async function updateResource(
   }
   await database
     .update(resource)
-    .set({ ...input, ...columns })
+    .set({ ...input, ...columns, ...names })
     .where(eq(resource.id, id));
   await writeAudit(database, {
     actorId: actor.id,
@@ -129,7 +143,10 @@ export async function refreshResourceCategories(
       missing++;
       continue;
     }
-    await database.update(resource).set(categoryColumns(category)).where(eq(resource.id, row.id));
+    await database
+      .update(resource)
+      .set({ ...categoryColumns(category), ...nameColumns(category) })
+      .where(eq(resource.id, row.id));
     updated++;
   }
   await writeAudit(database, {

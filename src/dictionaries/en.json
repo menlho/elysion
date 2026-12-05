@@ -282,8 +282,8 @@
     "searchSelected": "Wowhead item #{id} selected.",
     "searchClear": "Remove link",
     "categoryHint": "The category is set automatically from the item picked in the search.",
-    "refreshCategories": "Update categories",
-    "refreshHelp": "Reads each item's category again from the game's item database.",
+    "refreshCategories": "Update categories and names",
+    "refreshHelp": "Reads each item's category and French and English names again from the game's item database.",
     "categoryMissing": "Automatic categories unavailable: the site's Battle.net credentials are not configured."
   },
   "composition": {

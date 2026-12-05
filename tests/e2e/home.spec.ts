@@ -16,6 +16,20 @@ test.describe("page d'accueil", () => {
     await en.close();
   });
 
+  test("garde en mémoire la langue choisie avec la bascule FR/EN", async ({ browser }) => {
+    const context = await browser.newContext({ locale: "fr-FR" });
+    const page = await context.newPage();
+    await page.goto("/fr/ressources");
+    await page.getByRole("link", { name: "Langue : EN" }).click();
+    await expect(page).toHaveURL(/\/en\/ressources$/);
+    // Retour sur une adresse sans langue : l'anglais choisi l'emporte sur le navigateur.
+    await page.goto("/");
+    await expect(page).toHaveURL(/\/en$/);
+    await page.goto("/ressources");
+    await expect(page).toHaveURL(/\/en\/ressources$/);
+    await context.close();
+  });
+
   test("affiche la carte, les trois raids et le titre", async ({ page }) => {
     await page.goto("/fr");
     await expect(page.getByRole("heading", { level: 1, name: "Elysion" })).toBeVisible();

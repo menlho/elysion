@@ -28,3 +28,15 @@ export function localeFromPathname(pathname: string): Locale | null {
   const first = pathname.split("/")[1] ?? "";
   return isLocale(first) ? first : null;
 }
+
+/** Cookie qui garde la langue choisie d'une visite à l'autre. */
+export const LOCALE_COOKIE = "elysion-lang";
+export const LOCALE_COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
+
+/** Langue à utiliser pour une adresse sans langue : celle choisie, sinon celle du navigateur. */
+export function preferredLocale(
+  cookieValue: string | null | undefined,
+  acceptLanguage: string | null | undefined,
+): Locale {
+  return cookieValue && isLocale(cookieValue) ? cookieValue : negotiateLocale(acceptLanguage);
+}

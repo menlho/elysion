@@ -33,12 +33,14 @@ const potionCategory: ItemCategory = {
   subclassId: 3,
   className: { fr: "Consommable", en: "Consumable" },
   subclassName: { fr: "Flacon", en: "Flask" },
+  name: { fr: "Flacon des Titans", en: "Flask of the Titans" },
 };
 const foodCategory: ItemCategory = {
   classId: 0,
   subclassId: 5,
   className: { fr: "Consommable", en: "Consumable" },
   subclassName: { fr: "Nourriture et boissons", en: "Food & Drink" },
+  name: null,
 };
 /** Base d'objets simulée : le flacon est connu, l'objet 999 introuvable. */
 const lookup: CategoryLookup = async (itemId) =>
@@ -71,6 +73,8 @@ describe("ressources", () => {
       itemSubclass: 3,
       classNameFr: "Consommable",
       subclassNameEn: "Flask",
+      nameFr: "Flacon des Titans",
+      nameEn: "Flask of the Titans",
     });
 
     // Base d'objets injoignable : la catégorie déjà connue est conservée.
@@ -82,7 +86,12 @@ describe("ressources", () => {
       offline,
     );
     const [max] = await db.select().from(resource).where(eq(resource.id, created.id));
-    expect(max).toMatchObject({ quantity: null, quantityMax: true, itemSubclass: 3 });
+    expect(max).toMatchObject({
+      quantity: null,
+      quantityMax: true,
+      itemSubclass: 3,
+      nameEn: "Flask of the Titans",
+    });
     // Une catégorie incomplète est refusée par la base.
     await expect(
       db.update(resource).set({ classNameFr: null }).where(eq(resource.id, created.id)),
@@ -169,7 +178,12 @@ describe("ressources", () => {
       missing: 1,
     });
     const [row] = await db.select().from(resource).where(eq(resource.id, known.id));
-    expect(row).toMatchObject({ itemClass: 0, itemSubclass: 3 });
+    expect(row).toMatchObject({
+      itemClass: 0,
+      itemSubclass: 3,
+      nameFr: "Flacon des Titans",
+      nameEn: "Flask of the Titans",
+    });
     const [other] = await db.select().from(resource).where(eq(resource.id, lost.id));
     expect(other.itemClass).toBeNull();
     const [audit] = await db
@@ -179,6 +193,26 @@ describe("ressources", () => {
         and(eq(auditLog.actorId, officer.id), eq(auditLog.action, "resource.refresh_categories")),
       );
     expect(audit.after).toEqual({ updated: 1, missing: 1 });
+  });
+
+  it("efface les noms traduits quand l'objet change, sans écraser par un nom inconnu", async () => {
+    const officer = await createUser(db, "officer");
+    const created = await createResource(db, officer, flask, lookup);
+    expect(created).toMatchObject({ nameFr: "Flacon des Titans" });
+    // Objet sans nom traduit connu (nourriture) : les anciens noms ne valent plus.
+    await updateResource(
+      db,
+      officer,
+      created.id,
+      { ...flask, itemId: 13935, name: "Poisson" },
+      lookup,
+    );
+    let [row] = await db.select().from(resource).where(eq(resource.id, created.id));
+    expect(row).toMatchObject({ name: "Poisson", nameFr: null, nameEn: null, itemSubclass: 5 });
+    // Retour au flacon, base injoignable : aucun nom traduit, la saisie sert de repli.
+    await updateResource(db, officer, created.id, flask, offline);
+    [row] = await db.select().from(resource).where(eq(resource.id, created.id));
+    expect(row).toMatchObject({ nameFr: null, nameEn: null, itemClass: null });
   });
 
   it("la base refuse un identifiant d'objet négatif", async () => {

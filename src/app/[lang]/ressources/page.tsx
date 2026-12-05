@@ -5,7 +5,7 @@ import { PageTitle } from "@/components/ui";
 import { TouchTooltips } from "@/components/touch-tooltips";
 import { WowheadTooltips } from "@/components/wowhead-tooltips";
 import { qualityClass } from "@/lib/resources/quality";
-import { groupByItemClass, wowheadItemUrl } from "@/lib/resources/schema";
+import { groupByItemClass, localizedName, wowheadItemUrl } from "@/lib/resources/schema";
 import { getCurrentUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { resolveLang } from "@/server/i18n-page";
@@ -75,10 +75,10 @@ export default async function ResourcesPage({ params }: PageProps<"/[lang]/resso
                               data-item-tooltip
                               className={`block truncate hover:underline ${qualityClass(r.itemQuality)}`}
                             >
-                              {r.name}
+                              {localizedName(r, lang)}
                             </a>
                           ) : (
-                            <span className="block truncate">{r.name}</span>
+                            <span className="block truncate">{localizedName(r, lang)}</span>
                           )}
                           {r.note && <p className="mt-0.5 truncate text-xs text-muted">{r.note}</p>}
                         </div>

@@ -15,7 +15,7 @@ import { ResourceQuantity } from "@/components/resource-quantity";
 import { ResourceIcon } from "@/components/resource-icon";
 import { qualityClass } from "@/lib/resources/quality";
 import { serverEnv } from "@/env";
-import { groupByItemClass, wowheadItemUrl } from "@/lib/resources/schema";
+import { groupByItemClass, localizedName, wowheadItemUrl } from "@/lib/resources/schema";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
@@ -154,10 +154,10 @@ export default async function ResourcesAdminPage({
                                 rel="noopener noreferrer"
                                 className={`hover:underline ${qualityClass(r.itemQuality)}`}
                               >
-                                {r.name}
+                                {localizedName(r, lang)}
                               </a>
                             ) : (
-                              r.name
+                              localizedName(r, lang)
                             )}
                             <ResourceQuantity resource={r} dict={dict.resources} />
                           </span>
@@ -165,7 +165,7 @@ export default async function ResourcesAdminPage({
                             <Link
                               href={`/${lang}/admin/ressources?edit=${r.id}`}
                               className={subtleButtonClass}
-                              aria-label={`${t.editLink} : ${r.name}`}
+                              aria-label={`${t.editLink} : ${localizedName(r, lang)}`}
                             >
                               {t.editLink}
                             </Link>
@@ -175,7 +175,7 @@ export default async function ResourcesAdminPage({
                               <button
                                 type="submit"
                                 className={dangerButtonClass}
-                                aria-label={`${t.delete} : ${r.name}`}
+                                aria-label={`${t.delete} : ${localizedName(r, lang)}`}
                               >
                                 {t.delete}
                               </button>

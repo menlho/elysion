@@ -5,6 +5,7 @@ import {
   parseItemReference,
   parseResourceForm,
   wowheadItemUrl,
+  localizedName,
 } from "@/lib/resources/schema";
 
 function form(values: Record<string, string>) {
@@ -167,5 +168,15 @@ describe("catégories", () => {
     expect(qualityClass(4)).toBe("text-[#a335ee]");
     expect(qualityClass(null)).toBe("text-fg");
     expect(qualityClass(undefined)).toBe("text-fg");
+  });
+});
+
+describe("localizedName", () => {
+  it("affiche le nom traduit dans la langue du site, sinon la saisie", () => {
+    const row = { name: "Moonclot", nameFr: "Étoffe lunaire", nameEn: "Mooncloth" };
+    expect(localizedName(row, "fr")).toBe("Étoffe lunaire");
+    expect(localizedName(row, "en")).toBe("Mooncloth");
+    expect(localizedName({ name: "Libre", nameFr: null, nameEn: null }, "en")).toBe("Libre");
+    expect(localizedName({ name: "Libre" }, "fr")).toBe("Libre");
   });
 });
