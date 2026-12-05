@@ -10,6 +10,8 @@ import {
   subtleButtonClass,
 } from "@/components/ui";
 import { RosterBadges } from "@/components/roster-badges";
+import { adminDiscordIds, serverEnv } from "@/env";
+import { findOwnerIds } from "@/server/members/owners";
 import {
   canAssignRole,
   canModerate,
@@ -31,7 +33,11 @@ export default async function MembersAdminPage({
   const { lang, dict } = await resolveLang(params);
   const user = await requirePageRole(lang, "officer");
   const { ok, error } = await searchParams;
-  const users = await listAllUsers(db());
+  const database = db();
+  const [users, owners] = await Promise.all([
+    listAllUsers(database),
+    findOwnerIds(database, adminDiscordIds(serverEnv())),
+  ]);
   const err = errorMessage(dict, error);
   const t = dict.membersAdmin;
 
@@ -57,6 +63,8 @@ export default async function MembersAdminPage({
                     targetId: u.id,
                     targetRole: u.role,
                     newRole: role,
+                    actorIsOwner: owners.has(user.id),
+                    targetIsOwner: owners.has(u.id),
                   }),
               );
               const editable = u.status === "active" && options.length > 1;
@@ -65,6 +73,7 @@ export default async function MembersAdminPage({
                 actorRole: user.role,
                 targetId: u.id,
                 targetRole: u.role,
+                targetIsOwner: owners.has(u.id),
               })
                 ? moderationActionsFor(u.status)
                 : [];

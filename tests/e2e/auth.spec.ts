@@ -552,14 +552,16 @@ test.describe("admin", () => {
     await expect(page).toHaveURL(/\/fr\/admin\/apercu$/);
   });
 
-  test("peut nommer un officier, mais pas modifier son propre rôle", async ({ page }) => {
+  test("peut nommer un officier, mais ni un admin ni modifier son propre rôle", async ({
+    page,
+  }) => {
     await page.goto("/fr/admin/membres");
     const member = page.getByRole("listitem").filter({ hasText: "Membre Test" });
+    // Nommer un admin est réservé aux comptes protégés (ADMIN_DISCORD_IDS).
     await expect(member.getByRole("combobox").locator("option")).toHaveText([
       "En attente",
       "Membre",
       "Officier",
-      "Admin",
     ]);
     await expect(
       page.getByRole("listitem").filter({ hasText: "(toi)" }).getByRole("combobox"),

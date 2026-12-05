@@ -25,7 +25,10 @@ const serverEnvSchema = z
     DISCORD_CLIENT_SECRET: optional,
     BATTLENET_CLIENT_ID: optional,
     BATTLENET_CLIENT_SECRET: optional,
-    /** Identifiants Discord (séparés par des virgules) promus admin à leur première connexion. */
+    /**
+     * Identifiants Discord (séparés par des virgules) des comptes protégés : admins dès leur
+     * première connexion, intouchables, seuls à nommer ou retirer un admin.
+     */
     ADMIN_DISCORD_IDS: optional,
   })
   .superRefine((env, ctx) => {

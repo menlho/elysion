@@ -100,6 +100,8 @@ export async function setUserRole(
   actor: Actor,
   targetId: string,
   newRole: UserRole,
+  /** Identifiants des comptes comptes protégés (voir findOwnerIds). */
+  owners: ReadonlySet<string> = new Set(),
 ) {
   const [target] = await database
     .select({ id: user.id, role: user.role, status: user.status })
@@ -116,6 +118,8 @@ export async function setUserRole(
       targetId,
       targetRole: target.role,
       newRole,
+      actorIsOwner: owners.has(actor.id),
+      targetIsOwner: owners.has(targetId),
     })
   ) {
     throw new DomainError("forbidden");
@@ -153,6 +157,7 @@ export async function moderateUser(
   actor: Actor,
   targetId: string,
   action: ModerationAction,
+  owners: ReadonlySet<string> = new Set(),
 ) {
   await database.transaction(async (tx) => {
     const [target] = await tx
@@ -168,6 +173,7 @@ export async function moderateUser(
         actorRole: actor.role,
         targetId,
         targetRole: target.role,
+        targetIsOwner: owners.has(targetId),
       })
     ) {
       throw new DomainError("forbidden");

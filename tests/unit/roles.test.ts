@@ -28,11 +28,36 @@ describe("hasRole", () => {
 describe("canAssignRole", () => {
   const base = { actorId: "a", targetId: "t" };
 
-  it("un admin attribue tous les rôles aux autres", () => {
+  it("un admin attribue tous les rôles sauf admin ; seul un compte protégé nomme un admin", () => {
     for (const newRole of USER_ROLES) {
       expect(canAssignRole({ ...base, actorRole: "admin", targetRole: "member", newRole })).toBe(
-        true,
+        newRole !== "admin",
       );
+      expect(
+        canAssignRole({
+          ...base,
+          actorRole: "admin",
+          targetRole: "member",
+          newRole,
+          actorIsOwner: true,
+        }),
+      ).toBe(true);
+    }
+  });
+
+  it("seul un compte protégé retire le rang d'admin à un autre admin", () => {
+    const demote = { ...base, actorRole: "admin", targetRole: "admin", newRole: "member" } as const;
+    expect(canAssignRole(demote)).toBe(false);
+    expect(canAssignRole({ ...demote, actorIsOwner: true })).toBe(true);
+  });
+
+  it("personne ne touche au rôle d'un compte protégé, même un autre compte protégé", () => {
+    const target = { ...base, targetRole: "admin", targetIsOwner: true } as const;
+    for (const newRole of USER_ROLES) {
+      expect(canAssignRole({ ...target, actorRole: "admin", newRole, actorIsOwner: true })).toBe(
+        false,
+      );
+      expect(canAssignRole({ ...target, actorRole: "officer", newRole })).toBe(false);
     }
   });
 
@@ -83,6 +108,14 @@ describe("canModerate", () => {
       canModerate({ actorId: "a", targetId: "a", actorRole: "admin", targetRole: "member" }),
     ).toBe(false);
     expect(canModerate({ ...base, actorRole: "admin", targetRole: "admin" })).toBe(false);
+  });
+
+  it("personne ne sanctionne un compte protégé", () => {
+    for (const targetRole of USER_ROLES) {
+      expect(canModerate({ ...base, actorRole: "admin", targetRole, targetIsOwner: true })).toBe(
+        false,
+      );
+    }
   });
 
   it("un admin sanctionne officiers, membres et comptes en attente", () => {
