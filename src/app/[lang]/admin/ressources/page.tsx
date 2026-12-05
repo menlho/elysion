@@ -14,6 +14,8 @@ import {
 } from "@/components/ui";
 import { ResourceQuantity } from "@/components/resource-quantity";
 import { ResourceIcon } from "@/components/resource-icon";
+import { TouchTooltips } from "@/components/touch-tooltips";
+import { WowheadTooltips } from "@/components/wowhead-tooltips";
 import { qualityClass } from "@/lib/resources/quality";
 import { serverEnv } from "@/env";
 import { groupByItemClass, localizedName, wowheadItemUrl } from "@/lib/resources/schema";
@@ -148,12 +150,16 @@ export default async function ResourcesAdminPage({
                           className="flex flex-wrap items-center justify-between gap-3 py-2 text-sm"
                         >
                           <span className="flex min-w-0 items-center gap-3">
-                            <ResourceIcon icon={r.itemIcon} />
+                            <ResourceIcon
+                              icon={r.itemIcon}
+                              href={r.itemId ? wowheadItemUrl(r.itemId, lang) : null}
+                            />
                             {r.itemId ? (
                               <a
                                 href={wowheadItemUrl(r.itemId, lang)}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                data-item-tooltip
                                 className={`hover:underline ${qualityClass(r.itemQuality)}`}
                               >
                                 {localizedName(r, lang)}
@@ -193,6 +199,12 @@ export default async function ResourcesAdminPage({
           </Panel>
         </div>
       </div>
+      {resources.length > 0 && (
+        <>
+          <WowheadTooltips />
+          <TouchTooltips />
+        </>
+      )}
     </PageShell>
   );
 }
