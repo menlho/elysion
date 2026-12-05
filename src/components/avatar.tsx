@@ -1,7 +1,8 @@
 /** Avatar générique, dans le style du site (heaume au trait, fond sombre). */
 export const DEFAULT_AVATAR = "/avatars/default.svg";
 
-const SIZES = { sm: "size-10", lg: "size-21" } as const;
+const SIZES = { xs: "size-8", sm: "size-10", lg: "size-21" } as const;
+const PIXELS = { xs: 32, sm: 40, lg: 84 } as const;
 
 /** Avatar carré du personnage principal, ou avatar générique. */
 export function Avatar({
@@ -13,7 +14,7 @@ export function Avatar({
   alt: string;
   size?: keyof typeof SIZES;
 }) {
-  const px = size === "lg" ? 84 : 40;
+  const px = PIXELS[size];
   return (
     // eslint-disable-next-line @next/next/no-img-element -- image distante ou SVG statique, déjà à la bonne taille
     <img

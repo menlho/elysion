@@ -27,13 +27,44 @@ export type PanelOverview = {
 };
 
 const GUILD_ROLES = ["member", "officer", "admin"] as const;
+const activeGuild = and(inArray(user.role, [...GUILD_ROLES]), eq(user.status, "active"));
+
+/** Comptes en attente de validation (hors comptes de test). */
+export function countPendingAccounts(database: Database) {
+  return database
+    .select({ n: count() })
+    .from(user)
+    .where(and(eq(user.role, "pending"), eq(user.status, "active"), eq(user.isTest, false)));
+}
+
+/** Membres actifs qui n'ont encore aucun roster assigné. */
+export function countWithoutRoster(database: Database) {
+  return database
+    .select({ n: count() })
+    .from(user)
+    .where(
+      and(
+        activeGuild,
+        notExists(
+          database
+            .select({ one: sql`1` })
+            .from(rosterMember)
+            .where(eq(rosterMember.userId, user.id)),
+        ),
+      ),
+    );
+}
+
+/** Candidatures à traiter. */
+export function countPendingApplications(database: Database) {
+  return database.select({ n: count() }).from(application).where(eq(application.status, "pending"));
+}
 
 /** Chiffres clés du Panel Gestion, en quelques requêtes de comptage. */
 export async function getPanelOverview(
   database: Database,
   now: Date = new Date(),
 ): Promise<PanelOverview> {
-  const activeGuild = and(inArray(user.role, [...GUILD_ROLES]), eq(user.status, "active"));
   const [
     [active],
     [pending],
@@ -47,24 +78,8 @@ export async function getPanelOverview(
     [testAccounts],
   ] = await Promise.all([
     database.select({ n: count() }).from(user).where(activeGuild),
-    database
-      .select({ n: count() })
-      .from(user)
-      .where(and(eq(user.role, "pending"), eq(user.status, "active"), eq(user.isTest, false))),
-    database
-      .select({ n: count() })
-      .from(user)
-      .where(
-        and(
-          activeGuild,
-          notExists(
-            database
-              .select({ one: sql`1` })
-              .from(rosterMember)
-              .where(eq(rosterMember.userId, user.id)),
-          ),
-        ),
-      ),
+    countPendingAccounts(database),
+    countWithoutRoster(database),
     database
       .select({ size: rosterMember.size, n: count() })
       .from(rosterMember)
@@ -91,7 +106,7 @@ export async function getPanelOverview(
       .select({ n: count() })
       .from(resource)
       .where(and(isNotNull(resource.itemId), isNull(resource.itemClass))),
-    database.select({ n: count() }).from(application).where(eq(application.status, "pending")),
+    countPendingApplications(database),
     database.select({ n: count() }).from(user).where(eq(user.isTest, true)),
   ]);
 

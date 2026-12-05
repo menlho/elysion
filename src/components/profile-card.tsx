@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
 import { RosterBadges } from "@/components/roster-badges";
 import { CharacterName } from "@/components/ui";
@@ -15,14 +14,12 @@ export function ProfileCard({
   dict,
   profile,
   own,
-  professionsForm,
 }: {
   lang: Locale;
   dict: Dictionary;
   profile: Profile;
   /** Profil du joueur connecté : textes à la deuxième personne. */
   own: boolean;
-  professionsForm?: ReactNode;
 }) {
   const p = dict.profile;
   const { main } = profile;
@@ -97,10 +94,9 @@ export function ProfileCard({
         )}
         {own && (
           <p className="font-mono text-xs text-muted">
-            {profile.autoProfessions ? p.professionsAuto : p.professionsManual}
+            {profile.autoProfessions ? p.professionsAuto : p.professionsInSettings}
           </p>
         )}
-        {!profile.autoProfessions && professionsForm}
       </div>
     </section>
   );

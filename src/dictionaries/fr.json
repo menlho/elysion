@@ -11,7 +11,7 @@
     "signIn": "Connexion",
     "language": "Langue",
     "skip": "Aller au contenu",
-    "account": "Mon profil",
+    "account": "Profil",
     "admin": "Panel Gestion",
     "raidsAdmin": "Raid Planner",
     "membersAdmin": "Gestion membres",
@@ -20,7 +20,9 @@
     "preview": "Aperçu",
     "resourcesAdmin": "Ressources Manager",
     "members": "Membres",
-    "panel": "Panel Gestion"
+    "panel": "Panel Gestion",
+    "settings": "Paramètres",
+    "accountMenu": "Menu du compte"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -122,7 +124,7 @@
     "save": "Valider",
     "closed": "Inscriptions fermées",
     "cancelled": "Annulé",
-    "noCharacter": "Ajoute d'abord un personnage depuis ton compte.",
+    "noCharacter": "Ajoute d'abord un personnage depuis tes Paramètres.",
     "notSigned": "Non inscrits",
     "saved": "Inscription enregistrée.",
     "players": "joueurs",
@@ -315,7 +317,7 @@
   "profile": {
     "title": "Profil",
     "avatarAlt": "Avatar de {name}",
-    "noMain": "Choisis ton personnage principal plus bas pour compléter ton profil.",
+    "noMain": "Choisis ton personnage principal dans les Paramètres pour compléter ton profil.",
     "rank": "Rang",
     "discord": "Discord",
     "discordPrivate": "Visible par les membres de la guilde uniquement.",
@@ -323,15 +325,14 @@
     "professions": "Métiers",
     "noProfession": "Aucun métier renseigné.",
     "professionsAuto": "Lus depuis Battle.net.",
-    "professionsManual": "Battle.net ne fournit pas les métiers de ce personnage : renseigne-les toi-même.",
-    "editProfessions": "Modifier mes métiers",
+    "professionsManual": "Battle.net ne fournit pas les métiers de ton personnage : coche-les et indique leur niveau si tu le souhaites (1 à 300).",
     "primary": "Métiers principaux (2 au plus)",
     "secondary": "Métiers secondaires",
     "skill": "Niveau",
-    "professionsHint": "Coche tes métiers et indique leur niveau si tu le souhaites (1 à 300).",
     "saveProfessions": "Enregistrer mes métiers",
     "characters": "Personnages et Battle.net",
-    "noMainOther": "Ce joueur n'a pas encore choisi de personnage principal."
+    "noMainOther": "Ce joueur n'a pas encore choisi de personnage principal.",
+    "professionsInSettings": "Métiers renseignés par le joueur, modifiables dans les Paramètres."
   },
   "panel": {
     "title": "Panel Gestion",
@@ -348,5 +349,18 @@
     "testAccounts": "comptes de test",
     "previewHelp": "Voir le site comme un joueur ou un visiteur.",
     "back": "Panel Gestion"
+  },
+  "notifications": {
+    "label": "Notifications",
+    "unread": "Notifications : {count}",
+    "none": "Aucune notification.",
+    "applications": "{count} nouvelle(s) candidature(s) à traiter",
+    "accounts": "{count} compte(s) en attente de validation",
+    "rosters": "{count} membre(s) en attente d'affectation à un roster"
+  },
+  "settings": {
+    "eyebrow": "Compte",
+    "title": "Paramètres",
+    "linkFromProfile": "Modifier mes paramètres"
   }
 }

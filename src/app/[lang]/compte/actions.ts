@@ -16,7 +16,7 @@ const bnetId = z.string().regex(/^\d{1,20}$/);
 
 export async function saveCharactersAction(formData: FormData) {
   const lang = langFrom(formData);
-  await runAction(`/${lang}/compte`, async () => {
+  await runAction(`/${lang}/compte/parametres`, async () => {
     const current = await requireActionRole("pending");
     // La session Battle.net est celle de l'admin réel : jamais pendant un aperçu.
     if (await getViewAs()) throw new DomainError("forbidden");
@@ -61,7 +61,7 @@ export async function saveCharactersAction(formData: FormData) {
 
 export async function saveProfessionsAction(formData: FormData) {
   const lang = langFrom(formData);
-  await runAction(`/${lang}/compte`, async () => {
+  await runAction(`/${lang}/compte/parametres`, async () => {
     const current = await requireActionRole("pending");
     const parsed = parseProfessionsForm(formData);
     if (!parsed.success) throw new DomainError("invalid_input");

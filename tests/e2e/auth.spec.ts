@@ -189,7 +189,7 @@ test.describe("membre : profil et membres", () => {
     await expect(profile.getByText("Prêtre · Niv. 60")).toBeVisible();
     await expect(profile.getByText("Officier Test")).toBeVisible();
     await expect(profile.getByText("Roster 10")).toBeAttached();
-    await expect(profile.getByText("Modifier mes métiers")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Modifier mes paramètres" })).toHaveCount(0);
     await expectNoA11yViolations(page);
     await page.getByRole("link", { name: /Tous les membres/ }).click();
     await expect(page).toHaveURL(/\/fr\/membres$/);
@@ -211,22 +211,34 @@ test.describe("membre : profil et membres", () => {
     await expect(profile.getByText("Membre Test")).toBeVisible();
     await expect(profile.getByText("Aucun métier renseigné.")).toBeVisible();
 
-    await profile.getByText("Modifier mes métiers").click();
-    await profile.getByRole("checkbox", { name: "Couture" }).check();
-    await profile.getByLabel("Niveau : Couture").fill("285");
-    await profile.getByRole("checkbox", { name: "Cuisine" }).check();
-    await profile.getByRole("button", { name: "Enregistrer mes métiers" }).click();
-    await expect(page).toHaveURL(/\/fr\/compte\?ok=1$/);
+    // Le profil est en lecture seule : les métiers se renseignent dans les Paramètres.
+    await expect(profile.getByRole("button")).toHaveCount(0);
+    await page.getByRole("button", { name: "Menu du compte" }).click();
+    await page.getByRole("link", { name: "Paramètres", exact: true }).click();
+    await expect(page).toHaveURL(/\/fr\/compte\/parametres$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Paramètres");
+    await page.getByRole("checkbox", { name: "Couture" }).check();
+    await page.getByLabel("Niveau : Couture").fill("285");
+    await page.getByRole("checkbox", { name: "Cuisine" }).check();
+    await page.getByRole("button", { name: "Enregistrer mes métiers" }).click();
+    await expect(page).toHaveURL(/\/fr\/compte\/parametres\?ok=1$/);
+    await expectNoA11yViolations(page);
+
+    // Trois métiers principaux : refusé côté serveur.
+    await page.getByRole("checkbox", { name: "Alchimie" }).check();
+    await page.getByRole("checkbox", { name: "Minage" }).check();
+    await page.getByRole("button", { name: "Enregistrer mes métiers" }).click();
+    await expect(page.locator("main [role=alert]")).toHaveText("Saisie invalide.");
+
+    // Le profil reflète les métiers enregistrés.
+    await page.getByRole("button", { name: "Menu du compte" }).click();
+    await page.getByRole("link", { name: "Profil", exact: true }).click();
+    await expect(page).toHaveURL(/\/fr\/compte$/);
     const saved = page.getByRole("region", { name: "Profil" });
     await expect(saved.getByText("285/300")).toBeVisible();
     await expect(saved.getByRole("listitem").filter({ hasText: "Cuisine" })).toBeVisible();
-
-    // Trois métiers principaux : refusé côté serveur.
-    await saved.getByText("Modifier mes métiers").click();
-    await saved.getByRole("checkbox", { name: "Alchimie" }).check();
-    await saved.getByRole("checkbox", { name: "Minage" }).check();
-    await saved.getByRole("button", { name: "Enregistrer mes métiers" }).click();
-    await expect(page.locator("main [role=alert]")).toHaveText("Saisie invalide.");
+    // Un membre n'a pas de cloche de notifications.
+    await expect(page.getByRole("button", { name: /^Notifications/ })).toHaveCount(0);
     await expectNoA11yViolations(page);
   });
 });
@@ -234,15 +246,39 @@ test.describe("membre : profil et membres", () => {
 test.describe("officier", () => {
   test.use({ storageState: state("officer") });
 
-  test("ouvre le Panel Gestion depuis la barre et chaque tuile mène à sa page", async ({
+  test("voit ses notifications dans la cloche et les ouvre", async ({ page }) => {
+    await page.goto("/fr");
+    // « Recrue Test » reste en attente : il y a toujours au moins une notification.
+    const bell = page.getByRole("button", { name: /^Notifications : \d+$/ });
+    await expect(bell).toBeVisible();
+    await bell.click();
+    const item = page.getByRole("link", { name: /compte\(s\) en attente de validation/ });
+    await expect(item).toBeVisible();
+    await expectNoA11yViolations(page);
+    await page.keyboard.press("Escape");
+    await expect(item).toBeHidden();
+    await bell.click();
+    await item.click();
+    await expect(page).toHaveURL(/\/fr\/admin\/membres$/);
+  });
+
+  test("ouvre le Panel Gestion depuis le menu de l'avatar et chaque tuile mène à sa page", async ({
     page,
   }) => {
     await page.goto("/fr");
     const nav = page.getByRole("navigation", { name: "Navigation principale" });
-    for (const name of ["Raid Planner", "Gestion membres", "Ressources Manager", "Candidatures"]) {
+    for (const name of [
+      "Panel Gestion",
+      "Raid Planner",
+      "Gestion membres",
+      "Ressources Manager",
+      "Candidatures",
+    ]) {
       await expect(nav.getByRole("link", { name })).toHaveCount(0);
     }
-    await nav.getByRole("link", { name: "Panel Gestion" }).click();
+    await page.getByRole("button", { name: "Menu du compte" }).click();
+    await expectNoA11yViolations(page);
+    await page.getByRole("link", { name: "Panel Gestion" }).click();
     await expect(page).toHaveURL(/\/fr\/admin$/);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Panel Gestion");
     const tiles = page.getByRole("navigation", { name: "Panel Gestion" });
@@ -545,6 +581,7 @@ test.describe("aperçu admin", () => {
     await page.getByRole("button", { name: "Piloter : Testeur" }).click();
     await expect(page).toHaveURL(/\/fr\/compte$/);
     await expect(banner).toContainText("Tu pilotes le compte de test Testeur");
+    await page.goto("/fr/compte/parametres");
     await expect(page.getByText(/pas disponible pendant un aperçu/)).toBeVisible();
     await page.goto("/fr/candidature");
     await page.getByLabel("Prénom", { exact: true }).fill("Lumen");
@@ -626,6 +663,7 @@ test.describe("aperçu admin", () => {
     await expect(banner).toContainText("Aperçu : visiteur non connecté");
     await expect(page.getByRole("link", { name: "Connexion" })).toBeVisible();
     await banner.getByRole("button", { name: "Quitter l'aperçu" }).click();
-    await expect(page.getByRole("link", { name: "Panel Gestion", exact: true })).toBeVisible();
+    // De retour en admin : la cloche réapparaît.
+    await expect(page.getByRole("button", { name: /^Notifications/ })).toBeVisible();
   });
 });

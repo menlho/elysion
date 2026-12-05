@@ -60,13 +60,21 @@ export function LinkBattlenetButton({
   );
 }
 
-export function SignOutButton({ label, redirectTo }: { label: string; redirectTo: string }) {
+export function SignOutButton({
+  label,
+  redirectTo,
+  className = "px-3 py-2 text-sm text-muted hover:text-fg",
+}: {
+  label: string;
+  redirectTo: string;
+  className?: string;
+}) {
   const [pending, start] = useTransition();
   return (
     <button
       type="button"
       disabled={pending}
-      className="px-3 py-2 text-sm text-muted hover:text-fg"
+      className={className}
       onClick={() =>
         start(async () => {
           await authClient.signOut();
