@@ -2,6 +2,7 @@ import { PageShell } from "@/components/page-shell";
 import { ResourceIcon } from "@/components/resource-icon";
 import { ResourceQuantity } from "@/components/resource-quantity";
 import { PageTitle } from "@/components/ui";
+import { TouchTooltips } from "@/components/touch-tooltips";
 import { WowheadTooltips } from "@/components/wowhead-tooltips";
 import { qualityClass } from "@/lib/resources/quality";
 import { groupByItemClass, wowheadItemUrl } from "@/lib/resources/schema";
@@ -71,6 +72,7 @@ export default async function ResourcesPage({ params }: PageProps<"/[lang]/resso
                               href={wowheadItemUrl(r.itemId, lang)}
                               target="_blank"
                               rel="noopener noreferrer"
+                              data-item-tooltip
                               className={`block truncate hover:underline ${qualityClass(r.itemQuality)}`}
                             >
                               {r.name}
@@ -90,7 +92,12 @@ export default async function ResourcesPage({ params }: PageProps<"/[lang]/resso
           </>
         )}
       </div>
-      {resources.length > 0 && <WowheadTooltips />}
+      {resources.length > 0 && (
+        <>
+          <WowheadTooltips />
+          <TouchTooltips />
+        </>
+      )}
     </PageShell>
   );
 }
