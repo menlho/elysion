@@ -253,7 +253,6 @@ function PlayerCard({
           <span className="font-mono text-xs text-muted">{labels.combatRoles[shown.role]}</span>
         )}
       </div>
-      {shown && <p className="text-xs text-muted">{player.userName}</p>}
       {player.comment && <p className="mt-1 text-xs italic text-muted">{player.comment}</p>}
       <div className="mt-2 flex flex-wrap gap-1">
         {player.status === "none" && player.characters.length > 1 && (

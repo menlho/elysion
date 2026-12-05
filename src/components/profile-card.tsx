@@ -8,7 +8,7 @@ import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 import type { Profile } from "@/server/profile/repository";
 
-/** Carte de profil : avatar, main, rang, Discord, rosters et métiers. */
+/** Carte de profil : avatar, main, rang, rosters et métiers. Jamais le pseudo Discord. */
 export function ProfileCard({
   lang,
   dict,
@@ -23,14 +23,17 @@ export function ProfileCard({
 }) {
   const p = dict.profile;
   const { main } = profile;
-  const display = main?.name ?? profile.name;
   return (
     <section
       aria-label={p.title}
       className="grid gap-px border border-line bg-line md:grid-cols-[auto_1fr_1fr]"
     >
       <div className="flex items-start justify-center bg-surface p-4 sm:p-6">
-        <Avatar src={profile.avatarUrl} alt={p.avatarAlt.replace("{name}", display)} size="lg" />
+        <Avatar
+          src={profile.avatarUrl}
+          alt={main ? p.avatarAlt.replace("{name}", main.name) : ""}
+          size="lg"
+        />
       </div>
       <div className="space-y-3 bg-surface p-4 sm:p-6">
         <div>
@@ -56,11 +59,6 @@ export function ProfileCard({
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="font-mono text-xs uppercase tracking-widest text-muted">{p.rank}</dt>
           <dd className={rankClass(profile.role)}>{dict.roles[profile.role]}</dd>
-          <dt className="font-mono text-xs uppercase tracking-widest text-muted">{p.discord}</dt>
-          <dd className="font-mono text-xs">
-            {profile.name}
-            <span className="block text-muted">{p.discordPrivate}</span>
-          </dd>
           <dt className="font-mono text-xs uppercase tracking-widest text-muted">
             {dict.rosters.list}
           </dt>

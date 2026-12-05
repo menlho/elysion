@@ -48,7 +48,8 @@ describe("ProfileCard", () => {
     expect(screen.getByText("Korvash")).toBeInTheDocument();
     expect(screen.getByText("Mage · Niv. 60 · Kirin Tor")).toBeInTheDocument();
     expect(screen.getByText("Officier")).toHaveClass("text-[#c27cf5]");
-    expect(screen.getByText("discord-korv")).toBeInTheDocument();
+    // Jamais le pseudo Discord sur un profil.
+    expect(screen.queryByText("discord-korv")).toBeNull();
     expect(screen.getByText("Roster 40")).toBeInTheDocument();
     expect(screen.getByText("285/300")).toBeInTheDocument();
     expect(screen.getByRole("img", { name: "Avatar de Korvash" })).toHaveAttribute(
@@ -79,7 +80,8 @@ describe("ProfileCard", () => {
       />,
     );
     expect(screen.getByText(/pas encore choisi de personnage principal/)).toBeInTheDocument();
-    expect(screen.getByRole("img", { name: "Avatar de discord-korv" })).toBeInTheDocument();
+    expect(screen.queryByText(/discord-korv/)).toBeNull();
+    expect(screen.getByRole("presentation")).toHaveAttribute("alt", "");
     expect(screen.getByText("Aucun roster pour le moment")).toBeInTheDocument();
   });
 });

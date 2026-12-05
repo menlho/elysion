@@ -164,15 +164,19 @@ test.describe("membre", () => {
 test.describe("membre : profil et membres", () => {
   test.use({ storageState: state("member") });
 
-  test("voit la liste des membres avec mains, pseudos Discord et rosters", async ({ page }) => {
+  test("voit la liste des membres avec mains et rosters, sans pseudos Discord", async ({
+    page,
+  }) => {
     await page.goto("/fr");
     await page.getByRole("link", { name: "Membres", exact: true }).click();
     await expect(page).toHaveURL(/\/fr\/membres$/);
     const row = page.getByRole("row", { name: /Sylwen/ });
-    await expect(row.getByText("Officier Test")).toBeVisible();
     await expect(row.getByText("Roster 10")).toBeAttached();
-    await expect(row.getByText("Roster 40")).toBeAttached();
-    await expect(page.getByRole("row", { name: /Korvash/ }).getByText("Membre Test")).toBeVisible();
+    await expect(row.getByRole("cell").filter({ hasText: "Roster 40" })).toBeAttached();
+    // Le pseudo Discord n'est réservé qu'à Gestion membres.
+    await expect(page.getByRole("columnheader", { name: "Discord" })).toHaveCount(0);
+    await expect(page.getByText("Officier Test")).toHaveCount(0);
+    await expect(page.getByText("Membre Test")).toHaveCount(0);
     // Rang coloré, avatar générique faute d'avatar Battle.net.
     await expect(row.getByText("Officier", { exact: true })).toHaveClass(/#c27cf5/);
     await expect(row.getByRole("img", { name: "Avatar de Sylwen" })).toHaveAttribute(
@@ -187,7 +191,7 @@ test.describe("membre : profil et membres", () => {
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Sylwen");
     const profile = page.getByRole("region", { name: "Profil" });
     await expect(profile.getByText("Prêtre · Niv. 60")).toBeVisible();
-    await expect(profile.getByText("Officier Test")).toBeVisible();
+    await expect(page.getByText("Officier Test")).toHaveCount(0);
     await expect(profile.getByText("Roster 10")).toBeAttached();
     await expect(page.getByRole("link", { name: "Modifier mes paramètres" })).toHaveCount(0);
     await expectNoA11yViolations(page);
@@ -208,7 +212,7 @@ test.describe("membre : profil et membres", () => {
     const profile = page.getByRole("region", { name: "Profil" });
     await expect(profile.getByRole("img", { name: "Avatar de Korvash" })).toBeVisible();
     await expect(profile.getByText("Roster 40")).toBeAttached();
-    await expect(profile.getByText("Membre Test")).toBeVisible();
+    await expect(profile.getByText("Membre Test")).toHaveCount(0);
     await expect(profile.getByText("Aucun métier renseigné.")).toBeVisible();
 
     // Le profil est en lecture seule : les métiers se renseignent dans les Paramètres.
@@ -356,6 +360,8 @@ test.describe("officier", () => {
   test("valide un compte en attente, sans pouvoir nommer d'officier", async ({ page }) => {
     await page.goto("/fr/admin/membres");
     const row = page.getByRole("listitem").filter({ hasText: "Nouvelle Recrue" });
+    // Gestion membres est le seul endroit où le pseudo Discord apparaît.
+    await expect(row.getByText("Discord :")).toBeVisible();
     const select = row.getByRole("combobox");
     await expect(select.locator("option")).toHaveText(["En attente", "Membre"]);
     await select.selectOption("member");
