@@ -1,4 +1,4 @@
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
 import type { ApplicationInput } from "@/lib/applications/schema";
 import { hasRole, type UserRole } from "@/lib/auth/roles";
 import { writeAudit } from "@/server/audit";
@@ -108,10 +108,11 @@ export async function reviewApplication(
     });
 
     if (decision !== "accepted") return;
+    // Un joueur exclu qui repostule redevient actif ; un banni, jamais.
     const [promoted] = await tx
       .update(user)
-      .set({ role: "member" })
-      .where(and(eq(user.id, current.userId), eq(user.role, "pending")))
+      .set({ role: "member", status: "active" })
+      .where(and(eq(user.id, current.userId), eq(user.role, "pending"), ne(user.status, "banned")))
       .returning({ id: user.id });
     if (promoted) {
       await writeAudit(tx, {

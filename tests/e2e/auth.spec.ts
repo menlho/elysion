@@ -195,12 +195,47 @@ test.describe("officier", () => {
     await expect(select.locator("option")).toHaveText(["En attente", "Membre"]);
     await select.selectOption("member");
     await row.getByRole("button", { name: "Appliquer" }).click();
-    await expect(page.getByRole("status")).toHaveText("Rôle mis à jour.");
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
     // L'admin n'est pas modifiable par un officier.
     await expect(
       page.getByRole("listitem").filter({ hasText: "Admin Test" }).getByRole("combobox"),
     ).toHaveCount(0);
     await expectNoA11yViolations(page);
+  });
+});
+
+test.describe("sanctions", () => {
+  test.use({ storageState: state("officer") });
+
+  test("un officier exclut puis bannit un membre, qui perd l'accès", async ({ page, browser }) => {
+    await page.goto("/fr/admin/membres");
+    const row = () => page.getByRole("listitem").filter({ hasText: "Fauteur Test" });
+    await row().getByText("Sanctions").click();
+    await expectNoA11yViolations(page);
+    await row().getByRole("button", { name: "Exclure : Fauteur Test" }).click();
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
+    await expect(row().getByText("Exclu", { exact: true })).toBeVisible();
+
+    // Exclu : il reste connecté comme compte en attente, sans calendrier.
+    const context = await browser.newContext({ storageState: state("troublemaker") });
+    const victim = await context.newPage();
+    await victim.goto("/fr/calendrier");
+    await expect(victim).toHaveURL(/\/fr\/compte$/);
+    await expect(victim.getByText(/retiré du roster/)).toBeVisible();
+
+    await row().getByText("Sanctions").click();
+    await row().getByRole("button", { name: "Bannir : Fauteur Test" }).click();
+    await expect(row().getByText("Banni", { exact: true })).toBeVisible();
+
+    // Banni : sa session est coupée.
+    await victim.goto("/fr/compte");
+    await expect(victim).toHaveURL(/\/fr\/connexion$/);
+    await context.close();
+
+    // Un officier ne peut pas sanctionner un admin.
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "Admin Test" }).getByText("Sanctions"),
+    ).toHaveCount(0);
   });
 });
 

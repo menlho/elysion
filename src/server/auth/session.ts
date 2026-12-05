@@ -35,7 +35,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     .from(userTable)
     .where(eq(userTable.id, session.user.id))
     .limit(1);
-  if (!row || row.status !== "active" || !isUserRole(row.role)) return null;
+  // Banni : aucun accès. Exclu : reste connecté comme compte en attente et peut repostuler.
+  if (!row || row.status === "banned" || !isUserRole(row.role)) return null;
   return row;
 });
 

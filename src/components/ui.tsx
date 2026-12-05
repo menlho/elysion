@@ -87,3 +87,5 @@ export const buttonClass =
   "inline-flex items-center justify-center border border-accent px-4 py-2 text-sm uppercase tracking-widest text-accent transition-colors hover:bg-accent hover:text-bg";
 export const subtleButtonClass =
   "inline-flex items-center justify-center border border-line px-3 py-1.5 text-xs uppercase tracking-widest text-muted transition-colors hover:border-accent hover:text-fg";
+export const dangerButtonClass =
+  "inline-flex items-center justify-center border border-warn px-3 py-1.5 text-xs uppercase tracking-widest text-warn transition-colors hover:bg-warn hover:text-bg";

@@ -103,7 +103,8 @@
     "current": "My characters",
     "none": "No character saved.",
     "relink": "Reconnect Battle.net",
-    "applyLink": "Send or track my application"
+    "applyLink": "Send or track my application",
+    "kicked": "You have been removed from the roster. You can send a new application."
   },
   "calendar": {
     "title": "Raid calendar",
@@ -141,13 +142,23 @@
   },
   "membersAdmin": {
     "title": "Members",
-    "intro": "Approve new accounts. Only an admin can appoint an officer or an admin.",
+    "intro": "Approve new accounts, remove or ban a player. Only an admin can appoint an officer or an admin, or sanction an officer.",
     "name": "Player",
     "main": "Main",
     "role": "Role",
     "apply": "Apply",
-    "saved": "Role updated.",
-    "you": "you"
+    "saved": "Change saved.",
+    "you": "you",
+    "moderation": "Sanctions",
+    "kick": "Remove",
+    "ban": "Ban",
+    "reinstate": "Reinstate",
+    "moderationHelp": "Removing takes the player off the roster and their upcoming sign-ups; they can apply again. Banning also ends their sessions and blocks any sign-in.",
+    "statuses": {
+      "active": "Active",
+      "kicked": "Removed",
+      "banned": "Banned"
+    }
   },
   "errors": {
     "forbidden": "Action not allowed.",
@@ -159,7 +170,8 @@
     "battlenet_unavailable": "Battle.net is not responding right now.",
     "already_member": "You are already part of the guild.",
     "application_exists": "You already have a pending application.",
-    "application_reviewed": "This application has already been handled."
+    "application_reviewed": "This application has already been handled.",
+    "not_active": "This player is removed or banned: reinstate them first."
   },
   "application": {
     "title": "Application",

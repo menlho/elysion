@@ -103,7 +103,8 @@
     "current": "Mes personnages",
     "none": "Aucun personnage enregistré.",
     "relink": "Reconnecter Battle.net",
-    "applyLink": "Envoyer ou suivre ma candidature"
+    "applyLink": "Envoyer ou suivre ma candidature",
+    "kicked": "Tu as été retiré du roster. Tu peux envoyer une nouvelle candidature."
   },
   "calendar": {
     "title": "Calendrier de raid",
@@ -141,13 +142,23 @@
   },
   "membersAdmin": {
     "title": "Membres",
-    "intro": "Valide les nouveaux comptes. Seul un admin peut nommer un officier ou un admin.",
+    "intro": "Valide les nouveaux comptes, exclus ou bannis un joueur. Seul un admin peut nommer un officier ou un admin, ou sanctionner un officier.",
     "name": "Joueur",
     "main": "Main",
     "role": "Rôle",
     "apply": "Appliquer",
-    "saved": "Rôle mis à jour.",
-    "you": "toi"
+    "saved": "Modification enregistrée.",
+    "you": "toi",
+    "moderation": "Sanctions",
+    "kick": "Exclure",
+    "ban": "Bannir",
+    "reinstate": "Réintégrer",
+    "moderationHelp": "Exclure retire le joueur du roster et de ses inscriptions à venir ; il peut repostuler. Bannir coupe aussi ses sessions et bloque toute connexion.",
+    "statuses": {
+      "active": "Actif",
+      "kicked": "Exclu",
+      "banned": "Banni"
+    }
   },
   "errors": {
     "forbidden": "Action non autorisée.",
@@ -159,7 +170,8 @@
     "battlenet_unavailable": "Battle.net ne répond pas pour le moment.",
     "already_member": "Tu fais déjà partie de la guilde.",
     "application_exists": "Tu as déjà une candidature en attente.",
-    "application_reviewed": "Cette candidature a déjà été traitée."
+    "application_reviewed": "Cette candidature a déjà été traitée.",
+    "not_active": "Ce joueur est exclu ou banni : réintègre-le d'abord."
   },
   "application": {
     "title": "Candidature",

@@ -46,7 +46,9 @@ export default async function AccountPage({ params, searchParams }: PageProps<"/
         <PageTitle eyebrow={dict.roles[user.role]}>{user.name}</PageTitle>
         {user.role === "pending" && (
           <div className="space-y-2">
-            <Notice tone="info">{dict.account.pending}</Notice>
+            <Notice tone="info">
+              {user.status === "kicked" ? dict.account.kicked : dict.account.pending}
+            </Notice>
             <Link
               href={`/${lang}/candidature`}
               className="inline-block font-mono text-xs uppercase tracking-widest text-accent hover:underline"
