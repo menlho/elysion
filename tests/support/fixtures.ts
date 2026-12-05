@@ -5,7 +5,7 @@
 import { randomBytes, randomUUID, createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { Database } from "@/server/db/client";
-import { character, raidEvent, session, signup, user } from "@/server/db/schema";
+import { character, raidEvent, rosterMember, session, signup, user } from "@/server/db/schema";
 import type { UserRole } from "@/lib/auth/roles";
 
 export const SESSION_COOKIE = "better-auth.session_token";
@@ -70,6 +70,18 @@ export async function seedDemoData(db: Database) {
       bnetVerified: true,
     });
   }
+
+  // Rosters : tout le monde au 40 (Onyxia) ; l'officier aussi au 10.
+  await db
+    .insert(rosterMember)
+    .values([
+      { userId: "seed-admin", size: 40 },
+      { userId: "seed-officer", size: 40 },
+      { userId: "seed-officer", size: 10 },
+      { userId: "seed-member", size: 40 },
+      { userId: "seed-troublemaker", size: 40 },
+    ])
+    .onConflictDoNothing();
 
   const inTwoDays = new Date(Date.now() + 2 * 24 * 3600 * 1000);
   inTwoDays.setUTCHours(19, 0, 0, 0);

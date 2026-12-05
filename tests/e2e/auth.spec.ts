@@ -15,6 +15,7 @@ test.describe("visiteur", () => {
     for (const path of [
       "/fr/calendrier",
       "/fr/compte",
+      "/fr/membres",
       "/fr/admin/raids",
       "/fr/admin/membres",
       "/fr/admin/candidatures",
@@ -67,6 +68,13 @@ test.describe("compte en attente", () => {
     await expect(page).toHaveURL(/\/fr\/compte$/);
     await expect(page.getByText(/attend la validation d'un officier/)).toBeVisible();
   });
+
+  test("ne voit pas la liste des membres ni leurs pseudos Discord", async ({ page }) => {
+    await page.goto("/fr/membres");
+    await expect(page).toHaveURL(/\/fr\/compte$/);
+    await expect(page.getByRole("link", { name: "Membres" })).toHaveCount(0);
+    await expect(page.getByText("Membre Test")).toHaveCount(0);
+  });
 });
 
 test.describe("candidat", () => {
@@ -114,7 +122,10 @@ test.describe("membre", () => {
   test("s'inscrit en bench puis présent", async ({ page }) => {
     await page.goto("/fr/calendrier");
     const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
-    await expect(raid.getByText("Membre Test")).toBeVisible(); // non inscrit
+    // Non inscrit : affiché avec son main, jamais avec son pseudo Discord.
+    const notSigned = raid.locator("section", { hasText: "Non inscrits" });
+    await expect(notSigned.getByText("Korvash")).toBeVisible();
+    await expect(raid.getByText("Membre Test")).toHaveCount(0);
 
     await raid.getByText("Bench", { exact: true }).first().click();
     await raid.getByLabel("Commentaire (facultatif)").fill("Dispo après 21 h");
@@ -142,6 +153,50 @@ test.describe("membre", () => {
     await expect(page).toHaveURL(/\/fr\/compte$/);
     await page.goto("/fr/admin/candidatures");
     await expect(page).toHaveURL(/\/fr\/compte$/);
+  });
+});
+
+test.describe("membre : profil et membres", () => {
+  test.use({ storageState: state("member") });
+
+  test("voit la liste des membres avec mains, pseudos Discord et rosters", async ({ page }) => {
+    await page.goto("/fr");
+    await page.getByRole("link", { name: "Membres", exact: true }).click();
+    await expect(page).toHaveURL(/\/fr\/membres$/);
+    const row = page.getByRole("row", { name: /Sylwen/ });
+    await expect(row.getByText("Officier Test")).toBeVisible();
+    await expect(row.getByText("Roster 10")).toBeAttached();
+    await expect(row.getByText("Roster 40")).toBeAttached();
+    await expect(page.getByRole("row", { name: /Korvash/ }).getByText("Membre Test")).toBeVisible();
+    await expectNoA11yViolations(page);
+  });
+
+  test("voit son profil avec ses badges et renseigne ses métiers", async ({ page }) => {
+    await page.goto("/fr/compte");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Korvash");
+    const profile = page.getByRole("region", { name: "Profil" });
+    await expect(profile.getByRole("img", { name: "Avatar de Korvash" })).toBeVisible();
+    await expect(profile.getByText("Roster 40")).toBeAttached();
+    await expect(profile.getByText("Membre Test")).toBeVisible();
+    await expect(profile.getByText("Aucun métier renseigné.")).toBeVisible();
+
+    await profile.getByText("Modifier mes métiers").click();
+    await profile.getByRole("checkbox", { name: "Couture" }).check();
+    await profile.getByLabel("Niveau : Couture").fill("285");
+    await profile.getByRole("checkbox", { name: "Cuisine" }).check();
+    await profile.getByRole("button", { name: "Enregistrer mes métiers" }).click();
+    await expect(page).toHaveURL(/\/fr\/compte\?ok=1$/);
+    const saved = page.getByRole("region", { name: "Profil" });
+    await expect(saved.getByText("285/300")).toBeVisible();
+    await expect(saved.getByRole("listitem").filter({ hasText: "Cuisine" })).toBeVisible();
+
+    // Trois métiers principaux : refusé côté serveur.
+    await saved.getByText("Modifier mes métiers").click();
+    await saved.getByRole("checkbox", { name: "Alchimie" }).check();
+    await saved.getByRole("checkbox", { name: "Minage" }).check();
+    await saved.getByRole("button", { name: "Enregistrer mes métiers" }).click();
+    await expect(page.locator("main [role=alert]")).toHaveText("Saisie invalide.");
+    await expectNoA11yViolations(page);
   });
 });
 
@@ -436,6 +491,16 @@ test.describe("aperçu admin", () => {
     await page.goto("/fr/admin/candidatures");
     await page.getByRole("button", { name: "Accepter : Lumen" }).click();
     await expect(page.getByRole("status")).toHaveText("Décision enregistrée.");
+
+    // 2 bis. Sans roster, le raid lui reste fermé : l'admin l'affecte au roster 40.
+    await page.goto("/fr/admin/membres");
+    const rosters = page.getByRole("group", { name: "Rosters de Lumen" });
+    await rosters.getByLabel("40").check();
+    await page.getByRole("button", { name: "Enregistrer les rosters : Lumen" }).click();
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
+    await expect(
+      page.getByRole("group", { name: "Rosters de Lumen" }).getByLabel("40"),
+    ).toBeChecked();
 
     // 3. Le compte de test, devenu membre, s'inscrit au raid.
     await page.goto("/fr/admin/apercu");
