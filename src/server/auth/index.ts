@@ -7,6 +7,7 @@ import { adminDiscordIds, serverEnv } from "@/env";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
 import { writeAudit } from "@/server/audit";
+import { ensureOwnerRank } from "@/server/members/owners";
 import { isUserBanned } from "@/server/members/repository";
 
 export const BATTLENET_PROVIDER = "battlenet";
@@ -105,6 +106,10 @@ function createAuth() {
           // Un compte banni ne peut plus ouvrir de session.
           before: async (created) => {
             if (await isUserBanned(database, created.userId)) return false;
+          },
+          // Le compte protégé retrouve toujours son rang à la connexion.
+          after: async (created) => {
+            await ensureOwnerRank(database, created.userId, admins);
           },
         },
       },
