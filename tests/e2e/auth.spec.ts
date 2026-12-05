@@ -440,6 +440,11 @@ test.describe("ressources", () => {
     await page.getByRole("button", { name: "Ajouter" }).click();
     await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
     await expectNoA11yViolations(page);
+    // Panel de gestion : le nom et la miniature portent l'infobulle Wowhead.
+    await expect(page.locator("a[data-item-tooltip][href$='item=13510']")).toHaveCount(2);
+    await expect(page.locator("script[src='https://wow.zamimg.com/js/tooltips.js']")).toHaveCount(
+      1,
+    );
 
     await page.getByRole("link", { name: "Modifier : Flacon des Titans" }).click();
     await expect(page.getByRole("heading", { name: "Modifier la ressource" })).toBeVisible();
@@ -466,6 +471,8 @@ test.describe("ressources", () => {
         "img[src='https://wow.zamimg.com/images/wow/icons/medium/inv_potion_62.jpg']",
       ),
     ).toHaveCount(1);
+    // Ressources : la miniature est un lien d'infobulle, comme le nom.
+    await expect(visitor.locator("a[data-item-tooltip][href$='item=13510']")).toHaveCount(2);
     await expectNoA11yViolations(visitor);
     // Le navigateur masque la valeur du nonce : on vérifie la présence des deux scripts.
     await expect(visitor.locator("script[src='/wowhead-config.js'][nonce]")).toHaveCount(1);
@@ -498,6 +505,12 @@ test.describe("ressources", () => {
     await item.tap();
     await expect(item).not.toHaveAttribute("data-tooltip-open");
     await expect(mobile).toHaveURL(/\/fr\/ressources$/);
+    // Toucher la miniature ouvre aussi l'infobulle.
+    const icon = mobile.locator("a[data-item-tooltip]:has(img)");
+    await icon.tap();
+    await expect(icon).toHaveAttribute("data-tooltip-open", "true");
+    await mobile.getByRole("heading", { level: 1 }).tap();
+    await expect(icon).not.toHaveAttribute("data-tooltip-open");
     expect(phone.pages()).toHaveLength(1);
     await phone.close();
 

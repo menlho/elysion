@@ -67,7 +67,10 @@ export default async function ResourcesPage({ params }: PageProps<"/[lang]/resso
                         key={r.id}
                         className="flex items-center gap-3 bg-surface p-3 text-sm transition-colors hover:bg-bg"
                       >
-                        <ResourceIcon icon={r.itemIcon} />
+                        <ResourceIcon
+                          icon={r.itemIcon}
+                          href={r.itemId ? wowheadItemUrl(r.itemId, lang) : null}
+                        />
                         <div className="min-w-0 flex-1">
                           {r.itemId ? (
                             <a
