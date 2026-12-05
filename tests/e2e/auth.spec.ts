@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { devices, expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
 const state = (role: string) => `tests/e2e/.auth/${role}.json`;
@@ -312,6 +312,28 @@ test.describe("ressources", () => {
     const api = await visitor.request.get("/api/wowhead/items?q=flacon&lang=fr");
     expect(api.status()).toBe(403);
     await context.close();
+
+    // Sur mobile : toucher l'objet ouvre l'infobulle sans quitter la page, toucher ailleurs la ferme.
+    const phone = await browser.newContext({
+      ...devices["Pixel 7"],
+      storageState: { cookies: [], origins: [] },
+    });
+    const mobile = await phone.newPage();
+    await mobile.route("https://wow.zamimg.com/**", (route) => route.abort());
+    await mobile.goto("/fr/ressources");
+    const item = mobile.locator("a[data-item-tooltip]", { hasText: "Flacon des Titans" });
+    await item.tap();
+    await expect(item).toHaveAttribute("data-tooltip-open", "true");
+    await expect(mobile).toHaveURL(/\/fr\/ressources$/);
+    await mobile.getByRole("heading", { level: 1 }).tap();
+    await expect(item).not.toHaveAttribute("data-tooltip-open");
+    // Un toucher qui ferme l'infobulle n'ouvre pas Wowhead, même sur un objet.
+    await item.tap();
+    await item.tap();
+    await expect(item).not.toHaveAttribute("data-tooltip-open");
+    await expect(mobile).toHaveURL(/\/fr\/ressources$/);
+    expect(phone.pages()).toHaveLength(1);
+    await phone.close();
 
     await page.getByRole("button", { name: "Supprimer : Flacon des Titans" }).click();
     await expect(page.getByText("Aucune ressource pour le moment.")).toBeVisible();
