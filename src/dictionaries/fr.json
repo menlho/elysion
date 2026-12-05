@@ -308,7 +308,8 @@
     "character": "Personnage principal",
     "discord": "Discord",
     "rank": "Rang",
-    "noCharacter": "Aucun personnage enregistré"
+    "noCharacter": "Aucun personnage enregistré",
+    "back": "Tous les membres"
   },
   "profile": {
     "title": "Profil",
@@ -328,6 +329,7 @@
     "skill": "Niveau",
     "professionsHint": "Coche tes métiers et indique leur niveau si tu le souhaites (1 à 300).",
     "saveProfessions": "Enregistrer mes métiers",
-    "characters": "Personnages et Battle.net"
+    "characters": "Personnages et Battle.net",
+    "noMainOther": "Ce joueur n'a pas encore choisi de personnage principal."
   }
 }

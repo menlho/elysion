@@ -28,7 +28,7 @@ export type GuildMember = {
   /** Pseudo Discord : réservé aux membres de la guilde, jamais affiché publiquement. */
   name: string;
   role: UserRole;
-  main: { name: string; classSlug: string; level: number } | null;
+  main: { name: string; classSlug: string; level: number; realm: string | null } | null;
   rosters: RaidSize[];
 };
 
@@ -49,6 +49,7 @@ export async function listRosterMembers(database: Database): Promise<GuildMember
             name: character.name,
             classSlug: character.classSlug,
             level: character.level,
+            realm: character.realm,
           })
           .from(character)
           .where(and(eq(character.isMain, true), inArray(character.userId, ids))),

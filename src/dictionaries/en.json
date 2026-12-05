@@ -308,7 +308,8 @@
     "character": "Main character",
     "discord": "Discord",
     "rank": "Rank",
-    "noCharacter": "No saved character"
+    "noCharacter": "No saved character",
+    "back": "All members"
   },
   "profile": {
     "title": "Profile",
@@ -328,6 +329,7 @@
     "skill": "Skill",
     "professionsHint": "Tick your professions and add their skill level if you like (1 to 300).",
     "saveProfessions": "Save my professions",
-    "characters": "Characters and Battle.net"
+    "characters": "Characters and Battle.net",
+    "noMainOther": "This player has not picked a main character yet."
   }
 }
