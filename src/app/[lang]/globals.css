@@ -10,6 +10,10 @@
   --color-muted: #8a9c96;
   --color-accent: #5bd6a8;
   --color-warn: #e0b25b;
+  /* Lueur des points de raid : blanc légèrement teinté de l'accent. */
+  --color-glow: #eafff6;
+
+  --ease-out-soft: cubic-bezier(0.2, 0.7, 0.2, 1);
 
   --font-sans: var(--font-inter), system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), var(--font-inter), sans-serif;
@@ -71,4 +75,85 @@
   transform-box: fill-box;
   transform-origin: center;
   animation: pulse-ring 2.4s ease-out infinite;
+}
+
+/* ------------------------------------------------------------------ */
+/* Animations discrètes                                                */
+/* ------------------------------------------------------------------ */
+
+/* Entrée de page : léger fondu vers le haut. */
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+.animate-enter {
+  animation: enter 0.35s var(--ease-out-soft) both;
+}
+
+/* Points de raid : respiration lente, lueur blanche accentuée au survol. */
+@keyframes raid-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 1px var(--color-glow));
+  }
+  50% {
+    transform: scale(1.12);
+    filter: drop-shadow(0 0 4px var(--color-glow));
+  }
+}
+
+@keyframes raid-halo {
+  0% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.raid-dot {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: raid-breathe 3.2s ease-in-out infinite;
+  transition:
+    fill 0.25s,
+    stroke 0.25s;
+}
+
+.raid-halo {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: raid-halo 3.2s ease-out infinite;
+  pointer-events: none;
+}
+
+.raid-label {
+  transition:
+    fill 0.25s,
+    opacity 0.25s;
+}
+
+.raid-link:hover .raid-dot,
+.raid-link:focus-visible .raid-dot {
+  animation-duration: 1.4s;
+  filter: drop-shadow(0 0 6px var(--color-glow)) drop-shadow(0 0 2px var(--color-glow));
+  fill: var(--color-glow);
+  stroke: var(--color-glow);
+}
+
+.raid-link:hover .raid-halo,
+.raid-link:focus-visible .raid-halo {
+  animation-duration: 1.4s;
+  stroke: var(--color-glow);
+}
+
+.raid-link:hover .raid-label,
+.raid-link:focus-visible .raid-label {
+  fill: var(--color-glow);
 }

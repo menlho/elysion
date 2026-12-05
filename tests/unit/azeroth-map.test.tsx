@@ -32,7 +32,20 @@ describe("AzerothMap", () => {
     }
   });
 
-  it("ne fait pulser que le raid mis en avant", () => {
+  it("fait respirer chaque point de raid, en décalé", () => {
+    const { container } = setup();
+    const dots = Array.from(container.querySelectorAll("a.raid-link .raid-dot"));
+    expect(dots).toHaveLength(RAID_INSTANCES.length);
+    expect(container.querySelectorAll("a.raid-link .raid-halo")).toHaveLength(
+      RAID_INSTANCES.length,
+    );
+    const delays = new Set(
+      dots.map((d) => /\[animation-delay:[^\]]+\]/.exec(d.getAttribute("class") ?? "")?.[0]),
+    );
+    expect(delays.size).toBe(Math.min(RAID_INSTANCES.length, 8));
+  });
+
+  it("n'ajoute l'anneau d'accent qu'au raid mis en avant", () => {
     const { container } = setup("onyxias-lair");
     expect(container.querySelectorAll(".pulse-ring")).toHaveLength(1);
     expect(container.querySelector('a[data-raid="onyxias-lair"] .pulse-ring')).not.toBeNull();
