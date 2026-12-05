@@ -199,7 +199,7 @@ export function SiteHeader({
           )}
           <HeaderMenu label={dict.nav.menu} trigger={<BurgerIcon />} className="md:hidden">
             <nav aria-label={dict.nav.label}>
-              <ul className="py-1">{navItems(menuItem)}</ul>
+              <ul className="py-1">{navItems(menuItem.replace("text-left", "text-right"))}</ul>
             </nav>
           </HeaderMenu>
         </div>
