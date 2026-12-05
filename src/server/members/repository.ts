@@ -1,8 +1,14 @@
-import { asc, eq, inArray } from "drizzle-orm";
-import { canAssignRole, type UserRole } from "@/lib/auth/roles";
+import { and, asc, eq, gt, inArray } from "drizzle-orm";
+import {
+  canAssignRole,
+  canModerate,
+  moderationActionsFor,
+  type ModerationAction,
+  type UserRole,
+} from "@/lib/auth/roles";
 import { writeAudit } from "@/server/audit";
 import type { Database } from "@/server/db";
-import { character, user } from "@/server/db/schema";
+import { application, character, raidEvent, session, signup, user } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 
 type Actor = { id: string; role: UserRole };
@@ -49,11 +55,13 @@ export async function setUserRole(
   newRole: UserRole,
 ) {
   const [target] = await database
-    .select({ id: user.id, role: user.role })
+    .select({ id: user.id, role: user.role, status: user.status })
     .from(user)
     .where(eq(user.id, targetId))
     .limit(1);
   if (!target) throw new DomainError("not_found");
+  // Un joueur exclu ou banni doit d'abord être réintégré.
+  if (target.status !== "active") throw new DomainError("not_active");
   if (
     !canAssignRole({
       actorId: actor.id,
@@ -74,5 +82,86 @@ export async function setUserRole(
     targetId,
     before: { role: target.role },
     after: { role: newRole },
+  });
+}
+
+/** Vrai si le compte est banni : sert à refuser toute nouvelle session. */
+export async function isUserBanned(database: Database, userId: string): Promise<boolean> {
+  const [row] = await database
+    .select({ status: user.status })
+    .from(user)
+    .where(eq(user.id, userId))
+    .limit(1);
+  return row?.status === "banned";
+}
+
+/**
+ * Exclure, bannir ou réintégrer un joueur.
+ * - Exclure : retour à « en attente », inscriptions futures retirées ; le joueur peut repostuler.
+ * - Bannir : idem, plus sessions coupées, candidatures en attente refusées et connexion bloquée.
+ * - Réintégrer : lève la sanction ; le compte reste « en attente » jusqu'à validation.
+ */
+export async function moderateUser(
+  database: Database,
+  actor: Actor,
+  targetId: string,
+  action: ModerationAction,
+) {
+  await database.transaction(async (tx) => {
+    const [target] = await tx
+      .select({ id: user.id, role: user.role, status: user.status })
+      .from(user)
+      .where(eq(user.id, targetId))
+      .for("update")
+      .limit(1);
+    if (!target) throw new DomainError("not_found");
+    if (
+      !canModerate({
+        actorId: actor.id,
+        actorRole: actor.role,
+        targetId,
+        targetRole: target.role,
+      })
+    ) {
+      throw new DomainError("forbidden");
+    }
+    if (!moderationActionsFor(target.status).includes(action)) {
+      throw new DomainError("invalid_input");
+    }
+
+    const next =
+      action === "reinstate"
+        ? { role: target.role, status: "active" as const }
+        : {
+            role: "pending" as const,
+            status: action === "ban" ? ("banned" as const) : ("kicked" as const),
+          };
+    await tx.update(user).set(next).where(eq(user.id, targetId));
+
+    if (action !== "reinstate") {
+      const upcoming = tx
+        .select({ id: raidEvent.id })
+        .from(raidEvent)
+        .where(gt(raidEvent.startsAt, new Date()));
+      await tx
+        .delete(signup)
+        .where(and(eq(signup.userId, targetId), inArray(signup.eventId, upcoming)));
+    }
+    if (action === "ban") {
+      await tx.delete(session).where(eq(session.userId, targetId));
+      await tx
+        .update(application)
+        .set({ status: "rejected", reviewedBy: actor.id, reviewedAt: new Date() })
+        .where(and(eq(application.userId, targetId), eq(application.status, "pending")));
+    }
+
+    await writeAudit(tx, {
+      actorId: actor.id,
+      action: `user.${action}`,
+      targetType: "user",
+      targetId,
+      before: { role: target.role, status: target.status },
+      after: next,
+    });
   });
 }

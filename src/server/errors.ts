@@ -9,7 +9,8 @@ export type DomainErrorCode =
   | "battlenet_unavailable"
   | "already_member"
   | "application_exists"
-  | "application_reviewed";
+  | "application_reviewed"
+  | "not_active";
 
 export class DomainError extends Error {
   constructor(readonly code: DomainErrorCode) {
