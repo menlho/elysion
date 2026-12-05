@@ -9,11 +9,14 @@ export function HeaderMenu({
   label,
   trigger,
   children,
+  className = "",
 }: {
   /** Nom accessible du bouton. */
   label: string;
   trigger: ReactNode;
   children: ReactNode;
+  /** Classes du conteneur (ex. affichage selon la taille d'écran). */
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
@@ -40,7 +43,7 @@ export function HeaderMenu({
   }, [open]);
 
   return (
-    <div ref={root} className="relative">
+    <div ref={root} className={`relative ${className}`}>
       <button
         ref={button}
         type="button"
@@ -58,7 +61,7 @@ export function HeaderMenu({
         onClick={(event) => {
           if ((event.target as HTMLElement).closest("a")) setOpen(false);
         }}
-        className="absolute right-0 top-full z-30 mt-2 w-72 max-w-[calc(100vw-2rem)] border border-line-strong bg-surface"
+        className="fixed inset-x-0 top-full z-30 max-h-[calc(100dvh-4rem)] overflow-y-auto border-y border-line-strong bg-surface md:absolute md:inset-x-auto md:right-0 md:mt-2 md:w-72 md:border-x"
       >
         {children}
       </div>

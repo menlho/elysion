@@ -22,7 +22,8 @@
     "members": "Members",
     "panel": "Management Panel",
     "settings": "Settings",
-    "accountMenu": "Account menu"
+    "accountMenu": "Account menu",
+    "menu": "Navigation menu"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",

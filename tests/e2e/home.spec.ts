@@ -52,6 +52,36 @@ test.describe("page d'accueil", () => {
     await expect(page.getByText("Raids unlock")).toBeVisible();
   });
 
+  test("tient l'en-tête sur une ligne, avec un menu burger sur mobile", async ({ page }, info) => {
+    await page.goto("/fr");
+    const header = page.getByRole("banner");
+    const burger = page.getByRole("button", { name: "Menu de navigation" });
+    // L'en-tête reste sur une seule ligne, sans débordement horizontal.
+    expect((await header.boundingBox())?.height).toBeLessThan(80);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
+      page.viewportSize()!.width,
+    );
+    if (info.project.name !== "mobile") {
+      await expect(burger).toBeHidden();
+      await expect(header.getByRole("link", { name: "Connexion" })).toBeVisible();
+      return;
+    }
+    await expect(header.getByRole("link", { name: "Connexion" })).toBeHidden();
+    await burger.click();
+    const login = header.getByRole("link", { name: "Connexion" });
+    await expect(login).toBeVisible();
+    // Le volet occupe toute la largeur de l'écran, sous l'en-tête.
+    const panel = await login.locator("xpath=ancestor::div[@id]").first().boundingBox();
+    expect(panel?.x).toBe(0);
+    expect(panel?.width).toBe(page.viewportSize()!.width);
+    await expectNoA11yViolations(page);
+    await page.keyboard.press("Escape");
+    await expect(login).toBeHidden();
+    await burger.click();
+    await login.click();
+    await expect(page).toHaveURL(/\/fr\/connexion$/);
+  });
+
   test("ne présente aucune violation d'accessibilité", async ({ page }) => {
     await page.goto("/fr");
     await expectNoA11yViolations(page, ["wcag2a", "wcag2aa", "wcag21aa"]);

@@ -9,6 +9,14 @@ import { HeaderMenu } from "./header-menu";
 
 type HeaderUser = { name: string; role: UserRole } | null;
 
+function BurgerIcon() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current">
+      <path d="M4 7h16M4 12h16M4 17h16" strokeWidth="1.5" strokeLinecap="square" />
+    </svg>
+  );
+}
+
 function BellIcon() {
   return (
     <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current">
@@ -44,6 +52,43 @@ export function SiteHeader({
     "block w-full px-4 py-2 text-left text-sm text-muted transition-colors duration-200 hover:bg-bg hover:text-fg";
   const link =
     "relative block px-3 py-2 text-muted transition-colors duration-200 hover:text-fg after:absolute after:inset-x-3 after:bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 after:ease-[var(--ease-out-soft)] hover:after:scale-x-100";
+  const navItems = (itemClass: string) => (
+    <>
+      {!hasRole(user?.role, "member") && (
+        <li>
+          <Link href={`/${lang}/candidature`} className={itemClass}>
+            {dict.nav.recruitment}
+          </Link>
+        </li>
+      )}
+      {hasRole(user?.role, "member") && (
+        <>
+          <li>
+            <Link href={`/${lang}/ressources`} className={itemClass}>
+              {dict.nav.resources}
+            </Link>
+          </li>
+          <li>
+            <Link href={`/${lang}/calendrier`} className={itemClass}>
+              {dict.nav.calendar}
+            </Link>
+          </li>
+          <li>
+            <Link href={`/${lang}/membres`} className={itemClass}>
+              {dict.nav.members}
+            </Link>
+          </li>
+        </>
+      )}
+      {!user && (
+        <li>
+          <Link href={`/${lang}/connexion`} className={itemClass}>
+            {dict.nav.signIn}
+          </Link>
+        </li>
+      )}
+    </>
+  );
   return (
     <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-sm">
       <a
@@ -52,61 +97,25 @@ export function SiteHeader({
       >
         {dict.nav.skip}
       </a>
-      <div className="mx-auto flex min-h-14 max-w-7xl flex-wrap items-center justify-between gap-x-4 px-4 sm:px-6">
+      <div className="mx-auto flex min-h-14 max-w-7xl items-center justify-between gap-x-4 px-4 sm:px-6">
         <Link
           href={`/${lang}`}
           className="py-3 font-display text-lg font-medium uppercase tracking-[0.35em]"
         >
           Elysion
         </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <nav aria-label={dict.nav.label} className="flex flex-wrap items-center gap-1 text-sm">
-            <ul className="flex flex-wrap items-center">
-              {!hasRole(user?.role, "member") && (
-                <li>
-                  <Link href={`/${lang}/candidature`} className={link}>
-                    {dict.nav.recruitment}
-                  </Link>
-                </li>
-              )}
-              {hasRole(user?.role, "member") && (
-                <li>
-                  <Link href={`/${lang}/ressources`} className={link}>
-                    {dict.nav.resources}
-                  </Link>
-                </li>
-              )}
-              {hasRole(user?.role, "member") && (
-                <li>
-                  <Link href={`/${lang}/calendrier`} className={link}>
-                    {dict.nav.calendar}
-                  </Link>
-                </li>
-              )}
-              {hasRole(user?.role, "member") && (
-                <li>
-                  <Link href={`/${lang}/membres`} className={link}>
-                    {dict.nav.members}
-                  </Link>
-                </li>
-              )}
-              {!user && (
-                <li>
-                  <Link href={`/${lang}/connexion`} className={link}>
-                    {dict.nav.signIn}
-                  </Link>
-                </li>
-              )}
-            </ul>
-            <Link
-              href={`/${other}${path}`}
-              hrefLang={other}
-              aria-label={`${dict.nav.language} : ${other.toUpperCase()}`}
-              className="ml-1 border border-line px-2 py-1 font-mono text-xs uppercase transition-colors duration-200 hover:border-accent"
-            >
-              {other}
-            </Link>
+        <div className="flex items-center gap-1 sm:gap-2">
+          <nav aria-label={dict.nav.label} className="hidden text-sm md:block">
+            <ul className="flex items-center">{navItems(link)}</ul>
           </nav>
+          <Link
+            href={`/${other}${path}`}
+            hrefLang={other}
+            aria-label={`${dict.nav.language} : ${other.toUpperCase()}`}
+            className="ml-1 border border-line px-2 py-1 font-mono text-xs uppercase transition-colors duration-200 hover:border-accent"
+          >
+            {other}
+          </Link>
           {user && (
             <div className="flex items-center gap-1">
               {hasRole(user.role, "officer") && (
@@ -188,6 +197,11 @@ export function SiteHeader({
               </HeaderMenu>
             </div>
           )}
+          <HeaderMenu label={dict.nav.menu} trigger={<BurgerIcon />} className="md:hidden">
+            <nav aria-label={dict.nav.label}>
+              <ul className="py-1">{navItems(menuItem)}</ul>
+            </nav>
+          </HeaderMenu>
         </div>
       </div>
     </header>
