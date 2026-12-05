@@ -62,10 +62,7 @@ export default async function MembersPage({ params }: PageProps<"/[lang]/membres
                           alt={dict.profile.avatarAlt.replace("{name}", m.main?.name ?? m.name)}
                         />
                         <div className="ml-[5px] space-y-[5px]">
-                          <Link
-                            href={`/${lang}/membres/${m.id}`}
-                            className="block hover:underline"
-                          >
+                          <Link href={`/${lang}/membres/${m.id}`} className="block hover:underline">
                             {m.main ? (
                               <CharacterName
                                 name={m.main.name}
