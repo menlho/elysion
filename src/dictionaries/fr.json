@@ -16,7 +16,8 @@
     "raidsAdmin": "Gérer les raids",
     "membersAdmin": "Membres",
     "signOut": "Déconnexion",
-    "applicationsAdmin": "Candidatures"
+    "applicationsAdmin": "Candidatures",
+    "preview": "Aperçu"
   },
   "hero": {
     "eyebrow": "WoW Forever · PvP · EU",
@@ -208,5 +209,30 @@
       "accepted": "Acceptée",
       "rejected": "Refusée"
     }
+  },
+  "preview": {
+    "title": "Voir en tant que",
+    "intro": "Vérifie le site du point de vue d'un autre joueur. L'aperçu d'un vrai joueur est en lecture seule ; un compte de test se pilote entièrement. Chaque aperçu est noté dans le journal et expire au bout de deux heures.",
+    "viewTitle": "Voir en tant que",
+    "viewHelp": "Choisis un visiteur non connecté ou un joueur. Aucune action n'est possible pendant l'aperçu d'un vrai joueur.",
+    "target": "Joueur",
+    "visitor": "Visiteur non connecté",
+    "view": "Voir",
+    "createTitle": "Créer un compte de test",
+    "createHelp": "Le compte démarre « en attente » avec un personnage factice. Pilote-le pour envoyer une candidature, accepte-la avec ton compte, puis inscris-le aux raids.",
+    "name": "Nom du compte",
+    "characterName": "Personnage",
+    "class": "Classe",
+    "create": "Créer le compte de test",
+    "listTitle": "Comptes de test",
+    "empty": "Aucun compte de test.",
+    "pilot": "Piloter",
+    "delete": "Supprimer",
+    "saved": "Modification enregistrée.",
+    "bannerVisitor": "Aperçu : visiteur non connecté",
+    "bannerReadOnly": "Aperçu de {name} : lecture seule",
+    "bannerPilot": "Tu pilotes le compte de test {name}",
+    "exit": "Quitter l'aperçu",
+    "bnetDisabled": "La liaison Battle.net n'est pas disponible pendant un aperçu."
   }
 }
