@@ -38,7 +38,10 @@ export function itemIconUrl(icon: string): string {
 
 function ItemIcon({ icon, size }: { icon: string | null; size: "sm" | "md" }) {
   const box = size === "md" ? "size-9" : "size-7";
-  if (!icon) return <span aria-hidden="true" className={`inline-block shrink-0 border border-line ${box}`} />;
+  if (!icon)
+    return (
+      <span aria-hidden="true" className={`inline-block shrink-0 border border-line ${box}`} />
+    );
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
