@@ -44,6 +44,11 @@ export function SiteHeader({
                 </Link>
               </li>
             )}
+            <li>
+              <Link href={`/${lang}/ressources`} className={link}>
+                {dict.nav.resources}
+              </Link>
+            </li>
             {hasRole(user?.role, "member") && (
               <li>
                 <Link href={`/${lang}/calendrier`} className={link}>
@@ -56,6 +61,11 @@ export function SiteHeader({
                 <li>
                   <Link href={`/${lang}/admin/raids`} className={link}>
                     {dict.nav.raidsAdmin}
+                  </Link>
+                </li>
+                <li>
+                  <Link href={`/${lang}/admin/ressources`} className={link}>
+                    {dict.nav.resourcesAdmin}
                   </Link>
                 </li>
                 <li>
