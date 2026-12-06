@@ -54,3 +54,10 @@ export function notSignedUp<T extends { id: string }>(
   const signed = new Set(signedUserIds);
   return members.filter((m) => !signed.has(m.id));
 }
+
+const ROLE_ORDER: Record<CombatRole, number> = { tank: 0, heal: 1, dps: 2 };
+
+/** Tanks d'abord, puis heals, puis DPS ; l'ordre d'origine (alphabétique) est gardé dans chaque rôle. */
+export function sortByRole<T extends { role: CombatRole }>(lines: readonly T[]): T[] {
+  return [...lines].sort((a, b) => ROLE_ORDER[a.role] - ROLE_ORDER[b.role]);
+}
