@@ -43,3 +43,13 @@ describe("branchements", () => {
     );
   });
 });
+
+describe("image Docker de migration", () => {
+  it("embarque tout ce que drizzle.config.ts importe", () => {
+    const dockerfile = readFileSync("Dockerfile", "utf8");
+    const config = readFileSync("drizzle.config.ts", "utf8");
+    for (const [, path] of config.matchAll(/from "\.\/(src\/[^"]+)"/g)) {
+      expect(dockerfile).toContain(`COPY ${path}.ts ./${path}.ts`);
+    }
+  });
+});

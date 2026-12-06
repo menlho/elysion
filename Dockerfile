@@ -11,6 +11,7 @@ FROM deps AS migrator
 COPY drizzle.config.ts ./
 COPY drizzle ./drizzle
 COPY src/server/db/schema.ts ./src/server/db/schema.ts
+COPY src/lib/database-url.ts ./src/lib/database-url.ts
 CMD ["pnpm", "exec", "drizzle-kit", "migrate"]
 
 FROM deps AS builder
