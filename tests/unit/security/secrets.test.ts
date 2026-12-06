@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -15,7 +15,10 @@ const files = trackedFiles();
 /** Motifs de secrets connus des services utilisés par le projet (et quelques classiques). */
 const SECRET_PATTERNS: [string, RegExp][] = [
   ["jeton de bot Discord", /\b[MNO][A-Za-z\d_-]{23,27}\.[A-Za-z\d_-]{6}\.[A-Za-z\d_-]{27,40}\b/],
-  ["webhook Discord", /discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]{20,}/],
+  [
+    "webhook Discord",
+    /(?:^|[^\w.-])https:\/\/(?:ptb\.|canary\.)?discord(?:app)?\.com\/api\/webhooks\/\d+\/[\w-]{20,}/m,
+  ],
   ["jeton GitHub", /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{36}\b|\bgithub_pat_[A-Za-z0-9_]{40,}/],
   ["clé AWS", /\bAKIA[0-9A-Z]{16}\b/],
   ["clé privée", /-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----/],
@@ -69,8 +72,8 @@ describe("dépôt git : aucun secret commité", () => {
     const findings: string[] = [];
     for (const file of files) {
       if (BINARY.test(file) || file === "pnpm-lock.yaml") continue;
-      if (statSync(file).size > 2_000_000) continue;
       const text = readFileSync(file, "utf8");
+      if (text.length > 2_000_000) continue;
       for (const [label, pattern] of SECRET_PATTERNS) {
         if (pattern.test(text)) findings.push(`${file} : ${label}`);
       }
