@@ -148,6 +148,18 @@ test.describe("membre", () => {
     await expectNoA11yViolations(page);
   });
 
+  test("ne voit pas l'édition des raids depuis le calendrier", async ({ page }) => {
+    await page.goto("/fr/calendrier");
+    const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    await expect(raid.getByRole("link", { name: /^Modifier/ })).toHaveCount(0);
+    await expect(raid.getByRole("link", { name: "Composer" })).toHaveCount(0);
+    // Forcer le paramètre d'URL n'ouvre pas le formulaire.
+    const href = await raid.getAttribute("id");
+    await page.goto(`/fr/calendrier?edit=${href?.replace(/^raid-/, "")}`);
+    await expect(page.getByRole("form", { name: /^Modifier le raid/ })).toHaveCount(0);
+    await expect(page.getByLabel("Date et heure (Paris)")).toHaveCount(0);
+  });
+
   test("n'accède pas à l'administration", async ({ page }) => {
     await page.goto("/fr/admin");
     await expect(page).toHaveURL(/\/fr\/compte$/);
@@ -409,6 +421,48 @@ test.describe("composition du raid", () => {
     await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
     await page.reload();
     await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
+  });
+});
+
+test.describe("édition d'un raid depuis le calendrier", () => {
+  test.use({ storageState: state("officer") });
+
+  test("un officier modifie un raid sans quitter le calendrier", async ({ page }) => {
+    await page.goto("/fr/calendrier");
+    const card = () => page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    await card()
+      .getByRole("link", { name: /^Modifier : Onyxia's Lair/ })
+      .click();
+    await expect(page).toHaveURL(/\/fr\/calendrier\?edit=[0-9a-f-]+#raid-/);
+
+    const form = page.getByRole("form", { name: /^Modifier le raid : Onyxia's Lair/ });
+    await expect(form.getByRole("combobox", { name: /^Raid/ })).toHaveValue("onyxias-lair");
+    await expect(form.getByRole("textbox", { name: "Notes" })).toHaveValue("Raid de démonstration");
+    await expectNoA11yViolations(page);
+
+    // Saisie invalide : le serveur refuse et le formulaire reste ouvert.
+    await form.getByRole("spinbutton", { name: "DPS" }).fill("40");
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.locator("main [role=alert]")).toHaveText("Saisie invalide.");
+    await expect(form).toBeVisible();
+
+    await form.getByRole("spinbutton", { name: "DPS" }).fill("29");
+    await form.getByRole("spinbutton", { name: "Tanks" }).fill("3");
+    await form
+      .getByRole("textbox", { name: "Notes" })
+      .fill("Rendez-vous devant l'instance à 20 h 45");
+    await form.getByRole("button", { name: "Enregistrer" }).click();
+    await expect(page.getByRole("status").first()).toHaveText("Raid modifié.");
+    await expect(form).toHaveCount(0);
+    await expect(card()).toContainText("Rendez-vous devant l'instance à 20 h 45");
+    await expect(card().getByRole("definition").first()).toHaveText(/\/3$/);
+
+    // Annuler referme le formulaire sans rien changer.
+    await card()
+      .getByRole("link", { name: /^Modifier : Onyxia's Lair/ })
+      .click();
+    await page.getByRole("link", { name: "Annuler", exact: true }).click();
+    await expect(page.getByRole("form", { name: /^Modifier le raid/ })).toHaveCount(0);
   });
 });
 

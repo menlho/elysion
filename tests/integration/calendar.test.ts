@@ -178,6 +178,38 @@ describe("raids", () => {
     }
   });
 
+  it("seuls officiers et admins modifient un raid, avec l'état avant et après dans l'audit", async () => {
+    const officer = await createUser(db, "officer");
+    const raid = await createRaid(db, officer, input());
+    for (const role of ["member", "pending"] as const) {
+      const actor = await createUser(db, role);
+      await expectDomainError(
+        updateRaid(db, actor, raid.id, { ...input(), notes: "Piraté" }),
+        "forbidden",
+      );
+    }
+    const admin = await createUser(db, "admin");
+    const updated = await updateRaid(db, admin, raid.id, { ...input(), notes: "Départ 20 h 45" });
+    expect(updated.notes).toBe("Départ 20 h 45");
+
+    const [log] = await db
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.targetId, raid.id))
+      .then((rows) => rows.filter((r) => r.action === "raid.update"));
+    expect(log.actorId).toBe(admin.id);
+    expect(log.before).toMatchObject({ notes: "Consommables conseillés" });
+    expect(log.after).toMatchObject({ notes: "Départ 20 h 45" });
+  });
+
+  it("refuse de modifier un raid inexistant", async () => {
+    const officer = await createUser(db, "officer");
+    await expectDomainError(
+      updateRaid(db, officer, "00000000-0000-4000-8000-000000000000", input()),
+      "not_found",
+    );
+  });
+
   it("refuse un raid inconnu ou des besoins supérieurs à sa taille", async () => {
     const officer = await createUser(db, "officer");
     await expectDomainError(

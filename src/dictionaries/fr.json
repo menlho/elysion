@@ -131,7 +131,10 @@
     "players": "joueurs",
     "timezone": "Heure de Paris",
     "notInRoster": "Tu n'es pas encore dans le roster {size}. Un officier t'y ajoutera.",
-    "withoutCharacter": "{count} sans personnage enregistré"
+    "withoutCharacter": "{count} sans personnage enregistré",
+    "edit": "Modifier",
+    "cancelEdit": "Annuler",
+    "raidUpdated": "Raid modifié."
   },
   "raidsAdmin": {
     "title": "Raid Planner",

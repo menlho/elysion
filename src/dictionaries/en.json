@@ -131,7 +131,10 @@
     "players": "players",
     "timezone": "Paris time",
     "notInRoster": "You are not in the {size} roster yet. An officer will add you.",
-    "withoutCharacter": "{count} without a saved character"
+    "withoutCharacter": "{count} without a saved character",
+    "edit": "Edit",
+    "cancelEdit": "Cancel",
+    "raidUpdated": "Raid updated."
   },
   "raidsAdmin": {
     "title": "Raid Planner",
