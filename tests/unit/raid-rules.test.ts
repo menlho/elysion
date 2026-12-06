@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  sortByRole,
   endedBefore,
   isRaidEnded,
   isSignupOpen,
@@ -53,5 +54,25 @@ describe("isRaidEnded", () => {
   });
   it("calcule la limite de début des raids terminés", () => {
     expect(endedBefore(new Date("2026-12-10T01:00:00Z"))).toEqual(startsAt);
+  });
+});
+
+describe("sortByRole", () => {
+  it("range les tanks, puis les heals, puis les DPS, en gardant l'ordre des noms", () => {
+    const lines = [
+      { name: "Aldren", role: "dps" as const },
+      { name: "Brune", role: "heal" as const },
+      { name: "Cael", role: "tank" as const },
+      { name: "Dora", role: "dps" as const },
+      { name: "Eryn", role: "tank" as const },
+    ];
+    expect(sortByRole(lines).map((l) => l.name)).toEqual([
+      "Cael",
+      "Eryn",
+      "Brune",
+      "Aldren",
+      "Dora",
+    ]);
+    expect(lines[0].name).toBe("Aldren");
   });
 });

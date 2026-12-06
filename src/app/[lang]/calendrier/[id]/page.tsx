@@ -23,6 +23,7 @@ import {
   isSignupOpen,
   notSignedUp,
   SIGNUP_STATUSES,
+  sortByRole,
   summarize,
 } from "@/server/raids/rules";
 import { signupAction, updateRaidFromCalendarAction } from "../actions";
@@ -106,7 +107,9 @@ export default async function RaidPage({
   const missingNamed = missing.filter((m) => m.main);
   const missingUnnamed = missing.length - missingNamed.length;
   const self = raidPath(lang, raid.id);
-  const present = raid.roster.filter((l) => l.status === "present");
+  // Tanks, puis heals, puis DPS (par nom dans chaque rôle).
+  const roster = sortByRole(raid.roster);
+  const present = roster.filter((l) => l.status === "present");
 
   return (
     <PageShell lang={lang} dict={dict} user={user} path={`/calendrier/${raid.id}`}>
@@ -299,10 +302,13 @@ export default async function RaidPage({
                   <span>{dict.statuses.present}</span>
                   <span>{present.length}</span>
                 </h3>
-                {/* Les présents gardent la place : deux colonnes sur grand écran pour un raid 40. */}
-                <ul className="grid gap-x-8 gap-y-1 text-sm xl:grid-cols-2">
+                {/* Les présents gardent la place : deux colonnes sur grand écran pour un raid 40, remplies de haut en bas pour garder l'ordre tanks, heals, DPS. */}
+                <ul className="gap-x-8 text-sm xl:columns-2">
                   {present.map((l) => (
-                    <li key={l.userId} className="flex justify-between gap-2">
+                    <li
+                      key={l.userId}
+                      className="mb-1 flex break-inside-avoid justify-between gap-2"
+                    >
                       <CharacterName name={l.characterName} classSlug={l.classSlug} lang={lang} />
                       <span className="font-mono text-xs text-muted">
                         {dict.combatRoles[l.role]}
@@ -341,7 +347,7 @@ export default async function RaidPage({
           {/* Bench et absents : une ligne chacun, noms séparés par des virgules. */}
           <div className="divide-y divide-line border-t border-line">
             {OTHER_STATUSES.map((status) => {
-              const lines = raid.roster.filter((l) => l.status === status);
+              const lines = roster.filter((l) => l.status === status);
               return (
                 <RosterLine key={status} label={dict.statuses[status]} count={lines.length}>
                   {lines.map((l) => (

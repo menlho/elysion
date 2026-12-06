@@ -199,6 +199,14 @@ test.describe("membre", () => {
   test("ne voit pas l'édition des raids depuis le calendrier", async ({ page }) => {
     const raid = await openRaid(page);
     await expect(raid.getByRole("timer")).toHaveText(/^Début dans /);
+    // Présents rangés par rôle : tanks, puis heals, puis DPS.
+    const present = raid.locator("section", { hasText: "Présent" }).first().locator("li");
+    await expect(present.first()).toBeVisible();
+    const order = (await present.allTextContents()).map((t) =>
+      t.endsWith("Tank") ? 0 : t.endsWith("Soigneur") ? 1 : 2,
+    );
+    expect(order).toEqual([...order].sort());
+    expect(new Set(order).size).toBeGreaterThan(1);
     await expect(raid.getByRole("link", { name: /^Modifier/ })).toHaveCount(0);
     await expect(raid.getByRole("link", { name: "Composer" })).toHaveCount(0);
     // Forcer le paramètre d'URL n'ouvre pas le formulaire.
