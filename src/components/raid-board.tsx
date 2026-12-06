@@ -130,6 +130,76 @@ export function RaidBoard({
 
   const query = search.trim().toLowerCase();
 
+  function renderColumn(status: BoardStatus, layout: "wide" | "column" | "row") {
+    const all = columns.get(status) ?? [];
+    const list =
+      status === "none" && query
+        ? all.filter((p) =>
+            `${p.userName} ${p.character?.name ?? ""}`.toLowerCase().includes(query),
+          )
+        : all;
+    const row = layout === "row";
+    return (
+      <section
+        aria-labelledby={`col-${status}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          if (over !== status) setOver(status);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
+        }}
+        onDrop={(e) => onDrop(e, status)}
+        data-layout={layout}
+        className={`bg-surface p-3 ${row ? "sm:flex sm:items-start sm:gap-4" : "md:min-h-48"} ${over === status ? "ring-1 ring-inset ring-accent" : ""}`}
+      >
+        <h2
+          id={`col-${status}`}
+          className={`flex items-baseline justify-between gap-3 font-display text-xs uppercase tracking-[0.25em] ${row ? "mb-2 shrink-0 sm:mb-0 sm:w-40 sm:pt-2" : "mb-3"}`}
+        >
+          {labels.columns[status]}
+          <span className="font-mono text-muted">{all.length}</span>
+        </h2>
+        {status === "none" && (
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={labels.search}
+            aria-label={labels.search}
+            className={`${inputClass} mb-3`}
+          />
+        )}
+        {list.length === 0 ? (
+          <p className={`text-xs text-muted ${row ? "sm:pt-2" : ""}`}>{labels.empty}</p>
+        ) : (
+          <ul
+            className={
+              row
+                ? "flex flex-1 flex-wrap gap-2"
+                : layout === "wide"
+                  ? "grid gap-2 xl:grid-cols-2"
+                  : "space-y-2"
+            }
+          >
+            {list.map((p) => (
+              <PlayerCard
+                key={p.userId}
+                player={p}
+                labels={labels}
+                chosenCharacter={chosen[p.userId]}
+                onChooseCharacter={(id) => setChosen((c) => ({ ...c, [p.userId]: id }))}
+                onMove={(target) => move(p, target)}
+                className={row ? "w-full sm:w-56" : ""}
+              />
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <p className="text-xs text-muted">{labels.dragHint}</p>
@@ -154,66 +224,15 @@ export function RaidBoard({
         {message?.text}
       </p>
 
-      <div className="grid gap-px border border-line bg-line md:grid-cols-2 xl:grid-cols-4">
-        {BOARD_COLUMNS.map((status) => {
-          const all = columns.get(status) ?? [];
-          const list =
-            status === "none" && query
-              ? all.filter((p) =>
-                  `${p.userName} ${p.character?.name ?? ""}`.toLowerCase().includes(query),
-                )
-              : all;
-          return (
-            <section
-              key={status}
-              aria-labelledby={`col-${status}`}
-              onDragOver={(e) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = "move";
-                if (over !== status) setOver(status);
-              }}
-              onDragLeave={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null);
-              }}
-              onDrop={(e) => onDrop(e, status)}
-              className={`bg-surface p-3 md:min-h-48 ${over === status ? "ring-1 ring-inset ring-accent" : ""}`}
-            >
-              <h2
-                id={`col-${status}`}
-                className="mb-3 flex items-baseline justify-between font-display text-xs uppercase tracking-[0.25em]"
-              >
-                {labels.columns[status]}
-                <span className="font-mono text-muted">{all.length}</span>
-              </h2>
-              {status === "none" && (
-                <input
-                  type="search"
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder={labels.search}
-                  aria-label={labels.search}
-                  className={`${inputClass} mb-3`}
-                />
-              )}
-              {list.length === 0 ? (
-                <p className="text-xs text-muted">{labels.empty}</p>
-              ) : (
-                <ul className="space-y-2">
-                  {list.map((p) => (
-                    <PlayerCard
-                      key={p.userId}
-                      player={p}
-                      labels={labels}
-                      chosenCharacter={chosen[p.userId]}
-                      onChooseCharacter={(id) => setChosen((c) => ({ ...c, [p.userId]: id }))}
-                      onMove={(target) => move(p, target)}
-                    />
-                  ))}
-                </ul>
-              )}
-            </section>
-          );
-        })}
+      {/* Même disposition que la page du raid : Présent large, Non inscrit en colonne,
+          Bench et Absent en lignes dessous (peu de noms, même en raid 40). */}
+      <div className="grid gap-px border border-line bg-line">
+        <div className="grid gap-px bg-line md:grid-cols-[2fr_1fr]">
+          {renderColumn("present", "wide")}
+          {renderColumn("none", "column")}
+        </div>
+        {renderColumn("bench", "row")}
+        {renderColumn("absent", "row")}
       </div>
     </div>
   );
@@ -225,7 +244,9 @@ function PlayerCard({
   chosenCharacter,
   onChooseCharacter,
   onMove,
+  className = "",
 }: {
+  className?: string;
   player: BoardPlayer;
   labels: BoardLabels;
   chosenCharacter: string | undefined;
@@ -245,7 +266,7 @@ function PlayerCard({
         e.dataTransfer.effectAllowed = "move";
       }}
       data-player={player.userId}
-      className="cursor-grab border border-line bg-bg p-2 text-sm active:cursor-grabbing"
+      className={`cursor-grab border border-line bg-bg p-2 text-sm active:cursor-grabbing ${className}`}
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className={shown ? classTextColor(shown.classSlug) : "text-muted"}>{name}</span>
