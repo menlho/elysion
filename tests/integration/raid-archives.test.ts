@@ -8,6 +8,7 @@ import {
   deleteRaid,
   listArchivedRaids,
   listEndedRaids,
+  getRaidShare,
   listUpcomingRaids,
   setRaidArchived,
   setRaidReviewNote,
@@ -99,6 +100,7 @@ describe("raids terminés et archives", () => {
     expect(ids(await listUpcomingRaids(db, { now, includeCancelled: true }))).not.toContain(
       raid.id,
     );
+    expect(await getRaidShare(db, raid.shareCode)).toBeNull();
     const archived = await listArchivedRaids(db);
     expect(ids(archived)).toContain(raid.id);
     expect(archived.find((r) => r.id === raid.id)?.archivedAt).toEqual(now);
@@ -106,6 +108,7 @@ describe("raids terminés et archives", () => {
     await setRaidArchived(db, officer, raid.id, false, now);
     expect(ids(await listArchivedRaids(db))).not.toContain(raid.id);
     expect(ids(await listEndedRaids(db, { now }))).toContain(raid.id);
+    expect(await getRaidShare(db, raid.shareCode)).toMatchObject({ id: raid.id });
 
     const actions = (await db.select().from(auditLog).where(eq(auditLog.targetId, raid.id))).map(
       (a) => a.action,

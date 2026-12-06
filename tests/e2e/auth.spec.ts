@@ -160,6 +160,71 @@ test.describe("membre", () => {
     await expect(page.getByLabel("Date et heure (Paris)")).toHaveCount(0);
   });
 
+  test("copie le lien court d'un raid, dont l'aperçu Discord donne nom, date et inscrits", async ({
+    page,
+    context,
+    playwright,
+    baseURL,
+  }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/fr/calendrier");
+    const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    await raid.getByRole("button", { name: /^Copier le lien de partage : Onyxia's Lair/ }).click();
+    await expect(raid.getByRole("status")).toHaveText(
+      "Lien copié. Colle-le sur Discord pour partager le raid.",
+    );
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(link).toMatch(/^http:\/\/localhost:\d+\/r\/[0-9a-z]{8}$/);
+    await expectNoA11yViolations(page);
+
+    // Le robot Discord, sans session, reçoit les métadonnées Open Graph du raid.
+    const bot = await playwright.request.newContext({
+      baseURL,
+      storageState: { cookies: [], origins: [] },
+    });
+    const response = await bot.get(new URL(link).pathname, {
+      headers: {
+        "user-agent": "Mozilla/5.0 (compatible; Discordbot/2.0; +https://discordapp.com)",
+      },
+    });
+    expect(response.ok()).toBe(true);
+    expect(response.url()).toMatch(/\/fr\/r\/[0-9a-z]{8}$/);
+    const html = await response.text();
+    expect(html).toContain('<meta property="og:title" content="Onyxia&#x27;s Lair · Elysion"/>');
+    expect(html).toMatch(
+      /<meta property="og:description" content="[^"]+\(heure de Paris\) · \d+ inscrits \/ 40"\/>/,
+    );
+    expect(html).not.toContain("Korvash");
+    await bot.dispose();
+
+    // Un membre connecté qui ouvre le lien arrive sur le raid dans le calendrier.
+    await page.goto(new URL(link).pathname);
+    await expect(page).toHaveURL(/\/fr\/calendrier#raid-[0-9a-f-]+$/);
+  });
+
+  test("un visiteur qui ouvre le lien voit le raid sans les joueurs", async ({ page, browser }) => {
+    await page.goto("/fr/calendrier");
+    const code = await page
+      .getByRole("button", { name: /^Copier le lien de partage : Onyxia's Lair/ })
+      .first()
+      .getAttribute("data-share-code");
+    const visitor = await browser.newContext({
+      locale: "fr-FR",
+      storageState: { cookies: [], origins: [] },
+    });
+    const tab = await visitor.newPage();
+    await tab.goto(`/r/${code}`);
+    await expect(tab).toHaveURL(new RegExp(`/fr/r/${code}$`));
+    await expect(tab.getByRole("heading", { level: 1, name: "Onyxia's Lair" })).toBeVisible();
+    await expect(tab.getByText(/\d+ inscrits \/ 40/)).toBeVisible();
+    await expect(tab.getByText("Korvash")).toHaveCount(0);
+    await expect(tab.getByRole("link", { name: "Se connecter pour s'inscrire" })).toBeVisible();
+    await expectNoA11yViolations(tab);
+    await tab.goto("/fr/r/zzzzzzzz");
+    await expect(tab.getByRole("heading", { name: /Page introuvable/ })).toBeVisible();
+    await visitor.close();
+  });
+
   test("n'accède pas à l'administration", async ({ page }) => {
     await page.goto("/fr/admin");
     await expect(page).toHaveURL(/\/fr\/compte$/);

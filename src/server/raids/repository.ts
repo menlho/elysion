@@ -7,6 +7,7 @@ import type { Database } from "@/server/db";
 import { character, raidEvent, signup, user } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 import { isInRoster } from "@/server/rosters/repository";
+import { countSignedUp, isShareCode } from "@/lib/raids/share";
 import { endedBefore, isRaidEnded, isSignupOpen, type SignupStatus } from "./rules";
 
 type Actor = { id: string; role: "pending" | "member" | "officer" | "admin" };
@@ -314,4 +315,38 @@ export async function deleteRaid(database: Database, actor: Actor, id: string) {
 export async function getRaid(database: Database, id: string) {
   const [row] = await database.select().from(raidEvent).where(eq(raidEvent.id, id)).limit(1);
   return row ?? null;
+}
+
+export type RaidShare = {
+  id: string;
+  instanceSlug: string;
+  startsAt: Date;
+  status: "scheduled" | "cancelled";
+  /** Présents + bench. */
+  signedUp: number;
+};
+
+/**
+ * Données publiques d'un raid partagé par lien court : jamais de nom de joueur,
+ * seulement le raid, sa date et le nombre d'inscrits.
+ */
+export async function getRaidShare(database: Database, code: string): Promise<RaidShare | null> {
+  if (!isShareCode(code)) return null;
+  const [event] = await database
+    .select({
+      id: raidEvent.id,
+      instanceSlug: raidEvent.instanceSlug,
+      startsAt: raidEvent.startsAt,
+      status: raidEvent.status,
+    })
+    .from(raidEvent)
+    // Un raid archivé n'est plus visible que dans les archives du panel.
+    .where(and(eq(raidEvent.shareCode, code), isNull(raidEvent.archivedAt)))
+    .limit(1);
+  if (!event) return null;
+  const statuses = await database
+    .select({ status: signup.status })
+    .from(signup)
+    .where(eq(signup.eventId, event.id));
+  return { ...event, signedUp: countSignedUp(statuses.map((s) => s.status)) };
 }

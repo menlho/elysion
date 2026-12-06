@@ -1,7 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { eq } from "drizzle-orm";
 import type { Database } from "@/server/db";
-import { auditLog, character, signup } from "@/server/db/schema";
+import { auditLog, character, raidEvent, signup } from "@/server/db/schema";
+import { isShareCode } from "@/lib/raids/share";
 import { DomainError } from "@/server/errors";
 import {
   saveImportedCharacters,
@@ -10,6 +11,7 @@ import {
 } from "@/server/characters/repository";
 import {
   createRaid,
+  getRaidShare,
   listUpcomingRaids,
   setRaidCancelled,
   updateRaid,
@@ -357,6 +359,93 @@ describe("inscriptions", () => {
       }),
       "character_not_owned",
     );
+  });
+});
+
+describe("lien court de partage", () => {
+  it("chaque raid reçoit un code unique, stable à la modification", async () => {
+    const officer = await createUser(db, "officer");
+    const input = {
+      instanceSlug: "onyxias-lair",
+      startsAt: tomorrow(),
+      needTank: 1,
+      needHeal: 1,
+      needDps: 1,
+      notes: null,
+    };
+    const a = await createRaid(db, officer, input);
+    const b = await createRaid(db, officer, input);
+    expect(isShareCode(a.shareCode)).toBe(true);
+    expect(a.shareCode).not.toBe(b.shareCode);
+    const updated = await updateRaid(db, officer, a.id, { ...input, notes: "Modifié" });
+    expect(updated.shareCode).toBe(a.shareCode);
+  });
+
+  it("donne le raid, sa date et ses inscrits (présents + bench), sans nom de joueur", async () => {
+    const officer = await createUser(db, "officer");
+    const startsAt = tomorrow();
+    const raid = await createRaid(db, officer, {
+      instanceSlug: "barrow-deeps",
+      startsAt,
+      needTank: 1,
+      needHeal: 1,
+      needDps: 1,
+      notes: "Secret",
+    });
+    for (const [i, status] of (["present", "bench", "absent"] as const).entries()) {
+      const member = await createUser(db, "member");
+      const id = `share-${i}-${Math.floor(Math.random() * 1e9)}`;
+      const [char] = await saveImportedCharacters(
+        db,
+        member.id,
+        [imported(id)],
+        [{ bnetId: id, role: "dps" }],
+        id,
+      );
+      await addToRoster(db, member.id, 10);
+      await upsertSignup(db, member, {
+        eventId: raid.id,
+        characterId: char.id,
+        status,
+        comment: null,
+      });
+    }
+
+    const share = await getRaidShare(db, raid.shareCode);
+    expect(share).toEqual({
+      id: raid.id,
+      instanceSlug: "barrow-deeps",
+      startsAt,
+      status: "scheduled",
+      signedUp: 2,
+    });
+
+    await setRaidCancelled(db, officer, raid.id, true);
+    expect((await getRaidShare(db, raid.shareCode))?.status).toBe("cancelled");
+  });
+
+  it("renvoie null pour un code inconnu ou mal formé", async () => {
+    expect(await getRaidShare(db, "zzzzzzzz")).toBeNull();
+    expect(await getRaidShare(db, "' or 1=1 --")).toBeNull();
+  });
+
+  it("refuse deux raids avec le même code", async () => {
+    const officer = await createUser(db, "officer");
+    const raid = await createRaid(db, officer, {
+      instanceSlug: "barrow-deeps",
+      startsAt: tomorrow(),
+      needTank: 0,
+      needHeal: 0,
+      needDps: 0,
+      notes: null,
+    });
+    await expect(
+      db.insert(raidEvent).values({
+        instanceSlug: "barrow-deeps",
+        startsAt: tomorrow(),
+        shareCode: raid.shareCode,
+      }),
+    ).rejects.toThrow();
   });
 });
 

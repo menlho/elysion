@@ -134,7 +134,10 @@
     "withoutCharacter": "{count} without a saved character",
     "edit": "Edit",
     "cancelEdit": "Cancel",
-    "raidUpdated": "Raid updated."
+    "raidUpdated": "Raid updated.",
+    "share": "Copy share link",
+    "shareCopied": "Link copied. Paste it on Discord to share the raid.",
+    "shareFailed": "Could not copy. Link to copy: {url}"
   },
   "raidsAdmin": {
     "title": "Raid Planner",
@@ -383,5 +386,14 @@
     "eyebrow": "Account",
     "title": "Settings",
     "linkFromProfile": "Edit my settings"
+  },
+  "share": {
+    "eyebrow": "Shared raid",
+    "signedUp": "{count} signed up / {size}",
+    "cancelled": "Cancelled",
+    "timezone": "Paris time",
+    "open": "Open the calendar",
+    "signIn": "Sign in to sign up",
+    "past": "This raid is over."
   }
 }

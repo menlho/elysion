@@ -1,5 +1,5 @@
 {
-  "id": "e80113c7-a292-4e5c-9bf1-7b61e785e043",
+  "id": "83953660-3c5b-40fe-b21f-ef6049662c25",
   "prevId": "0d56c709-e558-4595-afea-0b84dc6cb500",
   "version": "7",
   "dialect": "postgresql",
@@ -722,23 +722,17 @@
           "notNull": true,
           "default": "'scheduled'"
         },
-        "review_note": {
-          "name": "review_note",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "archived_at": {
-          "name": "archived_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "created_by": {
           "name": "created_by",
           "type": "text",
           "primaryKey": false,
           "notNull": false
+        },
+        "share_code": {
+          "name": "share_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
         },
         "created_at": {
           "name": "created_at",
@@ -767,6 +761,21 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "raid_event_share_code_uq": {
+          "name": "raid_event_share_code_uq",
+          "columns": [
+            {
+              "expression": "share_code",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}

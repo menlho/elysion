@@ -2,6 +2,7 @@ import { hasRole } from "@/lib/auth/roles";
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
 import { RaidFields } from "@/components/raid-fields";
+import { ShareRaidButton } from "@/components/share-raid-button";
 import {
   buttonClass,
   CharacterName,
@@ -91,12 +92,23 @@ export default async function CalendarPage({
             >
               <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-4 sm:px-6">
                 <div>
-                  <h2
-                    id={`raid-title-${raid.id}`}
-                    className="font-display text-lg uppercase tracking-[0.2em]"
-                  >
-                    {instance?.name ?? raid.instanceSlug}
-                  </h2>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <h2
+                      id={`raid-title-${raid.id}`}
+                      className="font-display text-lg uppercase tracking-[0.2em]"
+                    >
+                      {instance?.name ?? raid.instanceSlug}
+                    </h2>
+                    <ShareRaidButton
+                      code={raid.shareCode}
+                      raidLabel={raidLabel}
+                      labels={{
+                        share: dict.calendar.share,
+                        copied: dict.calendar.shareCopied,
+                        failed: dict.calendar.shareFailed,
+                      }}
+                    />
+                  </div>
                   <p className="mt-1 font-mono text-sm text-muted first-letter:uppercase">
                     {formatRaidDate(raid.startsAt, lang)} · {instance?.size} {dict.calendar.players}
                   </p>
