@@ -1,9 +1,13 @@
 import { and, eq, inArray, notInArray } from "drizzle-orm";
-import { isRoleAllowed, type CombatRole } from "@/lib/game/classes";
+import { hasRole, type UserRole } from "@/lib/auth/roles";
+import { canEditCharacterRole, isRoleAllowed, type CombatRole } from "@/lib/game/classes";
+import { writeAudit } from "@/server/audit";
 import type { Database } from "@/server/db";
-import { character } from "@/server/db/schema";
+import { character, user } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 import type { ImportedCharacter } from "@/server/integrations/battlenet";
+
+type Actor = { id: string; role: UserRole };
 
 export type CharacterSelection = { bnetId: string; role: CombatRole };
 
@@ -85,18 +89,55 @@ export async function saveImportedCharacters(
   return listCharacters(database, userId);
 }
 
+/**
+ * Change le rôle de combat d'un personnage, dans la limite de ce que sa classe permet.
+ * Le propriétaire peut toujours le faire ; un officier ou un admin le fait pour un membre
+ * actif de la guilde, et l'action est alors tracée dans l'audit.
+ */
 export async function setCharacterRole(
   database: Database,
-  userId: string,
+  actor: Actor,
   characterId: string,
   role: CombatRole,
 ) {
-  const [row] = await database
-    .select()
-    .from(character)
-    .where(and(eq(character.id, characterId), eq(character.userId, userId)))
-    .limit(1);
-  if (!row) throw new DomainError("character_not_owned");
-  if (!isRoleAllowed(row.classSlug, role)) throw new DomainError("invalid_role");
-  await database.update(character).set({ role }).where(eq(character.id, characterId));
+  await database.transaction(async (tx) => {
+    const [row] = await tx
+      .select({
+        id: character.id,
+        userId: character.userId,
+        name: character.name,
+        classSlug: character.classSlug,
+        role: character.role,
+        ownerRole: user.role,
+        ownerStatus: user.status,
+      })
+      .from(character)
+      .innerJoin(user, eq(user.id, character.userId))
+      .where(eq(character.id, characterId))
+      .for("update", { of: character })
+      .limit(1);
+    if (!row) throw new DomainError("not_found");
+    const own = row.userId === actor.id;
+    if (!canEditCharacterRole({ actorId: actor.id, actorRole: actor.role, ownerId: row.userId })) {
+      throw new DomainError("character_not_owned");
+    }
+    if (!own) {
+      if (row.ownerStatus !== "active") throw new DomainError("not_active");
+      if (!hasRole(row.ownerRole, "member")) throw new DomainError("forbidden");
+    }
+    if (!isRoleAllowed(row.classSlug, role)) throw new DomainError("invalid_role");
+    if (row.role === role) return;
+
+    await tx.update(character).set({ role }).where(eq(character.id, row.id));
+    if (!own) {
+      await writeAudit(tx, {
+        actorId: actor.id,
+        action: "character.set_role",
+        targetType: "character",
+        targetId: row.id,
+        before: { userId: row.userId, name: row.name, role: row.role },
+        after: { userId: row.userId, name: row.name, role },
+      });
+    }
+  });
 }

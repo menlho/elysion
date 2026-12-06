@@ -1,12 +1,13 @@
 "use server";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { parseCharacterRoleForm } from "@/lib/characters/schema";
 import { COMBAT_ROLES } from "@/lib/game/classes";
 import { parseProfessionsForm } from "@/lib/game/professions";
 import { runAction, langFrom } from "@/server/action-utils";
 import { getBattlenetAccessToken } from "@/server/auth/battlenet";
 import { getViewAs, requireActionRole } from "@/server/auth/session";
-import { saveImportedCharacters } from "@/server/characters/repository";
+import { saveImportedCharacters, setCharacterRole } from "@/server/characters/repository";
 import { db } from "@/server/db";
 import { DomainError } from "@/server/errors";
 import { fetchForeverCharacters } from "@/server/integrations/battlenet";
@@ -66,5 +67,16 @@ export async function saveProfessionsAction(formData: FormData) {
     const parsed = parseProfessionsForm(formData);
     if (!parsed.success) throw new DomainError("invalid_input");
     await saveProfessions(db(), current.id, parsed.data);
+  });
+}
+
+/** Le joueur change le rôle d'un de ses personnages, sans repasser par Battle.net. */
+export async function setOwnCharacterRoleAction(formData: FormData) {
+  const lang = langFrom(formData);
+  await runAction(`/${lang}/compte/parametres`, async () => {
+    const current = await requireActionRole("pending");
+    const parsed = parseCharacterRoleForm(formData);
+    if (!parsed.success) throw new DomainError("invalid_input");
+    await setCharacterRole(db(), current, parsed.data.characterId, parsed.data.role);
   });
 }

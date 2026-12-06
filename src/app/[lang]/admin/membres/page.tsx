@@ -9,6 +9,7 @@ import {
   Panel,
   subtleButtonClass,
 } from "@/components/ui";
+import { CharacterRoleForm } from "@/components/character-role-form";
 import { RosterBadges } from "@/components/roster-badges";
 import { adminDiscordIds, serverEnv } from "@/env";
 import { findOwnerIds } from "@/server/members/owners";
@@ -24,7 +25,7 @@ import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
 import { listAllUsers } from "@/server/members/repository";
-import { moderateAction, setRoleAction, setRostersAction } from "./actions";
+import { moderateAction, setCharacterRoleAction, setRoleAction, setRostersAction } from "./actions";
 
 export default async function MembersAdminPage({
   params,
@@ -48,6 +49,7 @@ export default async function MembersAdminPage({
         <PageTitle eyebrow={dict.nav.admin}>{t.title}</PageTitle>
         <p className="text-sm text-muted">{t.intro}</p>
         <p className="text-xs text-muted">{t.moderationHelp}</p>
+        <p className="text-xs text-muted">{t.combatRoleHelp}</p>
         {ok && <Notice tone="ok">{t.saved}</Notice>}
         {err && <Notice tone="error">{err}</Notice>}
 
@@ -131,6 +133,22 @@ export default async function MembersAdminPage({
                       </span>
                     )}
                   </div>
+                  {u.status === "active" && hasRole(u.role, "member") && u.main && (
+                    <div className="flex flex-wrap items-center gap-3">
+                      <span className="font-mono text-xs uppercase tracking-widest text-muted">
+                        {t.combatRole}
+                      </span>
+                      <CharacterRoleForm
+                        action={setCharacterRoleAction}
+                        lang={lang}
+                        characterId={u.main.id}
+                        characterName={u.main.name}
+                        classSlug={u.main.classSlug}
+                        role={u.main.role}
+                        labels={{ role: t.combatRole, apply: t.apply, roles: dict.combatRoles }}
+                      />
+                    </div>
+                  )}
                   {u.status === "active" && hasRole(u.role, "member") && (
                     <form
                       action={setRostersAction}

@@ -113,7 +113,9 @@
     "applyLink": "Send or track my application",
     "kicked": "You have been removed from the roster. You can send a new application.",
     "welcome": "Signed in. Welcome back, {name}!",
-    "welcomePending": "Signed in. Welcome, {name}! Your account is created: send your application whenever you like, an officer will review it."
+    "welcomePending": "Signed in. Welcome, {name}! Your account is created: send your application whenever you like, an officer will review it.",
+    "combatRole": "Raid role",
+    "applyRole": "Apply"
   },
   "calendar": {
     "title": "Raid calendar",
@@ -196,7 +198,9 @@
     "rosters": "Rosters",
     "rostersOf": "{name}'s rosters",
     "saveRosters": "Save rosters",
-    "discord": "Discord:"
+    "discord": "Discord:",
+    "combatRole": "Raid role",
+    "combatRoleHelp": "Applies to the main, within its class: a mage stays DPS, a paladin can switch to tank, healer or DPS."
   },
   "errors": {
     "forbidden": "Action not allowed.",

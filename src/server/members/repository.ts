@@ -83,9 +83,11 @@ export async function listAllUsers(database: Database) {
   const mains = await database
     .select({
       userId: character.userId,
+      id: character.id,
       name: character.name,
       classSlug: character.classSlug,
       level: character.level,
+      role: character.role,
     })
     .from(character)
     .where(eq(character.isMain, true));

@@ -5,7 +5,9 @@ import { runAction, langFrom } from "@/server/action-utils";
 import { requireActionRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { DomainError } from "@/server/errors";
+import { parseCharacterRoleForm } from "@/lib/characters/schema";
 import { rosterSizesSchema } from "@/lib/rosters";
+import { setCharacterRole } from "@/server/characters/repository";
 import { adminDiscordIds, serverEnv } from "@/env";
 import { findOwnerIds } from "@/server/members/owners";
 import { moderateUser, setUserRole } from "@/server/members/repository";
@@ -51,5 +53,16 @@ export async function setRostersAction(formData: FormData) {
       });
     if (!parsed.success) throw new DomainError("invalid_input");
     await setUserRosters(db(), current, parsed.data.userId, parsed.data.rosters);
+  });
+}
+
+/** Rôle de combat du main d'un joueur, changé par un officier ou un admin. */
+export async function setCharacterRoleAction(formData: FormData) {
+  const lang = langFrom(formData);
+  await runAction(`/${lang}/admin/membres`, async () => {
+    const current = await requireActionRole("officer");
+    const parsed = parseCharacterRoleForm(formData);
+    if (!parsed.success) throw new DomainError("invalid_input");
+    await setCharacterRole(db(), current, parsed.data.characterId, parsed.data.role);
   });
 }
