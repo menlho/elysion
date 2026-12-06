@@ -114,7 +114,9 @@
     "applyLink": "Envoyer ou suivre ma candidature",
     "kicked": "Tu as été retiré du roster. Tu peux envoyer une nouvelle candidature.",
     "welcome": "Connexion réussie. Bon retour, {name} !",
-    "welcomePending": "Connexion réussie. Bienvenue, {name} ! Ton compte est créé : envoie ta candidature quand tu veux, un officier la validera."
+    "welcomePending": "Connexion réussie. Bienvenue, {name} ! Ton compte est créé : envoie ta candidature quand tu veux, un officier la validera.",
+    "combatRole": "Rôle en raid",
+    "applyRole": "Appliquer"
   },
   "calendar": {
     "title": "Calendrier de raid",
@@ -202,7 +204,9 @@
     "rosters": "Rosters",
     "rostersOf": "Rosters de {name}",
     "saveRosters": "Enregistrer les rosters",
-    "discord": "Discord :"
+    "discord": "Discord :",
+    "combatRole": "Rôle en raid",
+    "combatRoleHelp": "Applicable au main, dans la limite de sa classe : un mage reste DPS, un paladin peut passer tank, soigneur ou DPS."
   },
   "errors": {
     "forbidden": "Action non autorisée.",

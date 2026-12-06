@@ -1,3 +1,5 @@
+import { hasRole, type UserRole } from "@/lib/auth/roles";
+
 /** Classes jouables, couleurs officielles et rôles possibles en raid. */
 export type CombatRole = "tank" | "heal" | "dps";
 
@@ -81,4 +83,23 @@ export function defaultRole(classSlug: string): CombatRole {
 
 export function isRoleAllowed(classSlug: string, role: CombatRole): boolean {
   return classBySlug(classSlug)?.roles.includes(role) ?? false;
+}
+
+/** Rôles possibles pour une classe ; une classe inconnue n'en propose aucun. */
+export function rolesFor(classSlug: string): readonly CombatRole[] {
+  return classBySlug(classSlug)?.roles ?? [];
+}
+
+/** Un rôle n'est modifiable que si la classe en propose plusieurs (un mage reste DPS). */
+export function hasRoleChoice(classSlug: string): boolean {
+  return rolesFor(classSlug).length > 1;
+}
+
+/** Le propriétaire change le rôle de ses personnages ; un officier ou un admin, celui de tous. */
+export function canEditCharacterRole(params: {
+  actorId: string;
+  actorRole: UserRole;
+  ownerId: string;
+}): boolean {
+  return params.actorId === params.ownerId || hasRole(params.actorRole, "officer");
 }

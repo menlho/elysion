@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { LinkBattlenetButton } from "@/components/auth-buttons";
 import { PageShell } from "@/components/page-shell";
 import { ProfessionsForm } from "@/components/professions-form";
+import { CharacterRoleForm } from "@/components/character-role-form";
 import { buttonClass, CharacterName, inputClass, Notice, PageTitle, Panel } from "@/components/ui";
 import { serverEnv } from "@/env";
 import { classBySlug, defaultRole } from "@/lib/game/classes";
@@ -14,7 +15,7 @@ import { fetchForeverCharacters, type ImportedCharacter } from "@/server/integra
 import { fetchCharacterProfile } from "@/server/integrations/character-profile";
 import { blizzardCredentials } from "@/server/integrations/blizzard-token";
 import { loadProfile } from "@/server/profile/repository";
-import { saveCharactersAction, saveProfessionsAction } from "../actions";
+import { saveCharactersAction, saveProfessionsAction, setOwnCharacterRoleAction } from "../actions";
 
 /** Paramètres du compte : métiers, liaison Battle.net et choix des personnages. */
 export default async function SettingsPage({
@@ -113,12 +114,31 @@ export default async function SettingsPage({
               ) : (
                 <ul className="divide-y divide-line">
                   {saved.map((c) => (
-                    <li key={c.id} className="flex items-center justify-between py-2 text-sm">
-                      <CharacterName name={c.name} classSlug={c.classSlug} lang={lang} />
-                      <span className="font-mono text-xs text-muted">
-                        {dict.combatRoles[c.role]}
-                        {c.isMain && ` · ${dict.account.main}`}
+                    <li
+                      key={c.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm"
+                    >
+                      <span>
+                        <CharacterName name={c.name} classSlug={c.classSlug} lang={lang} />
+                        {c.isMain && (
+                          <span className="font-mono text-xs text-muted">
+                            {` · ${dict.account.main}`}
+                          </span>
+                        )}
                       </span>
+                      <CharacterRoleForm
+                        action={setOwnCharacterRoleAction}
+                        lang={lang}
+                        characterId={c.id}
+                        characterName={c.name}
+                        classSlug={c.classSlug}
+                        role={c.role}
+                        labels={{
+                          role: dict.account.combatRole,
+                          apply: dict.account.applyRole,
+                          roles: dict.combatRoles,
+                        }}
+                      />
                     </li>
                   ))}
                 </ul>

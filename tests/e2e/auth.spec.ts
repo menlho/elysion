@@ -501,9 +501,53 @@ test.describe("officier", () => {
     await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
     // L'admin n'est pas modifiable par un officier.
     await expect(
-      page.getByRole("listitem").filter({ hasText: "Admin Test" }).getByRole("combobox"),
+      page
+        .getByRole("listitem")
+        .filter({ hasText: "Admin Test" })
+        .getByRole("combobox", { name: "Rôle Admin Test", exact: true }),
     ).toHaveCount(0);
     await expectNoA11yViolations(page);
+  });
+});
+
+test.describe("rôle en raid", () => {
+  test.use({ storageState: state("officer") });
+
+  test("un officier change le rôle d'un joueur selon sa classe", async ({ page }) => {
+    await page.goto("/fr/admin/membres");
+    // Un mage ne peut que DPS : rôle affiché, rien à choisir.
+    const mage = page.getByRole("listitem").filter({ hasText: "Membre Test" });
+    await expect(mage.getByRole("combobox", { name: /^Rôle en raid/ })).toHaveCount(0);
+    await expect(mage.getByText("DPS", { exact: true })).toBeVisible();
+
+    // Un guerrier passe de tank à DPS, puis revient tank.
+    const warrior = page.getByRole("combobox", { name: "Rôle en raid Aldren" });
+    await expect(warrior.locator("option")).toHaveText(["Tank", "DPS"]);
+    await expect(warrior).toHaveValue("tank");
+    await warrior.selectOption("dps");
+    await page.getByRole("button", { name: "Appliquer : Rôle en raid Aldren" }).click();
+    await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
+    await expect(page.getByRole("combobox", { name: "Rôle en raid Aldren" })).toHaveValue("dps");
+    await expectNoA11yViolations(page);
+
+    await page.getByRole("combobox", { name: "Rôle en raid Aldren" }).selectOption("tank");
+    await page.getByRole("button", { name: "Appliquer : Rôle en raid Aldren" }).click();
+    await expect(page.getByRole("combobox", { name: "Rôle en raid Aldren" })).toHaveValue("tank");
+  });
+
+  test("le joueur change le rôle de son propre personnage", async ({ page }) => {
+    await page.goto("/fr/compte/parametres");
+    const priest = page.getByRole("combobox", { name: "Rôle en raid Sylwen" });
+    await expect(priest.locator("option")).toHaveText(["Soigneur", "DPS"]);
+    await priest.selectOption("dps");
+    await page.getByRole("button", { name: "Appliquer : Rôle en raid Sylwen" }).click();
+    await expect(page).toHaveURL(/\/fr\/compte\/parametres\?ok=1$/);
+    await expect(page.getByRole("combobox", { name: "Rôle en raid Sylwen" })).toHaveValue("dps");
+    await expectNoA11yViolations(page);
+
+    await page.getByRole("combobox", { name: "Rôle en raid Sylwen" }).selectOption("heal");
+    await page.getByRole("button", { name: "Appliquer : Rôle en raid Sylwen" }).click();
+    await expect(page.getByRole("combobox", { name: "Rôle en raid Sylwen" })).toHaveValue("heal");
   });
 });
 
@@ -807,7 +851,10 @@ test.describe("admin", () => {
       "Officier",
     ]);
     await expect(
-      page.getByRole("listitem").filter({ hasText: "(toi)" }).getByRole("combobox"),
+      page
+        .getByRole("listitem")
+        .filter({ hasText: "(toi)" })
+        .getByRole("combobox", { name: "Rôle Admin Test", exact: true }),
     ).toHaveCount(0);
   });
 });

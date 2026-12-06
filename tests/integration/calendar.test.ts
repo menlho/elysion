@@ -144,9 +144,9 @@ describe("personnages", () => {
       [{ bnetId: "600", role: "dps" }],
       "600",
     );
-    await setCharacterRole(db, owner.id, c.id, "heal");
+    await setCharacterRole(db, owner, c.id, "heal");
     expect((await listCharacters(db, owner.id))[0].role).toBe("heal");
-    await expectDomainError(setCharacterRole(db, other.id, c.id, "tank"), "character_not_owned");
+    await expectDomainError(setCharacterRole(db, other, c.id, "tank"), "character_not_owned");
   });
 });
 
