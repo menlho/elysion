@@ -72,7 +72,8 @@
     "intro": "Connecte-toi avec ton compte Discord. Un officier validera ensuite ton compte pour l'accès au calendrier.",
     "discord": "Se connecter avec Discord",
     "unavailable": "La connexion Discord n'est pas encore configurée.",
-    "error": "La connexion a échoué. Réessaie."
+    "error": "La connexion a échoué. Réessaie.",
+    "raidInvite": "Ce raid est réservé aux membres d'Elysion. Connecte-toi avec Discord pour voir son détail et t'inscrire : tu reviendras directement sur le raid."
   },
   "roles": {
     "pending": "En attente",
@@ -137,7 +138,12 @@
     "raidUpdated": "Raid modifié.",
     "share": "Copier le lien de partage",
     "shareCopied": "Lien copié. Colle-le sur Discord pour partager le raid.",
-    "shareFailed": "Copie impossible. Lien à copier : {url}"
+    "shareFailed": "Copie impossible. Lien à copier : {url}",
+    "back": "Retour au calendrier",
+    "myStatus": "Mon statut",
+    "signups": "Inscriptions",
+    "ended": "Ce raid est terminé : les inscriptions sont fermées.",
+    "cancelledRaid": "Ce raid est annulé."
   },
   "raidsAdmin": {
     "title": "Raid Planner",
@@ -392,8 +398,10 @@
     "signedUp": "{count} inscrits / {size}",
     "cancelled": "Annulé",
     "timezone": "heure de Paris",
-    "open": "Voir le calendrier",
     "signIn": "Se connecter pour s'inscrire",
-    "past": "Ce raid est terminé."
+    "past": "Ce raid est terminé.",
+    "membersOnly": "Le détail du raid et les inscriptions sont réservés aux membres de la guilde.",
+    "pending": "Ton compte attend encore la validation d'un officier. Tu pourras t'inscrire aux raids dès qu'il sera accepté.",
+    "account": "Voir mon compte"
   }
 }

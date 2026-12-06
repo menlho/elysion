@@ -72,7 +72,8 @@
     "intro": "Sign in with your Discord account. An officer will then approve your account for calendar access.",
     "discord": "Sign in with Discord",
     "unavailable": "Discord sign-in is not configured yet.",
-    "error": "Sign-in failed. Please try again."
+    "error": "Sign-in failed. Please try again.",
+    "raidInvite": "This raid is reserved for Elysion members. Sign in with Discord to see its details and sign up: you will come straight back to the raid."
   },
   "roles": {
     "pending": "Pending",
@@ -137,7 +138,12 @@
     "raidUpdated": "Raid updated.",
     "share": "Copy share link",
     "shareCopied": "Link copied. Paste it on Discord to share the raid.",
-    "shareFailed": "Could not copy. Link to copy: {url}"
+    "shareFailed": "Could not copy. Link to copy: {url}",
+    "back": "Back to the calendar",
+    "myStatus": "My status",
+    "signups": "Sign-ups",
+    "ended": "This raid is over: sign-ups are closed.",
+    "cancelledRaid": "This raid is cancelled."
   },
   "raidsAdmin": {
     "title": "Raid Planner",
@@ -392,8 +398,10 @@
     "signedUp": "{count} signed up / {size}",
     "cancelled": "Cancelled",
     "timezone": "Paris time",
-    "open": "Open the calendar",
     "signIn": "Sign in to sign up",
-    "past": "This raid is over."
+    "past": "This raid is over.",
+    "membersOnly": "Raid details and sign-ups are reserved for guild members.",
+    "pending": "Your account is still waiting for an officer's approval. You can sign up for raids as soon as it is accepted.",
+    "account": "View my account"
   }
 }

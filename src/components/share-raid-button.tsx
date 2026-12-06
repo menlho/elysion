@@ -6,15 +6,21 @@ export type ShareRaidLabels = { share: string; copied: string; failed: string };
 
 const MESSAGE_MS = 4000;
 
-/** Icône chaîne : copie le lien court du raid dans le presse-papier et l'annonce. */
+/**
+ * Icône chaîne : copie le lien court du raid dans le presse-papier et l'annonce.
+ * `placement="below"` affiche le message sous l'icône, par-dessus la page, sans décaler
+ * une ligne de liste.
+ */
 export function ShareRaidButton({
   code,
   raidLabel,
   labels,
+  placement = "inline",
 }: {
   code: string;
   raidLabel: string;
   labels: ShareRaidLabels;
+  placement?: "inline" | "below";
 }) {
   const [message, setMessage] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -38,7 +44,7 @@ export function ShareRaidButton({
   }
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-2">
+    <span className="relative inline-flex flex-wrap items-center gap-2">
       <button
         type="button"
         onClick={copy}
@@ -67,7 +73,7 @@ export function ShareRaidButton({
         aria-live="polite"
         className={
           message
-            ? `animate-enter break-all border px-2 py-1 font-mono text-xs normal-case tracking-normal ${message.tone === "ok" ? "border-accent text-accent" : "border-warn text-warn"}`
+            ? `animate-enter break-all border px-2 py-1 font-mono text-xs normal-case tracking-normal ${message.tone === "ok" ? "border-accent text-accent" : "border-warn text-warn"} ${placement === "below" ? "absolute right-0 top-full z-20 mt-2 w-max max-w-72 bg-bg" : ""}`
             : "sr-only"
         }
       >

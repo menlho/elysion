@@ -317,6 +317,24 @@ export async function getRaid(database: Database, id: string) {
   return row ?? null;
 }
 
+/**
+ * Un raid avec son roster, pour sa page détaillée du calendrier.
+ * Un raid archivé n'est plus visible que dans les archives du panel.
+ */
+export async function getRaidWithRoster(
+  database: Database,
+  id: string,
+): Promise<RaidWithRoster | null> {
+  const [event] = await database
+    .select()
+    .from(raidEvent)
+    .where(and(eq(raidEvent.id, id), isNull(raidEvent.archivedAt)))
+    .limit(1);
+  if (!event) return null;
+  const [raid] = await withRosters(database, [event]);
+  return raid;
+}
+
 export type RaidShare = {
   id: string;
   instanceSlug: string;

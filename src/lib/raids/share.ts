@@ -55,15 +55,3 @@ export function shareDescription(
     .filter(Boolean)
     .join(" · ");
 }
-
-/** Même fenêtre que le calendrier : un raid y reste affiché jusqu'à 6 h après son début. */
-export const CALENDAR_WINDOW_MS = 6 * 60 * 60 * 1000;
-
-export function isInCalendar(
-  raid: { startsAt: Date; status: "scheduled" | "cancelled" },
-  now: Date,
-): boolean {
-  return (
-    raid.status === "scheduled" && raid.startsAt.getTime() >= now.getTime() - CALENDAR_WINDOW_MS
-  );
-}

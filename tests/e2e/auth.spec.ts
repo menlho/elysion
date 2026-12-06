@@ -1,7 +1,17 @@
-import { devices, expect, test } from "@playwright/test";
+import { devices, expect, test, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./a11y";
 
 const state = (role: string) => `tests/e2e/.auth/${role}.json`;
+const RAID_PAGE = /\/fr\/calendrier\/[0-9a-f-]{36}$/;
+
+/** Ouvre la page d'un raid depuis la liste du calendrier (clic sur son titre). */
+async function openRaid(page: Page, name = "Onyxia's Lair") {
+  await page.goto("/fr/calendrier");
+  await page.getByRole("link", { name, exact: true }).first().click();
+  await expect(page).toHaveURL(RAID_PAGE);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+  return page.getByRole("article");
+}
 
 test.describe.configure({ mode: "serial" });
 
@@ -21,6 +31,19 @@ test.describe("visiteur", () => {
       await expect(page).toHaveURL(/\/fr\/connexion$/);
     }
     await expect(page.getByRole("heading", { level: 1, name: "Connexion" })).toBeVisible();
+  });
+
+  test("est invité poliment à se connecter s'il ouvre la page d'un raid", async ({ page }) => {
+    const id = "0b7f2c1e-4d3a-4f5b-9c8d-1a2b3c4d5e6f";
+    await page.goto(`/fr/calendrier/${id}`);
+    await expect(page).toHaveURL(
+      `/fr/connexion?suite=${encodeURIComponent(`/fr/calendrier/${id}`)}`,
+    );
+    await expect(page.getByText(/Ce raid est réservé aux membres/)).toBeVisible();
+    await expectNoA11yViolations(page);
+    // Un retour vers un autre site est ignoré.
+    await page.goto("/fr/connexion?suite=%2F%2Fexemple.invalid");
+    await expect(page.getByText(/Ce raid est réservé aux membres/)).toHaveCount(0);
   });
 
   test("voit la page de candidature et doit d'abord se connecter", async ({ page }) => {
@@ -121,9 +144,22 @@ test.describe("candidat", () => {
 test.describe("membre", () => {
   test.use({ storageState: state("member") });
 
-  test("s'inscrit en bench puis présent", async ({ page }) => {
+  test("voit la liste des raids, chacun avec son statut et son lien de partage", async ({
+    page,
+  }) => {
     await page.goto("/fr/calendrier");
-    const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    const row = page.getByRole("listitem").filter({ hasText: "Onyxia's Lair" }).first();
+    await expect(row.getByRole("link", { name: "Onyxia's Lair", exact: true })).toBeVisible();
+    await expect(row).toContainText("Mon statut");
+    await expect(row.getByRole("button", { name: /^Copier le lien de partage/ })).toBeVisible();
+    // La liste reste compacte : ni formulaire d'inscription ni roster.
+    await expect(page.getByRole("button", { name: "Valider" })).toHaveCount(0);
+    await expect(page.locator("main").getByText("Korvash")).toHaveCount(0);
+    await expectNoA11yViolations(page);
+  });
+
+  test("s'inscrit en bench puis présent", async ({ page }) => {
+    const raid = await openRaid(page);
     // Non inscrit : affiché avec son main, jamais avec son pseudo Discord.
     const notSigned = raid.locator("section", { hasText: "Non inscrits" });
     await expect(notSigned.getByText("Korvash")).toBeVisible();
@@ -134,28 +170,33 @@ test.describe("membre", () => {
     await raid.getByRole("button", { name: "Valider" }).click();
     await expect(page.getByRole("status")).toHaveText("Inscription enregistrée.");
 
-    const updated = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    await expect(page).toHaveURL(/\/fr\/calendrier\/[0-9a-f-]{36}\?ok=1$/);
+    const updated = page.getByRole("article");
     await expect(
       updated.locator("section", { hasText: "Bench" }).getByText("Korvash"),
     ).toBeVisible();
 
     await updated.locator("label", { hasText: "Présent" }).click();
     await updated.getByRole("button", { name: "Valider" }).click();
-    const final = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    const final = page.getByRole("article");
     await expect(
       final.locator("section", { hasText: "Présent" }).getByText("Korvash"),
     ).toBeVisible();
     await expectNoA11yViolations(page);
+
+    // Le statut apparaît dans la liste.
+    await page.getByRole("link", { name: "Retour au calendrier" }).click();
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "Onyxia's Lair" }).first(),
+    ).toContainText("Présent");
   });
 
   test("ne voit pas l'édition des raids depuis le calendrier", async ({ page }) => {
-    await page.goto("/fr/calendrier");
-    const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    const raid = await openRaid(page);
     await expect(raid.getByRole("link", { name: /^Modifier/ })).toHaveCount(0);
     await expect(raid.getByRole("link", { name: "Composer" })).toHaveCount(0);
     // Forcer le paramètre d'URL n'ouvre pas le formulaire.
-    const href = await raid.getAttribute("id");
-    await page.goto(`/fr/calendrier?edit=${href?.replace(/^raid-/, "")}`);
+    await page.goto(`${page.url()}?edit=1`);
     await expect(page.getByRole("form", { name: /^Modifier le raid/ })).toHaveCount(0);
     await expect(page.getByLabel("Date et heure (Paris)")).toHaveCount(0);
   });
@@ -168,8 +209,10 @@ test.describe("membre", () => {
   }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     await page.goto("/fr/calendrier");
-    const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    const raid = page.getByRole("listitem").filter({ hasText: "Onyxia's Lair" }).first();
     await raid.getByRole("button", { name: /^Copier le lien de partage : Onyxia's Lair/ }).click();
+    // Copier le lien ne quitte pas la liste.
+    await expect(page).toHaveURL(/\/fr\/calendrier$/);
     await expect(raid.getByRole("status")).toHaveText(
       "Lien copié. Colle-le sur Discord pour partager le raid.",
     );
@@ -197,9 +240,17 @@ test.describe("membre", () => {
     expect(html).not.toContain("Korvash");
     await bot.dispose();
 
-    // Un membre connecté qui ouvre le lien arrive sur le raid dans le calendrier.
+    // Un membre connecté qui ouvre le lien arrive sur la page du raid.
     await page.goto(new URL(link).pathname);
-    await expect(page).toHaveURL(/\/fr\/calendrier#raid-[0-9a-f-]+$/);
+    await expect(page).toHaveURL(RAID_PAGE);
+    await expect(page.getByRole("heading", { level: 1, name: "Onyxia's Lair" })).toBeVisible();
+
+    // Le même lien se copie depuis la page du raid.
+    await page
+      .getByRole("article")
+      .getByRole("button", { name: /^Copier le lien de partage : Onyxia's Lair/ })
+      .click();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(link);
   });
 
   test("un visiteur qui ouvre le lien voit le raid sans les joueurs", async ({ page, browser }) => {
@@ -218,8 +269,12 @@ test.describe("membre", () => {
     await expect(tab.getByRole("heading", { level: 1, name: "Onyxia's Lair" })).toBeVisible();
     await expect(tab.getByText(/\d+ inscrits \/ 40/)).toBeVisible();
     await expect(tab.getByText("Korvash")).toHaveCount(0);
-    await expect(tab.getByRole("link", { name: "Se connecter pour s'inscrire" })).toBeVisible();
+    await expect(tab.getByText(/réservés aux membres de la guilde/)).toBeVisible();
     await expectNoA11yViolations(tab);
+    // Se connecter mène à la connexion, qui ramènera ensuite sur le raid.
+    await tab.getByRole("link", { name: "Se connecter pour s'inscrire" }).click();
+    await expect(tab).toHaveURL(/\/fr\/connexion\?suite=%2Ffr%2Fcalendrier%2F[0-9a-f-]{36}$/);
+    await expect(tab.getByText(/Ce raid est réservé aux membres/)).toBeVisible();
     await tab.goto("/fr/r/zzzzzzzz");
     await expect(tab.getByRole("heading", { name: /Page introuvable/ })).toBeVisible();
     await visitor.close();
@@ -460,7 +515,7 @@ test.describe("raids terminés et archives", () => {
   }) => {
     // Le raid passé n'est plus dans le calendrier.
     await page.goto("/fr/calendrier");
-    await expect(page.getByRole("article").filter({ hasText: "Hyjal Summit" })).toHaveCount(0);
+    await expect(page.getByRole("listitem").filter({ hasText: "Hyjal Summit" })).toHaveCount(0);
 
     await page.goto("/fr/admin/raids");
     const ended = page.locator("#termines");
@@ -506,12 +561,8 @@ test.describe("composition du raid", () => {
   test.use({ storageState: state("officer") });
 
   test("un officier ajoute, déplace et retire un joueur", async ({ page }) => {
-    await page.goto("/fr/calendrier");
-    await page
-      .getByRole("article")
-      .filter({ hasText: "Onyxia's Lair" })
-      .getByRole("link", { name: "Composer" })
-      .click();
+    const raid = await openRaid(page);
+    await raid.getByRole("link", { name: "Composer" }).click();
     await expect(page.getByRole("heading", { level: 1 })).toHaveText("Onyxia's Lair");
     const column = (name: string) => page.getByRole("region", { name: new RegExp(`^${name}`) });
     await expect(column("Présent").getByText("Sylwen")).toBeVisible();
@@ -542,13 +593,13 @@ test.describe("composition du raid", () => {
 test.describe("édition d'un raid depuis le calendrier", () => {
   test.use({ storageState: state("officer") });
 
-  test("un officier modifie un raid sans quitter le calendrier", async ({ page }) => {
-    await page.goto("/fr/calendrier");
-    const card = () => page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+  test("un officier modifie un raid depuis sa page", async ({ page }) => {
+    await openRaid(page);
+    const card = () => page.getByRole("article");
     await card()
       .getByRole("link", { name: /^Modifier : Onyxia's Lair/ })
       .click();
-    await expect(page).toHaveURL(/\/fr\/calendrier\?edit=[0-9a-f-]+#raid-/);
+    await expect(page).toHaveURL(/\/fr\/calendrier\/[0-9a-f-]{36}\?edit=1$/);
 
     const form = page.getByRole("form", { name: /^Modifier le raid : Onyxia's Lair/ });
     await expect(form.getByRole("combobox", { name: /^Raid/ })).toHaveValue("onyxias-lair");
@@ -816,18 +867,12 @@ test.describe("aperçu admin", () => {
     await page.goto("/fr/admin/apercu");
     await page.getByRole("button", { name: "Piloter : Testeur" }).click();
     await expect(banner).toContainText("Tu pilotes le compte de test Testeur");
-    await page.goto("/fr/calendrier");
-    const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    const raid = await openRaid(page);
     await raid.locator("label", { hasText: "Présent" }).click();
     await raid.getByRole("button", { name: "Valider" }).click();
     await expect(page.getByRole("status")).toHaveText("Inscription enregistrée.");
     await expect(
-      page
-        .getByRole("article")
-        .filter({ hasText: "Onyxia's Lair" })
-        .first()
-        .locator("section", { hasText: "Présent" })
-        .getByText("Lumen"),
+      page.getByRole("article").locator("section", { hasText: "Présent" }).getByText("Lumen"),
     ).toBeVisible();
     await exit();
 
@@ -845,9 +890,7 @@ test.describe("aperçu admin", () => {
     await page.getByLabel("Joueur").selectOption({ label: "Membre Test · Membre" });
     await page.getByRole("button", { name: "Voir", exact: true }).click();
     await expect(banner).toContainText("Aperçu de Membre Test : lecture seule");
-    await page.goto("/fr/calendrier");
-    await expect(page).toHaveURL(/\/fr\/calendrier$/);
-    const raid = page.getByRole("article").filter({ hasText: "Onyxia's Lair" }).first();
+    const raid = await openRaid(page);
     await raid.locator("label", { hasText: "Absent" }).click();
     await raid.getByRole("button", { name: "Valider" }).click();
     await expect(page.locator("main [role=alert]")).toHaveText("Action non autorisée.");

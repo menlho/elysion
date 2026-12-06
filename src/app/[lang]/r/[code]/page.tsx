@@ -8,11 +8,13 @@ import { hasRole } from "@/lib/auth/roles";
 import { getRaidInstance } from "@/lib/game/raids";
 import { isLocale, type Locale } from "@/lib/i18n/config";
 import { getDictionary, type Dictionary } from "@/lib/i18n/dictionaries";
-import { isInCalendar, shareDescription } from "@/lib/raids/share";
+import { loginPath, raidPath } from "@/lib/raids/links";
+import { shareDescription } from "@/lib/raids/share";
 import { formatRaidDate } from "@/lib/time";
 import { getCurrentUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { resolveLang } from "@/server/i18n-page";
+import { isRaidEnded } from "@/server/raids/rules";
 import { getRaidShare, type RaidShare } from "@/server/raids/repository";
 
 // Une seule lecture en base pour les métadonnées et la page.
@@ -69,30 +71,30 @@ export default async function SharedRaidPage({ params }: PageProps<"/[lang]/r/[c
   if (!share) notFound();
 
   const user = await getCurrentUser();
-  const inCalendar = isInCalendar(share, new Date());
-  // Un membre connecté arrive directement sur le raid dans le calendrier.
-  if (user && hasRole(user.role, "member") && inCalendar) {
-    redirect(`/${lang}/calendrier#raid-${share.id}`);
-  }
+  // Un membre connecté arrive directement sur la page du raid.
+  if (user && hasRole(user.role, "member")) redirect(raidPath(lang, share.id));
 
   const { name, description } = describe(share, lang, dict);
   const t = dict.share;
 
+  // Visiteur (ou compte pas encore validé) : aperçu public, sans aucun nom de joueur,
+  // et invitation polie à se connecter pour voir le détail et s'inscrire.
   return (
     <PageShell lang={lang} dict={dict} user={user} path={`/r/${code}`}>
       <div className="max-w-2xl space-y-6">
         <PageTitle eyebrow={t.eyebrow}>{name}</PageTitle>
         <Panel>
           <p className="font-mono text-sm text-muted">{description}</p>
-          {!inCalendar && share.status === "scheduled" && (
+          {share.status === "scheduled" && isRaidEnded(share, new Date()) && (
             <p className="mt-3 text-sm text-muted">{t.past}</p>
           )}
-          <div className="mt-6">
+          <p className="mt-6 text-sm">{user ? t.pending : t.membersOnly}</p>
+          <div className="mt-4">
             <Link
-              href={user ? `/${lang}/calendrier` : `/${lang}/connexion`}
+              href={user ? `/${lang}/compte` : loginPath(lang, raidPath(lang, share.id))}
               className={buttonClass}
             >
-              {user ? t.open : t.signIn}
+              {user ? t.account : t.signIn}
             </Link>
           </div>
         </Panel>
