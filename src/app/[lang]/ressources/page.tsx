@@ -2,7 +2,7 @@ import { PageShell } from "@/components/page-shell";
 import { ResourceIcon } from "@/components/resource-icon";
 import { ResourceQuantity } from "@/components/resource-quantity";
 import { PageTitle } from "@/components/ui";
-import { TouchTooltips } from "@/components/touch-tooltips";
+import { ItemTooltips } from "@/components/item-tooltips";
 import { WowheadTooltips } from "@/components/wowhead-tooltips";
 import { qualityClass } from "@/lib/resources/quality";
 import { groupByItemClass, localizedName, wowheadItemUrl } from "@/lib/resources/schema";
@@ -65,12 +65,10 @@ export default async function ResourcesPage({ params }: PageProps<"/[lang]/resso
                     {g.items.map((r) => (
                       <li
                         key={r.id}
+                        data-item-area={r.itemId ? "" : undefined}
                         className="flex items-center gap-3 bg-surface p-3 text-sm transition-colors hover:bg-bg"
                       >
-                        <ResourceIcon
-                          icon={r.itemIcon}
-                          href={r.itemId ? wowheadItemUrl(r.itemId, lang) : null}
-                        />
+                        <ResourceIcon icon={r.itemIcon} />
                         <div className="min-w-0 flex-1">
                           {r.itemId ? (
                             <a
@@ -100,7 +98,7 @@ export default async function ResourcesPage({ params }: PageProps<"/[lang]/resso
       {resources.length > 0 && (
         <>
           <WowheadTooltips />
-          <TouchTooltips />
+          <ItemTooltips />
         </>
       )}
     </PageShell>
