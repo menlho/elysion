@@ -124,3 +124,32 @@ jobs:
           curl -fsS -o /dev/null http://localhost:3000/fr
       - if: always()
         run: docker compose down -v
+
+  deploy:
+    name: Déploiement autonome (HTTPS, sauvegarde, restauration)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Premier lancement (génère deploy/.env)
+        run: |
+          if scripts/deploy.sh --build; then exit 1; fi
+          test -f deploy/.env
+          sed -i 's/^SITE_DOMAIN=$/SITE_DOMAIN=localhost/' deploy/.env
+      - name: Déployer
+        run: |
+          scripts/deploy.sh --build
+          curl -fsSk https://localhost/api/health
+          curl -fsSk -o /dev/null https://localhost/fr
+      - name: Sauvegarder puis restaurer
+        run: |
+          q() { docker compose -f deploy/compose.yml --env-file deploy/.env exec -T db psql -U elysion -d elysion -Atc "$1"; }
+          q "insert into \"user\"(id, name, email) values ('ci', 'avant', 'ci@example.test')"
+          scripts/db-backup.sh
+          dump="$(ls -1 backups/elysion-*.dump)"
+          q "update \"user\" set name = 'apres' where id = 'ci'"
+          scripts/db-restore.sh "$dump" --yes
+          test "$(q "select name from \"user\" where id = 'ci'")" = avant
+          curl -fsSk https://localhost/api/health
+      - if: always()
+        run: docker compose -f deploy/compose.yml --env-file deploy/.env down -v

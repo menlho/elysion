@@ -1,0 +1,39 @@
+name: Image Docker
+
+# Publie sur ghcr.io les images prêtes à déployer hors de Vercel (voir deploy/README.md) :
+#   ghcr.io/<dépôt>:latest et :sha-<commit>          le site
+#   ghcr.io/<dépôt>-migrate:latest et :sha-<commit>  les migrations de base
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publier sur GitHub Container Registry
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Connexion à ghcr.io
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Construire et publier
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          tag="sha-${GITHUB_SHA::7}"
+          label="org.opencontainers.image.source=https://github.com/${GITHUB_REPOSITORY}"
+          docker build --target migrator --label "$label" -t "$image-migrate:latest" -t "$image-migrate:$tag" .
+          docker build --target runner --label "$label" -t "$image:latest" -t "$image:$tag" .
+          for ref in "$image-migrate:latest" "$image-migrate:$tag" "$image:latest" "$image:$tag"; do
+            docker push "$ref"
+          done

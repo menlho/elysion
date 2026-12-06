@@ -1,8 +1,9 @@
 node_modules
 .next
 .git
-.env*
+**/.env*
 !.env.example
+backups
 coverage
 playwright-report
 test-results
