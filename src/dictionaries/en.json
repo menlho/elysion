@@ -155,7 +155,24 @@
     "restore": "Restore",
     "editLink": "Edit",
     "saved": "Raid saved.",
-    "list": "Upcoming raids"
+    "list": "Upcoming raids",
+    "ended": "Finished raids",
+    "endedHelp": "A raid leaves the calendar 6 hours after it starts and lands here. Leave a review comment, then archive it once you no longer need it.",
+    "endedEmpty": "No finished raid to review.",
+    "archives": "Archives",
+    "openArchives": "Browse the archives",
+    "archivesIntro": "Archived raids do not appear anywhere else on the site.",
+    "archivesEmpty": "No archived raid.",
+    "archive": "Archive",
+    "unarchive": "Unarchive",
+    "delete": "Delete",
+    "deleteConfirm": "Delete permanently",
+    "deleteHelp": "The raid and all its sign-ups will be erased. This cannot be undone.",
+    "note": "Review comment",
+    "notePlaceholder": "Bosses down, things to improve…",
+    "saveNote": "Save comment",
+    "archivedOn": "Archived on",
+    "backToPlanner": "Back to Raid Planner"
   },
   "membersAdmin": {
     "title": "Member management",
@@ -194,7 +211,8 @@
     "application_reviewed": "This application has already been handled.",
     "not_active": "This player is removed or banned: reinstate them first.",
     "no_character": "This player has no saved character.",
-    "not_in_roster": "This player is not in the roster for this raid."
+    "not_in_roster": "This player is not in the roster for this raid.",
+    "raid_not_ended": "Only a finished raid can be archived."
   },
   "application": {
     "title": "Application",
@@ -353,7 +371,8 @@
     "uncategorized": "{n} item(s) without a category",
     "testAccounts": "test accounts",
     "previewHelp": "See the site as a player or a visitor.",
-    "back": "Management Panel"
+    "back": "Management Panel",
+    "endedRaids": "{n} finished raid(s) to review"
   },
   "notifications": {
     "label": "Notifications",

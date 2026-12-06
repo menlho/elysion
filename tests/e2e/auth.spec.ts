@@ -452,6 +452,56 @@ test.describe("officier", () => {
   });
 });
 
+test.describe("raids terminés et archives", () => {
+  test.use({ storageState: state("officer") });
+
+  test("un officier commente un raid terminé, l'archive, le retrouve puis le supprime", async ({
+    page,
+  }) => {
+    // Le raid passé n'est plus dans le calendrier.
+    await page.goto("/fr/calendrier");
+    await expect(page.getByRole("article").filter({ hasText: "Hyjal Summit" })).toHaveCount(0);
+
+    await page.goto("/fr/admin/raids");
+    const ended = page.locator("#termines");
+    const row = ended.getByRole("listitem").filter({ hasText: "Hyjal Summit" });
+    await expect(row).toContainText("1/20 présent");
+    await row.getByRole("textbox", { name: "Commentaire de bilan" }).fill("Bonne soirée.");
+    await row.getByRole("button", { name: /^Enregistrer le commentaire/ }).click();
+    await expect(page.getByRole("status")).toHaveText("Raid enregistré.");
+    await expect(
+      ended
+        .getByRole("listitem")
+        .filter({ hasText: "Hyjal Summit" })
+        .getByRole("textbox", { name: "Commentaire de bilan" }),
+    ).toHaveValue("Bonne soirée.");
+    await expectNoA11yViolations(page);
+
+    await ended
+      .getByRole("listitem")
+      .filter({ hasText: "Hyjal Summit" })
+      .getByRole("button", { name: /^Archiver/ })
+      .click();
+    await expect(page.getByRole("status")).toHaveText("Raid enregistré.");
+    await expect(ended.getByRole("listitem").filter({ hasText: "Hyjal Summit" })).toHaveCount(0);
+
+    await page.getByRole("link", { name: "Explorer les archives" }).click();
+    await expect(page).toHaveURL(/\/fr\/admin\/raids\/archives$/);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Archives");
+    const archived = page.getByRole("listitem").filter({ hasText: "Hyjal Summit" });
+    await expect(archived).toContainText("Archivé le");
+    await expect(archived.getByRole("textbox", { name: "Commentaire de bilan" })).toHaveValue(
+      "Bonne soirée.",
+    );
+    await expectNoA11yViolations(page);
+
+    await archived.getByText("Supprimer", { exact: true }).click();
+    await archived.getByRole("button", { name: /^Supprimer définitivement/ }).click();
+    await expect(page).toHaveURL(/\/fr\/admin\/raids\/archives\?ok=1$/);
+    await expect(page.getByText("Aucun raid archivé.")).toBeVisible();
+  });
+});
+
 test.describe("composition du raid", () => {
   test.use({ storageState: state("officer") });
 

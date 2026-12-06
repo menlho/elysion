@@ -48,6 +48,11 @@ export default async function PanelPage({ params }: PageProps<"/[lang]/admin">) 
                 ) : (
                   <span className="block">{t.noRaid}</span>
                 )}
+                {o.raids.ended > 0 && (
+                  <span className="block text-warn">
+                    {fill(t.endedRaids, { n: o.raids.ended })}
+                  </span>
+                )}
               </PanelTile>
             </li>
             <li className="flex flex-col border-b border-r border-line *:flex-1">

@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import { hasRole } from "@/lib/auth/roles";
 import type { CombatRole } from "@/lib/game/classes";
 import { getRaidInstance } from "@/lib/game/raids";
@@ -8,7 +8,7 @@ import { character, raidEvent, signup, user } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 import { isInRoster } from "@/server/rosters/repository";
 import { countSignedUp, isShareCode } from "@/lib/raids/share";
-import { isSignupOpen, type SignupStatus } from "./rules";
+import { endedBefore, isRaidEnded, isSignupOpen, type SignupStatus } from "./rules";
 
 type Actor = { id: string; role: "pending" | "member" | "officer" | "admin" };
 
@@ -153,23 +153,11 @@ export type RaidRosterLine = {
 
 export type RaidWithRoster = typeof raidEvent.$inferSelect & { roster: RaidRosterLine[] };
 
-/** Raids à venir (depuis 6 h avant maintenant), avec leur roster. */
-export async function listUpcomingRaids(
-  database: Database,
-  { includeCancelled = false, now = new Date() } = {},
-): Promise<RaidWithRoster[]> {
-  const from = new Date(now.getTime() - 6 * 60 * 60 * 1000);
-  const events = await database
-    .select()
-    .from(raidEvent)
-    .where(
-      includeCancelled
-        ? gte(raidEvent.startsAt, from)
-        : and(gte(raidEvent.startsAt, from), eq(raidEvent.status, "scheduled")),
-    )
-    .orderBy(asc(raidEvent.startsAt));
-  if (events.length === 0) return [];
+type RaidRow = typeof raidEvent.$inferSelect;
 
+/** Ajoute à chaque raid son roster (inscriptions avec personnage). */
+async function withRosters(database: Database, events: RaidRow[]): Promise<RaidWithRoster[]> {
+  if (events.length === 0) return [];
   const lines = await database
     .select({
       eventId: signup.eventId,
@@ -205,6 +193,125 @@ export async function listUpcomingRaids(
   }));
 }
 
+/** Raids à venir ou en cours (pas encore terminés), avec leur roster. */
+export async function listUpcomingRaids(
+  database: Database,
+  { includeCancelled = false, now = new Date() } = {},
+): Promise<RaidWithRoster[]> {
+  const notEnded = and(gte(raidEvent.startsAt, endedBefore(now)), isNull(raidEvent.archivedAt));
+  const events = await database
+    .select()
+    .from(raidEvent)
+    .where(includeCancelled ? notEnded : and(notEnded, eq(raidEvent.status, "scheduled")))
+    .orderBy(asc(raidEvent.startsAt));
+  return withRosters(database, events);
+}
+
+/** Raids terminés pas encore archivés (« Raids terminés » du panel), du plus récent au plus ancien. */
+export async function listEndedRaids(
+  database: Database,
+  { now = new Date() } = {},
+): Promise<RaidWithRoster[]> {
+  const events = await database
+    .select()
+    .from(raidEvent)
+    .where(and(lt(raidEvent.startsAt, endedBefore(now)), isNull(raidEvent.archivedAt)))
+    .orderBy(desc(raidEvent.startsAt));
+  return withRosters(database, events);
+}
+
+/** Raids archivés, visibles seulement depuis la page Archives. */
+export async function listArchivedRaids(database: Database): Promise<RaidWithRoster[]> {
+  const events = await database
+    .select()
+    .from(raidEvent)
+    .where(isNotNull(raidEvent.archivedAt))
+    .orderBy(desc(raidEvent.startsAt));
+  return withRosters(database, events);
+}
+
+/** Nombre de raids terminés en attente d'archivage. */
+export async function countEndedRaids(database: Database, now: Date = new Date()) {
+  const [row] = await database
+    .select({ n: count() })
+    .from(raidEvent)
+    .where(and(lt(raidEvent.startsAt, endedBefore(now)), isNull(raidEvent.archivedAt)));
+  return row.n;
+}
+
+/** Commentaire de bilan d'un raid (vide pour l'effacer). */
+export async function setRaidReviewNote(
+  database: Database,
+  actor: Actor,
+  id: string,
+  note: string | null,
+) {
+  assertOfficer(actor);
+  const [before] = await database.select().from(raidEvent).where(eq(raidEvent.id, id)).limit(1);
+  if (!before) throw new DomainError("not_found");
+  const [updated] = await database
+    .update(raidEvent)
+    .set({ reviewNote: note })
+    .where(eq(raidEvent.id, id))
+    .returning();
+  await writeAudit(database, {
+    actorId: actor.id,
+    action: "raid.review_note",
+    targetType: "raid_event",
+    targetId: id,
+    before: { reviewNote: before.reviewNote },
+    after: { reviewNote: note },
+  });
+  return updated;
+}
+
+/** Archive (ou ressort des archives) un raid terminé. */
+export async function setRaidArchived(
+  database: Database,
+  actor: Actor,
+  id: string,
+  archived: boolean,
+  now: Date = new Date(),
+) {
+  assertOfficer(actor);
+  const [before] = await database.select().from(raidEvent).where(eq(raidEvent.id, id)).limit(1);
+  if (!before) throw new DomainError("not_found");
+  if (archived && !isRaidEnded(before, now)) throw new DomainError("raid_not_ended");
+  const [updated] = await database
+    .update(raidEvent)
+    .set({ archivedAt: archived ? now : null })
+    .where(eq(raidEvent.id, id))
+    .returning();
+  await writeAudit(database, {
+    actorId: actor.id,
+    action: archived ? "raid.archive" : "raid.unarchive",
+    targetType: "raid_event",
+    targetId: id,
+  });
+  return updated;
+}
+
+/** Suppression définitive d'un raid et de ses inscriptions (copie conservée dans l'audit). */
+export async function deleteRaid(database: Database, actor: Actor, id: string) {
+  assertOfficer(actor);
+  await database.transaction(async (tx) => {
+    const [before] = await tx.select().from(raidEvent).where(eq(raidEvent.id, id)).limit(1);
+    if (!before) throw new DomainError("not_found");
+    const signups = await tx
+      .select({ userId: signup.userId, characterId: signup.characterId, status: signup.status })
+      .from(signup)
+      .where(eq(signup.eventId, id));
+    await tx.delete(raidEvent).where(eq(raidEvent.id, id));
+    await writeAudit(tx, {
+      actorId: actor.id,
+      action: "raid.delete",
+      targetType: "raid_event",
+      targetId: id,
+      before: { ...before, signups },
+    });
+  });
+}
+
 export async function getRaid(database: Database, id: string) {
   const [row] = await database.select().from(raidEvent).where(eq(raidEvent.id, id)).limit(1);
   return row ?? null;
@@ -233,7 +340,8 @@ export async function getRaidShare(database: Database, code: string): Promise<Ra
       status: raidEvent.status,
     })
     .from(raidEvent)
-    .where(eq(raidEvent.shareCode, code))
+    // Un raid archivé n'est plus visible que dans les archives du panel.
+    .where(and(eq(raidEvent.shareCode, code), isNull(raidEvent.archivedAt)))
     .limit(1);
   if (!event) return null;
   const statuses = await database

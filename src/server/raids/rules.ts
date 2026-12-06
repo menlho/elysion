@@ -11,6 +11,21 @@ export function isSignupOpen(
   return event.status === "scheduled" && now.getTime() < event.startsAt.getTime();
 }
 
+/**
+ * Un raid est considéré comme terminé 6 h après son heure de début : il reste visible
+ * dans le calendrier pendant qu'il se joue, puis passe dans « Raids terminés ».
+ */
+export const RAID_ENDED_AFTER_MS = 6 * 60 * 60 * 1000;
+
+/** Heure de début en deçà de laquelle un raid est terminé. */
+export function endedBefore(now: Date): Date {
+  return new Date(now.getTime() - RAID_ENDED_AFTER_MS);
+}
+
+export function isRaidEnded(event: { startsAt: Date }, now: Date): boolean {
+  return event.startsAt.getTime() < endedBefore(now).getTime();
+}
+
 export type RosterEntry = { status: SignupStatus; role: CombatRole };
 
 export type RaidSummary = Record<SignupStatus, number> & {

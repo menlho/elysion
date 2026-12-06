@@ -197,6 +197,10 @@ export const raidEvent = pgTable(
     needDps: integer("need_dps").notNull().default(0),
     notes: text("notes"),
     status: raidStatus("status").notNull().default("scheduled"),
+    /** Commentaire de bilan laissé par un officier une fois le raid terminé. */
+    reviewNote: text("review_note"),
+    /** Date d'archivage : un raid archivé n'apparaît plus que dans les archives. */
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
     /** Code du lien court de partage (`/r/<code>`), voir `src/lib/raids/share.ts`. */
     shareCode: text("share_code")
