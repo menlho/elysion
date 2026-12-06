@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { expandQuery, MAX_SUGGESTIONS, rankSuggestions } from "@/lib/resources/item-search";
 import { WOWHEAD_BRANCH } from "@/lib/resources/schema";
 
 /** Type « objet » dans les suggestions de recherche Wowhead. */
 const ITEM_TYPE = 3;
-const MAX_RESULTS = 10;
+/** Objets gardés par réponse Wowhead (avant fusion et classement). */
+const MAX_RESULTS_PER_QUERY = 30;
 const TIMEOUT_MS = 5000;
 
 export type ItemSuggestion = {
@@ -44,7 +46,7 @@ export function suggestionsUrl(query: string, lang: "fr" | "en"): string {
   return `https://www.wowhead.com/${WOWHEAD_BRANCH}/${locale}search/suggestions-template?q=${encodeURIComponent(query)}`;
 }
 
-export function parseSuggestions(data: unknown): ItemSuggestion[] {
+export function parseSuggestions(data: unknown, limit = MAX_RESULTS_PER_QUERY): ItemSuggestion[] {
   const parsed = responseSchema.safeParse(data);
   if (!parsed.success) return [];
   const items: ItemSuggestion[] = [];
@@ -67,15 +69,15 @@ export function parseSuggestions(data: unknown): ItemSuggestion[] {
       quality,
       icon: icon?.toLowerCase() ?? null,
     });
-    if (items.length >= MAX_RESULTS) break;
+    if (items.length >= limit) break;
   }
   return items;
 }
 
-export async function searchWowheadItems(
+async function fetchSuggestions(
   query: string,
   lang: "fr" | "en",
-  { fetchImpl = fetch }: { fetchImpl?: typeof fetch } = {},
+  fetchImpl: typeof fetch,
 ): Promise<ItemSuggestion[]> {
   let response: Response;
   try {
@@ -95,6 +97,37 @@ export async function searchWowheadItems(
     throw new WowheadError("invalid json");
   }
   return parseSuggestions(data);
+}
+
+/**
+ * Suggestions d'objets pour une saisie : la saisie est élargie (mot complété, paliers et types
+ * de consommables, voir `expandQuery`), les requêtes partent en parallèle, puis les résultats
+ * sont fusionnés et classés. Échoue seulement si toutes les requêtes échouent.
+ */
+export async function searchWowheadItems(
+  query: string,
+  lang: "fr" | "en",
+  { fetchImpl = fetch }: { fetchImpl?: typeof fetch } = {},
+): Promise<ItemSuggestion[]> {
+  const queries = expandQuery(query, lang);
+  const settled = await Promise.allSettled(
+    queries.map((q) => fetchSuggestions(q, lang, fetchImpl)),
+  );
+  const ok = settled.filter(
+    (r): r is PromiseFulfilledResult<ItemSuggestion[]> => r.status === "fulfilled",
+  );
+  if (ok.length === 0) {
+    const first = settled[0];
+    throw first?.status === "rejected" && first.reason instanceof WowheadError
+      ? first.reason
+      : new WowheadError("unreachable");
+  }
+  return rankSuggestions(
+    query,
+    ok.flatMap((r) => r.value),
+    lang,
+    MAX_SUGGESTIONS,
+  );
 }
 
 export function iconUrl(icon: string): string {

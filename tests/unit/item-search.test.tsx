@@ -45,6 +45,8 @@ describe("ItemSearch", () => {
     const option = await screen.findByRole("option", { name: /Flacon des Titans/ });
     expect(fetchImpl).toHaveBeenCalledTimes(1);
     expect(fetchImpl.mock.calls[0][0]).toBe("/api/wowhead/items?q=flacon&lang=fr");
+    // Le mot tapé est surligné dans chaque suggestion.
+    expect(option.querySelector("strong")).toHaveTextContent("Flacon");
     // Miniature dans la suggestion (le 2e objet sans icône garde un cadre vide).
     expect(icons()).toEqual(["https://wow.zamimg.com/images/wow/icons/medium/inv_potion_62.jpg"]);
     fireEvent.mouseDown(option);

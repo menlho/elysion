@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
+import { highlightParts } from "@/lib/resources/item-search";
 import { itemIconUrl, qualityClass } from "@/lib/resources/quality";
 
 export type ItemSuggestion = { id: number; name: string; quality: number; icon: string | null };
@@ -234,7 +235,24 @@ export function ItemSearch({
                 className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm ${index === active ? "bg-line" : "hover:bg-line"}`}
               >
                 <ItemIcon icon={item.icon} size="sm" />
-                <span className={qualityClass(item.quality)}>{item.name}</span>
+                <span className={qualityClass(item.quality)}>
+                  {/* Nom lu d'un bloc par les lecteurs d'écran ; le surlignage est visuel. */}
+                  <span className="sr-only">{item.name}</span>
+                  <span aria-hidden="true">
+                    {highlightParts(item.name, query).map((part, i) =>
+                      part.match ? (
+                        <strong
+                          key={i}
+                          className="font-semibold underline decoration-1 underline-offset-2"
+                        >
+                          {part.text}
+                        </strong>
+                      ) : (
+                        <span key={i}>{part.text}</span>
+                      ),
+                    )}
+                  </span>
+                </span>
                 <span className="ml-auto font-mono text-xs text-muted">#{item.id}</span>
               </li>
             ))}
