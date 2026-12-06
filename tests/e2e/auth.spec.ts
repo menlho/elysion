@@ -440,8 +440,17 @@ test.describe("ressources", () => {
     await page.getByRole("button", { name: "Ajouter" }).click();
     await expect(page.getByRole("status")).toHaveText("Modification enregistrée.");
     await expectNoA11yViolations(page);
-    // Panel de gestion : le nom et la miniature portent l'infobulle Wowhead.
-    await expect(page.locator("a[data-item-tooltip][href$='item=13510']")).toHaveCount(2);
+    // Panel de gestion : un seul lien d'infobulle, déclenché par tout le conteneur de l'objet.
+    const area = page.locator("li[data-item-area]", { hasText: "Flacon des Titans" });
+    const tooltipLink = area.locator("a[data-item-tooltip][href$='item=13510']");
+    await expect(page.locator("a[data-item-tooltip]")).toHaveCount(1);
+    await tooltipLink.evaluate((link) => {
+      link.addEventListener("mouseover", (e) => {
+        if (!e.isTrusted) link.dataset.relayed = String(Number(link.dataset.relayed ?? 0) + 1);
+      });
+    });
+    await area.locator("img").hover();
+    await expect(tooltipLink).toHaveAttribute("data-relayed", "1");
     await expect(page.locator("script[src='https://wow.zamimg.com/js/tooltips.js']")).toHaveCount(
       1,
     );
@@ -471,8 +480,10 @@ test.describe("ressources", () => {
         "img[src='https://wow.zamimg.com/images/wow/icons/medium/inv_potion_62.jpg']",
       ),
     ).toHaveCount(1);
-    // Ressources : la miniature est un lien d'infobulle, comme le nom.
-    await expect(visitor.locator("a[data-item-tooltip][href$='item=13510']")).toHaveCount(2);
+    // Ressources : l'objet entier est une zone d'infobulle, avec un seul lien.
+    await expect(
+      visitor.locator("li[data-item-area] a[data-item-tooltip][href$='item=13510']"),
+    ).toHaveCount(1);
     await expectNoA11yViolations(visitor);
     // Le navigateur masque la valeur du nonce : on vérifie la présence des deux scripts.
     await expect(visitor.locator("script[src='/wowhead-config.js'][nonce]")).toHaveCount(1);
@@ -505,12 +516,11 @@ test.describe("ressources", () => {
     await item.tap();
     await expect(item).not.toHaveAttribute("data-tooltip-open");
     await expect(mobile).toHaveURL(/\/fr\/ressources$/);
-    // Toucher la miniature ouvre aussi l'infobulle.
-    const icon = mobile.locator("a[data-item-tooltip]:has(img)");
-    await icon.tap();
-    await expect(icon).toHaveAttribute("data-tooltip-open", "true");
+    // Toucher la miniature (le conteneur) ouvre aussi l'infobulle.
+    await mobile.locator("li[data-item-area] img").tap();
+    await expect(item).toHaveAttribute("data-tooltip-open", "true");
     await mobile.getByRole("heading", { level: 1 }).tap();
-    await expect(icon).not.toHaveAttribute("data-tooltip-open");
+    await expect(item).not.toHaveAttribute("data-tooltip-open");
     expect(phone.pages()).toHaveLength(1);
     await phone.close();
 
