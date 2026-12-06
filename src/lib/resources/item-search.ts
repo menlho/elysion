@@ -141,25 +141,19 @@ function isType(token: string, lang: Lang): boolean {
   return TYPES[lang].some((w) => normalize(w) === token);
 }
 
-function completeIn(n: string, vocabulary: string[]): string | null | undefined {
-  for (const word of vocabulary) {
-    const w = normalize(word);
-    if (w === n) return null;
-    if (w.startsWith(n)) return word;
-  }
-  return undefined;
-}
-
 /**
- * Complète un mot tronqué d'au moins 3 lettres avec le vocabulaire de la langue choisie,
- * puis avec celui de l'autre langue (« great » tapé en français) ; null sinon.
+ * Complète un mot tronqué d'au moins 3 lettres avec le vocabulaire de la langue choisie
+ * (jamais celui de l'autre langue), ou null.
  */
 export function completeWord(token: string, lang: Lang): string | null {
   const n = normalize(token);
   if (n.length < 3) return null;
-  const own = completeIn(n, VOCABULARY[lang]);
-  if (own !== undefined) return own;
-  return completeIn(n, VOCABULARY[lang === "fr" ? "en" : "fr"]) ?? null;
+  for (const word of VOCABULARY[lang]) {
+    const w = normalize(word);
+    if (w === n) return null;
+    if (w.startsWith(n)) return word;
+  }
+  return null;
 }
 
 /**

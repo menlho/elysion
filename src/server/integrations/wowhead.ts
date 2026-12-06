@@ -160,7 +160,9 @@ export async function searchWowheadItems(
     );
     found.push(...more.flat());
   }
-  return rankSuggestions(query, found, lang, MAX_SUGGESTIONS);
+  // Seuls les objets dont le nom, dans la langue choisie, contient tous les mots tapés :
+  // Wowhead rapproche aussi les noms de l'autre langue, qu'on ne mélange pas.
+  return rankSuggestions(query, found, lang, MAX_SUGGESTIONS, { strict: true });
 }
 
 export function iconUrl(icon: string): string {

@@ -28,9 +28,10 @@ describe("complétion du dernier mot", () => {
     expect(completeWord("supé", "fr")).toBe("supérieure");
   });
 
-  it("essaie l'autre langue si la langue choisie ne connaît pas le mot", () => {
-    expect(completeWord("great", "fr")).toBe("greater");
-    expect(completeWord("nourr", "en")).toBe("nourriture");
+  it("ne mélange jamais les langues", () => {
+    expect(completeWord("great", "fr")).toBeNull();
+    expect(completeWord("nourr", "en")).toBeNull();
+    expect(expandQuery("great", "fr")).toEqual(["great"]);
   });
 
   it("ne touche pas un mot complet, trop court ou inconnu", () => {
