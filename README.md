@@ -41,6 +41,7 @@ Toutes les variables sont décrites dans `.env.example`. En production (Vercel) 
 | Variable                                          | Rôle                                                                 |
 | ------------------------------------------------- | -------------------------------------------------------------------- |
 | `DATABASE_URL`                                    | Base PostgreSQL (fournie par l'intégration Neon)                     |
+| `PREVIEW_DATABASE_URL`                            | Previews uniquement : branche Neon « preview » (jamais la prod)      |
 | `BETTER_AUTH_SECRET`                              | Secret de session, 32 caractères minimum (`openssl rand -base64 32`) |
 | `BETTER_AUTH_URL`                                 | URL publique du site                                                 |
 | `DISCORD_CLIENT_ID` / `DISCORD_CLIENT_SECRET`     | Connexion Discord                                                    |
