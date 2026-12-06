@@ -27,6 +27,31 @@ import {
 } from "@/server/raids/rules";
 import { signupAction, updateRaidFromCalendarAction } from "../actions";
 
+const OTHER_STATUSES = SIGNUP_STATUSES.filter((s) => s !== "present");
+// Noms à la suite, séparés par « , » (virgule ajoutée en CSS, sauf après le dernier).
+const nameItem = "inline after:text-muted after:content-[',_'] last:after:content-none";
+
+/** Une ligne du roster sous le tableau (bench, absents) : libellé, nombre, puis les noms à la suite. */
+function RosterLine({
+  label,
+  count,
+  children,
+}: {
+  label: string;
+  count: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4 sm:px-6">
+      <h3 className="flex shrink-0 justify-between gap-3 font-mono text-xs uppercase tracking-widest text-muted sm:w-40">
+        <span>{label}</span>
+        <span>{count}</span>
+      </h3>
+      <ul className="text-sm">{children}</ul>
+    </section>
+  );
+}
+
 const officerLink =
   "font-mono text-xs uppercase tracking-widest text-accent underline-offset-4 hover:underline";
 
@@ -81,6 +106,7 @@ export default async function RaidPage({
   const missingNamed = missing.filter((m) => m.main);
   const missingUnnamed = missing.length - missingNamed.length;
   const self = raidPath(lang, raid.id);
+  const present = raid.roster.filter((l) => l.status === "present");
 
   return (
     <PageShell lang={lang} dict={dict} user={user} path={`/calendrier/${raid.id}`}>
@@ -266,35 +292,27 @@ export default async function RaidPage({
               )}
             </div>
 
-            <div className="grid gap-px bg-line sm:grid-cols-2 xl:grid-cols-4">
-              <h2 className="sr-only">{t.signups}</h2>
-              {SIGNUP_STATUSES.map((status) => {
-                const lines = raid.roster.filter((l) => l.status === status);
-                return (
-                  <section key={status} className="bg-surface p-4">
-                    <h3 className="mb-2 flex justify-between font-mono text-xs uppercase tracking-widest text-muted">
-                      <span>{dict.statuses[status]}</span>
-                      <span>{lines.length}</span>
-                    </h3>
-                    <ul className="space-y-1 text-sm">
-                      {lines.map((l) => (
-                        <li key={l.userId} className="flex justify-between gap-2">
-                          <CharacterName
-                            name={l.characterName}
-                            classSlug={l.classSlug}
-                            lang={lang}
-                          />
-                          <span className="font-mono text-xs text-muted">
-                            {dict.combatRoles[l.role]}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
-              <section className="bg-surface p-4">
-                <h3 className="mb-2 flex justify-between font-mono text-xs uppercase tracking-widest text-muted">
+            <div className="grid gap-px bg-line sm:grid-cols-[2fr_1fr]">
+              <section className="bg-surface p-4 sm:p-6">
+                <h2 className="sr-only">{t.signups}</h2>
+                <h3 className="mb-3 flex justify-between font-mono text-xs uppercase tracking-widest text-muted">
+                  <span>{dict.statuses.present}</span>
+                  <span>{present.length}</span>
+                </h3>
+                {/* Les présents gardent la place : deux colonnes sur grand écran pour un raid 40. */}
+                <ul className="grid gap-x-8 gap-y-1 text-sm xl:grid-cols-2">
+                  {present.map((l) => (
+                    <li key={l.userId} className="flex justify-between gap-2">
+                      <CharacterName name={l.characterName} classSlug={l.classSlug} lang={lang} />
+                      <span className="font-mono text-xs text-muted">
+                        {dict.combatRoles[l.role]}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+              <section className="bg-surface p-4 sm:p-6">
+                <h3 className="mb-3 flex justify-between font-mono text-xs uppercase tracking-widest text-muted">
                   <span>{t.notSigned}</span>
                   <span>{missing.length}</span>
                 </h3>
@@ -318,6 +336,22 @@ export default async function RaidPage({
                 </ul>
               </section>
             </div>
+          </div>
+
+          {/* Bench et absents : une ligne chacun, noms séparés par des virgules. */}
+          <div className="divide-y divide-line border-t border-line">
+            {OTHER_STATUSES.map((status) => {
+              const lines = raid.roster.filter((l) => l.status === status);
+              return (
+                <RosterLine key={status} label={dict.statuses[status]} count={lines.length}>
+                  {lines.map((l) => (
+                    <li key={l.userId} className={nameItem}>
+                      <CharacterName name={l.characterName} classSlug={l.classSlug} lang={lang} />
+                    </li>
+                  ))}
+                </RosterLine>
+              );
+            })}
           </div>
         </article>
       </div>
