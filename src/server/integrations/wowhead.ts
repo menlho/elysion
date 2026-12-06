@@ -1,5 +1,10 @@
 import { z } from "zod";
-import { expandQuery, MAX_SUGGESTIONS, rankSuggestions } from "@/lib/resources/item-search";
+import {
+  deriveQueries,
+  expandQuery,
+  MAX_SUGGESTIONS,
+  rankSuggestions,
+} from "@/lib/resources/item-search";
 import { WOWHEAD_BRANCH } from "@/lib/resources/schema";
 
 /** Type « objet » dans les suggestions de recherche Wowhead. */
@@ -7,6 +12,8 @@ const ITEM_TYPE = 3;
 /** Objets gardés par réponse Wowhead (avant fusion et classement). */
 const MAX_RESULTS_PER_QUERY = 30;
 const TIMEOUT_MS = 5000;
+/** Temps laissé au second passage : au-delà, on répond avec ce qui est arrivé. */
+const DERIVED_BUDGET_MS = 1500;
 
 export type ItemSuggestion = {
   id: number;
@@ -99,15 +106,35 @@ async function fetchSuggestions(
   return parseSuggestions(data);
 }
 
+/** Résultats des promesses terminées avant le délai (les autres sont ignorées). */
+async function settledWithin<T>(promises: Promise<T>[], ms: number): Promise<T[]> {
+  const done: T[] = [];
+  const tracked = promises.map((p) => p.then((v) => void done.push(v)).catch(() => undefined));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.all(tracked),
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, ms);
+    }),
+  ]);
+  clearTimeout(timer);
+  return done;
+}
+
 /**
- * Suggestions d'objets pour une saisie : la saisie est élargie (mot complété, paliers et types
- * de consommables, voir `expandQuery`), les requêtes partent en parallèle, puis les résultats
- * sont fusionnés et classés. Échoue seulement si toutes les requêtes échouent.
+ * Suggestions d'objets pour une saisie, en deux passages parallèles :
+ * 1. la saisie élargie (mot complété, paliers et types de consommables, voir `expandQuery`) ;
+ * 2. si la liste n'est pas pleine, des requêtes déduites des noms trouvés, sans liste fixe
+ *    (voir `deriveQueries`), dans un temps limité.
+ * Les résultats sont fusionnés et classés. Échoue seulement si tout le premier passage échoue.
  */
 export async function searchWowheadItems(
   query: string,
   lang: "fr" | "en",
-  { fetchImpl = fetch }: { fetchImpl?: typeof fetch } = {},
+  {
+    fetchImpl = fetch,
+    derivedBudgetMs = DERIVED_BUDGET_MS,
+  }: { fetchImpl?: typeof fetch; derivedBudgetMs?: number } = {},
 ): Promise<ItemSuggestion[]> {
   const queries = expandQuery(query, lang);
   const settled = await Promise.allSettled(
@@ -122,12 +149,18 @@ export async function searchWowheadItems(
       ? first.reason
       : new WowheadError("unreachable");
   }
-  return rankSuggestions(
-    query,
-    ok.flatMap((r) => r.value),
-    lang,
-    MAX_SUGGESTIONS,
-  );
+  const found = ok.flatMap((r) => r.value);
+  const complete = rankSuggestions(query, found, lang, MAX_SUGGESTIONS, { strict: true });
+  if (complete.length < MAX_SUGGESTIONS) {
+    const names = new Map(found.map((i) => [i.id, i.name]));
+    const derived = deriveQueries(query, [...names.values()], queries);
+    const more = await settledWithin(
+      derived.map((q) => fetchSuggestions(q, lang, fetchImpl)),
+      derivedBudgetMs,
+    );
+    found.push(...more.flat());
+  }
+  return rankSuggestions(query, found, lang, MAX_SUGGESTIONS);
 }
 
 export function iconUrl(icon: string): string {

@@ -1,6 +1,11 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { highlightParts } from "@/lib/resources/item-search";
+import {
+  highlightParts,
+  MAX_SUGGESTIONS,
+  normalize,
+  rankSuggestions,
+} from "@/lib/resources/item-search";
 import { itemIconUrl, qualityClass } from "@/lib/resources/quality";
 
 export type ItemSuggestion = { id: number; name: string; quality: number; icon: string | null };
@@ -16,7 +21,7 @@ export type ItemSearchLabels = {
   clear: string;
 };
 
-const DEBOUNCE_MS = 250;
+const DEBOUNCE_MS = 180;
 
 function ItemIcon({ icon, size }: { icon: string | null; size: "sm" | "md" }) {
   const box = size === "md" ? "size-9" : "size-7";
@@ -71,6 +76,8 @@ export function ItemSearch({
   const [active, setActive] = useState(-1);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const controller = useRef<AbortController | null>(null);
+  // Réponses déjà reçues, par langue et saisie : revenir en arrière est instantané.
+  const cache = useRef(new Map<string, ItemSuggestion[]>());
 
   // Annule toute recherche en cours quand le composant disparaît.
   useEffect(
@@ -90,10 +97,27 @@ export function ItemSearch({
       setState("idle");
       return;
     }
+    const key = `${language}:${normalize(q)}`;
+    const cached = cache.current.get(key);
+    if (cached) {
+      setResults(cached);
+      setState("done");
+      setActive(-1);
+      setOpen(true);
+      return;
+    }
+    // Suggestions immédiates à partir des objets déjà reçus, en attendant Wowhead.
+    const known = [...cache.current.entries()]
+      .filter(([k]) => k.startsWith(`${language}:`))
+      .flatMap(([, items]) => items);
+    const instant = rankSuggestions(q, known, language, MAX_SUGGESTIONS, { strict: true });
+    setResults(instant);
+    setState("loading");
+    setActive(-1);
+    if (instant.length > 0) setOpen(true);
     const current = new AbortController();
     controller.current = current;
     timer.current = setTimeout(async () => {
-      setState("loading");
       try {
         const res = await fetchImpl(
           `/api/wowhead/items?q=${encodeURIComponent(q)}&lang=${language}`,
@@ -101,7 +125,9 @@ export function ItemSearch({
         );
         if (!res.ok) throw new Error(String(res.status));
         const body = (await res.json()) as { items?: ItemSuggestion[] };
-        setResults(body.items ?? []);
+        const items = body.items ?? [];
+        cache.current.set(key, items);
+        setResults(items);
         setState("done");
         setActive(-1);
         setOpen(true);
@@ -139,7 +165,8 @@ export function ItemSearch({
     }
   }
 
-  const showList = open && state !== "idle" && state !== "loading";
+  // Pendant le chargement, la liste reste visible si des suggestions immédiates existent.
+  const showList = open && state !== "idle" && (state !== "loading" || results.length > 0);
 
   return (
     <div className="space-y-2">

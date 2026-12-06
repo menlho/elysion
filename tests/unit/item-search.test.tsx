@@ -85,6 +85,30 @@ describe("ItemSearch", () => {
     fireEvent.keyDown(input, { key: "Escape" });
   });
 
+  it("garde les réponses en mémoire et suggère tout de suite parmi les objets déjà reçus", async () => {
+    let release: () => void = () => {};
+    const fetchImpl = vi.fn<typeof fetch>(async (url) => {
+      if (String(url).includes("titans")) await new Promise<void>((r) => (release = r));
+      return new Response(JSON.stringify({ items }));
+    });
+    const { input } = setup(fetchImpl);
+    fireEvent.change(input, { target: { value: "flacon" } });
+    await screen.findByRole("option", { name: /Flacon des Titans/ });
+
+    // Saisie plus précise : la suggestion connue s'affiche avant la réponse de Wowhead.
+    fireEvent.change(input, { target: { value: "flacon des titans" } });
+    expect(screen.getByRole("option", { name: /Flacon des Titans/ })).toBeInTheDocument();
+    expect(screen.queryByRole("option", { name: /suprématie/ })).toBeNull();
+    await waitFor(() => expect(fetchImpl).toHaveBeenCalledTimes(2));
+    release();
+    await screen.findByRole("option", { name: /suprématie/ });
+
+    // Retour à une saisie déjà faite : aucune nouvelle requête.
+    fireEvent.change(input, { target: { value: "flacon" } });
+    expect(screen.getByRole("option", { name: /suprématie/ })).toBeInTheDocument();
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
   it("annonce l'absence de résultat ou une panne, sans bloquer la saisie", async () => {
     const empty = vi.fn<typeof fetch>(async () => new Response(JSON.stringify({ items: [] })));
     const { input } = setup(empty);

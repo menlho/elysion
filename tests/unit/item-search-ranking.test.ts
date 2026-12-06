@@ -5,6 +5,7 @@ import {
   highlightParts,
   MAX_QUERIES,
   normalize,
+  deriveQueries,
   rankSuggestions,
   tokenize,
 } from "@/lib/resources/item-search";
@@ -25,6 +26,11 @@ describe("complétion du dernier mot", () => {
     expect(completeWord("Pot", "en")).toBe("potion");
     expect(completeWord("elix", "fr")).toBe("élixir");
     expect(completeWord("supé", "fr")).toBe("supérieure");
+  });
+
+  it("essaie l'autre langue si la langue choisie ne connaît pas le mot", () => {
+    expect(completeWord("great", "fr")).toBe("greater");
+    expect(completeWord("nourr", "en")).toBe("nourriture");
   });
 
   it("ne touche pas un mot complet, trop court ou inconnu", () => {
@@ -120,6 +126,50 @@ describe("classement des suggestions", () => {
     );
     expect(ranked[0].id).toBe(2);
     expect(rankSuggestions("x", [item(1, "a"), item(2, "b")], "fr", 1)).toHaveLength(1);
+    expect(
+      rankSuggestions("soins", [item(1, "Potion de mana"), item(2, "Potion de soins")], "fr", 20, {
+        strict: true,
+      }),
+    ).toEqual([item(2, "Potion de soins")]);
+  });
+});
+
+describe("recherches déduites des noms trouvés", () => {
+  const names = [
+    "Potion de soins",
+    "Potion de soins supérieure",
+    "Potion de mana",
+    "Potion de mana majeure",
+    "Potion de rage",
+    "Flacon des Titans",
+  ];
+
+  it("ajoute les mots qui accompagnent souvent la saisie, accents conservés", () => {
+    expect(deriveQueries("potion", names, ["potion"])).toEqual(["potion mana", "potion soins"]);
+    expect(
+      deriveQueries(
+        "Potion",
+        ["Élixir de défense", "Élixir de défense supérieure", "Élixir de géant"],
+        ["x"],
+      ),
+    ).toEqual(["Potion"]);
+    expect(
+      deriveQueries(
+        "élix",
+        ["Élixir de défense", "Élixir de défense supérieure", "Élixir des géants"],
+        ["élix"],
+      ),
+    ).toEqual(["élixir", "élixir défense"]);
+  });
+
+  it("complète le dernier mot par le mot le plus fréquent des noms", () => {
+    expect(deriveQueries("pot so", names, [])).toEqual(["pot soins"]);
+  });
+
+  it("ne répète rien, reste borné et ignore une saisie vide", () => {
+    expect(deriveQueries("potion", names, ["potion", "potion mana", "potion soins"])).toEqual([]);
+    expect(deriveQueries("potion", names, [], 1)).toEqual(["potion"]);
+    expect(deriveQueries("  ", names, [])).toEqual([]);
   });
 });
 

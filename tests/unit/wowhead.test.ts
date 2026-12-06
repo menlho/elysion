@@ -85,6 +85,42 @@ describe("suggestions Wowhead", () => {
     ]);
   });
 
+  it("déduit d'autres recherches des noms trouvés, dans un temps limité", async () => {
+    const byQuery: Record<string, { type: number; id: number; name: string }[]> = {
+      arca: [
+        { type: 3, id: 1, name: "Arcanite Bar" },
+        { type: 3, id: 2, name: "Arcanite Reaper" },
+        { type: 3, id: 3, name: "Arcanite Rod" },
+      ],
+      arcanite: [
+        { type: 3, id: 4, name: "Arcanite Reaper Hoof" },
+        { type: 3, id: 5, name: "Arcane Crystal" },
+      ],
+    };
+    const fetchImpl = vi.fn<typeof fetch>(async (url) => {
+      const q = new URL(String(url)).searchParams.get("q") ?? "";
+      if (q === "arcanite") await new Promise((r) => setTimeout(r, 5));
+      return new Response(JSON.stringify({ results: byQuery[q] ?? [] }), { status: 200 });
+    });
+    const sent = () => fetchImpl.mock.calls.map((c) => new URL(String(c[0])).searchParams.get("q"));
+
+    const items = await searchWowheadItems("arca", "en", { fetchImpl, derivedBudgetMs: 1000 });
+    // « arca » est complété par le dictionnaire (« arcane »), puis par les noms (« arcanite »).
+    expect(sent()).toEqual(["arca", "arcane", "arcanite"]);
+    expect(items.map((i) => i.name)).toEqual([
+      "Arcane Crystal",
+      "Arcanite Bar",
+      "Arcanite Reaper",
+      "Arcanite Reaper Hoof",
+      "Arcanite Rod",
+    ]);
+
+    // Hors délai, le second passage est ignoré : on répond avec le premier.
+    fetchImpl.mockClear();
+    const quick = await searchWowheadItems("arca", "en", { fetchImpl, derivedBudgetMs: 0 });
+    expect(quick.map((i) => i.id)).toEqual([1, 2, 3]);
+  });
+
   it("interroge Wowhead et signale les pannes", async () => {
     const ok = vi.fn<typeof fetch>(
       async () => new Response(JSON.stringify(sample), { status: 200 }),
