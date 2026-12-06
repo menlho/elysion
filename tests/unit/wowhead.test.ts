@@ -45,17 +45,90 @@ describe("suggestions Wowhead", () => {
     expect(parseSuggestions({})).toEqual([]);
   });
 
-  it("limite à dix résultats", () => {
-    const many = Array.from({ length: 15 }, (_, i) => ({ type: 3, id: i + 1, name: `Objet ${i}` }));
-    expect(parseSuggestions({ results: many })).toHaveLength(10);
+  it("limite le nombre d'objets lus par réponse", () => {
+    const many = Array.from({ length: 45 }, (_, i) => ({ type: 3, id: i + 1, name: `Objet ${i}` }));
+    expect(parseSuggestions({ results: many })).toHaveLength(30);
+    expect(parseSuggestions({ results: many }, 5)).toHaveLength(5);
+  });
+
+  it("élargit la saisie, fusionne et classe les réponses", async () => {
+    const byQuery: Record<string, { type: number; id: number; name: string }[]> = {
+      great: [{ type: 3, id: 1, name: "Great Rage Potion" }],
+      greater: [
+        { type: 3, id: 2, name: "Greater Mana Potion" },
+        { type: 3, id: 3, name: "Greater Arcane Elixir" },
+      ],
+      "greater potion": [
+        { type: 3, id: 4, name: "Greater Healing Potion" },
+        { type: 3, id: 2, name: "Greater Mana Potion" },
+      ],
+    };
+    const fetchImpl = vi.fn<typeof fetch>(async (url) => {
+      const q = new URL(String(url)).searchParams.get("q") ?? "";
+      if (q === "greater scroll") throw new TypeError("fetch failed");
+      return new Response(JSON.stringify({ results: byQuery[q] ?? [] }), { status: 200 });
+    });
+    const items = await searchWowheadItems("great", "en", { fetchImpl });
+    expect(fetchImpl.mock.calls.map((c) => new URL(String(c[0])).searchParams.get("q"))).toEqual([
+      "great",
+      "greater",
+      "greater potion",
+      "greater elixir",
+      "greater flask",
+      "greater scroll",
+    ]);
+    expect(items.map((i) => i.name)).toEqual([
+      "Great Rage Potion",
+      "Greater Arcane Elixir",
+      "Greater Healing Potion",
+      "Greater Mana Potion",
+    ]);
+  });
+
+  it("déduit d'autres recherches des noms trouvés, dans un temps limité", async () => {
+    const byQuery: Record<string, { type: number; id: number; name: string }[]> = {
+      arca: [
+        { type: 3, id: 1, name: "Arcanite Bar" },
+        { type: 3, id: 2, name: "Arcanite Reaper" },
+        { type: 3, id: 3, name: "Arcanite Rod" },
+      ],
+      arcanite: [
+        { type: 3, id: 4, name: "Arcanite Reaper Hoof" },
+        { type: 3, id: 5, name: "Arcane Crystal" },
+      ],
+    };
+    const fetchImpl = vi.fn<typeof fetch>(async (url) => {
+      const q = new URL(String(url)).searchParams.get("q") ?? "";
+      if (q === "arcanite") await new Promise((r) => setTimeout(r, 5));
+      return new Response(JSON.stringify({ results: byQuery[q] ?? [] }), { status: 200 });
+    });
+    const sent = () => fetchImpl.mock.calls.map((c) => new URL(String(c[0])).searchParams.get("q"));
+
+    const items = await searchWowheadItems("arca", "en", { fetchImpl, derivedBudgetMs: 1000 });
+    // « arca » est complété par le dictionnaire (« arcane »), puis par les noms (« arcanite »).
+    expect(sent()).toEqual(["arca", "arcane", "arcanite"]);
+    expect(items.map((i) => i.name)).toEqual([
+      "Arcane Crystal",
+      "Arcanite Bar",
+      "Arcanite Reaper",
+      "Arcanite Reaper Hoof",
+      "Arcanite Rod",
+    ]);
+
+    // Hors délai, le second passage est ignoré : on répond avec le premier.
+    fetchImpl.mockClear();
+    const quick = await searchWowheadItems("arca", "en", { fetchImpl, derivedBudgetMs: 0 });
+    expect(quick.map((i) => i.id)).toEqual([1, 2, 3]);
   });
 
   it("interroge Wowhead et signale les pannes", async () => {
     const ok = vi.fn<typeof fetch>(
       async () => new Response(JSON.stringify(sample), { status: 200 }),
     );
-    expect(await searchWowheadItems("flacon", "fr", { fetchImpl: ok })).toHaveLength(2);
-    expect(ok.mock.calls[0][0]).toContain("/forever/fr/search/suggestions-template?q=flacon");
+    expect(await searchWowheadItems("flacon des titans", "fr", { fetchImpl: ok })).toHaveLength(2);
+    expect(ok.mock.calls[0][0]).toContain(
+      "/forever/fr/search/suggestions-template?q=flacon%20des%20titans",
+    );
 
     const down = vi.fn<typeof fetch>(async () => new Response("", { status: 503 }));
     await expect(searchWowheadItems("x", "en", { fetchImpl: down })).rejects.toBeInstanceOf(

@@ -1,10 +1,19 @@
 import { z } from "zod";
+import {
+  deriveQueries,
+  expandQuery,
+  MAX_SUGGESTIONS,
+  rankSuggestions,
+} from "@/lib/resources/item-search";
 import { WOWHEAD_BRANCH } from "@/lib/resources/schema";
 
 /** Type « objet » dans les suggestions de recherche Wowhead. */
 const ITEM_TYPE = 3;
-const MAX_RESULTS = 10;
+/** Objets gardés par réponse Wowhead (avant fusion et classement). */
+const MAX_RESULTS_PER_QUERY = 30;
 const TIMEOUT_MS = 5000;
+/** Temps laissé au second passage : au-delà, on répond avec ce qui est arrivé. */
+const DERIVED_BUDGET_MS = 1500;
 
 export type ItemSuggestion = {
   id: number;
@@ -44,7 +53,7 @@ export function suggestionsUrl(query: string, lang: "fr" | "en"): string {
   return `https://www.wowhead.com/${WOWHEAD_BRANCH}/${locale}search/suggestions-template?q=${encodeURIComponent(query)}`;
 }
 
-export function parseSuggestions(data: unknown): ItemSuggestion[] {
+export function parseSuggestions(data: unknown, limit = MAX_RESULTS_PER_QUERY): ItemSuggestion[] {
   const parsed = responseSchema.safeParse(data);
   if (!parsed.success) return [];
   const items: ItemSuggestion[] = [];
@@ -67,15 +76,15 @@ export function parseSuggestions(data: unknown): ItemSuggestion[] {
       quality,
       icon: icon?.toLowerCase() ?? null,
     });
-    if (items.length >= MAX_RESULTS) break;
+    if (items.length >= limit) break;
   }
   return items;
 }
 
-export async function searchWowheadItems(
+async function fetchSuggestions(
   query: string,
   lang: "fr" | "en",
-  { fetchImpl = fetch }: { fetchImpl?: typeof fetch } = {},
+  fetchImpl: typeof fetch,
 ): Promise<ItemSuggestion[]> {
   let response: Response;
   try {
@@ -95,6 +104,63 @@ export async function searchWowheadItems(
     throw new WowheadError("invalid json");
   }
   return parseSuggestions(data);
+}
+
+/** Résultats des promesses terminées avant le délai (les autres sont ignorées). */
+async function settledWithin<T>(promises: Promise<T>[], ms: number): Promise<T[]> {
+  const done: T[] = [];
+  const tracked = promises.map((p) => p.then((v) => void done.push(v)).catch(() => undefined));
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.all(tracked),
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, ms);
+    }),
+  ]);
+  clearTimeout(timer);
+  return done;
+}
+
+/**
+ * Suggestions d'objets pour une saisie, en deux passages parallèles :
+ * 1. la saisie élargie (mot complété, paliers et types de consommables, voir `expandQuery`) ;
+ * 2. si la liste n'est pas pleine, des requêtes déduites des noms trouvés, sans liste fixe
+ *    (voir `deriveQueries`), dans un temps limité.
+ * Les résultats sont fusionnés et classés. Échoue seulement si tout le premier passage échoue.
+ */
+export async function searchWowheadItems(
+  query: string,
+  lang: "fr" | "en",
+  {
+    fetchImpl = fetch,
+    derivedBudgetMs = DERIVED_BUDGET_MS,
+  }: { fetchImpl?: typeof fetch; derivedBudgetMs?: number } = {},
+): Promise<ItemSuggestion[]> {
+  const queries = expandQuery(query, lang);
+  const settled = await Promise.allSettled(
+    queries.map((q) => fetchSuggestions(q, lang, fetchImpl)),
+  );
+  const ok = settled.filter(
+    (r): r is PromiseFulfilledResult<ItemSuggestion[]> => r.status === "fulfilled",
+  );
+  if (ok.length === 0) {
+    const first = settled[0];
+    throw first?.status === "rejected" && first.reason instanceof WowheadError
+      ? first.reason
+      : new WowheadError("unreachable");
+  }
+  const found = ok.flatMap((r) => r.value);
+  const complete = rankSuggestions(query, found, lang, MAX_SUGGESTIONS, { strict: true });
+  if (complete.length < MAX_SUGGESTIONS) {
+    const names = new Map(found.map((i) => [i.id, i.name]));
+    const derived = deriveQueries(query, [...names.values()], queries);
+    const more = await settledWithin(
+      derived.map((q) => fetchSuggestions(q, lang, fetchImpl)),
+      derivedBudgetMs,
+    );
+    found.push(...more.flat());
+  }
+  return rankSuggestions(query, found, lang, MAX_SUGGESTIONS);
 }
 
 export function iconUrl(icon: string): string {
