@@ -134,7 +134,10 @@
     "withoutCharacter": "{count} sans personnage enregistré",
     "edit": "Modifier",
     "cancelEdit": "Annuler",
-    "raidUpdated": "Raid modifié."
+    "raidUpdated": "Raid modifié.",
+    "share": "Copier le lien de partage",
+    "shareCopied": "Lien copié. Colle-le sur Discord pour partager le raid.",
+    "shareFailed": "Copie impossible. Lien à copier : {url}"
   },
   "raidsAdmin": {
     "title": "Raid Planner",
@@ -364,5 +367,14 @@
     "eyebrow": "Compte",
     "title": "Paramètres",
     "linkFromProfile": "Modifier mes paramètres"
+  },
+  "share": {
+    "eyebrow": "Raid partagé",
+    "signedUp": "{count} inscrits / {size}",
+    "cancelled": "Annulé",
+    "timezone": "heure de Paris",
+    "open": "Voir le calendrier",
+    "signIn": "Se connecter pour s'inscrire",
+    "past": "Ce raid est terminé."
   }
 }
