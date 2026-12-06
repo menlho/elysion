@@ -121,11 +121,31 @@ describe("suggestions Wowhead", () => {
     expect(quick.map((i) => i.id)).toEqual([1, 2, 3]);
   });
 
+  it("ne mélange pas les langues : une saisie anglaise côté français ne garde que les noms qui la contiennent", async () => {
+    const fetchImpl = vi.fn<typeof fetch>(
+      async () =>
+        new Response(
+          JSON.stringify({
+            results: [
+              { type: 3, id: 13510, name: "Flacon des Titans" },
+              { type: 3, id: 13444, name: "Potion de mana majeure" },
+            ],
+          }),
+          { status: 200 },
+        ),
+    );
+    expect(await searchWowheadItems("flask", "fr", { fetchImpl })).toEqual([]);
+    // Le vocabulaire anglais n'est pas utilisé côté français : une seule requête.
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it("interroge Wowhead et signale les pannes", async () => {
     const ok = vi.fn<typeof fetch>(
       async () => new Response(JSON.stringify(sample), { status: 200 }),
     );
-    expect(await searchWowheadItems("flacon des titans", "fr", { fetchImpl: ok })).toHaveLength(2);
+    expect(await searchWowheadItems("flacon des titans", "fr", { fetchImpl: ok })).toEqual([
+      { id: 13510, name: "Flacon des Titans", quality: 1, icon: "inv_potion_62" },
+    ]);
     expect(ok.mock.calls[0][0]).toContain(
       "/forever/fr/search/suggestions-template?q=flacon%20des%20titans",
     );
