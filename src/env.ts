@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { resolveDatabaseUrl } from "@/lib/database-url";
 
 /**
  * Variables d'environnement serveur, validées au premier accès.
@@ -73,7 +74,7 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
 }
 
 export function serverEnv(): ServerEnv {
-  cached ??= parseServerEnv(process.env);
+  cached ??= parseServerEnv({ ...process.env, DATABASE_URL: resolveDatabaseUrl(process.env) });
   return cached;
 }
 
