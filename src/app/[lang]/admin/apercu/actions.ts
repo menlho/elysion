@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { serverEnv } from "@/env";
 import { langFrom, runAction } from "@/server/action-utils";
+import { secureCookiesFor } from "@/server/auth/policy";
 import { AuthorizationError, requireRealAdminAction } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { DomainError, type DomainErrorCode } from "@/server/errors";
@@ -41,7 +42,7 @@ export async function startViewAsAction(formData: FormData) {
       {
         httpOnly: true,
         sameSite: "lax",
-        secure: env.BETTER_AUTH_URL?.startsWith("https://") ?? env.NODE_ENV === "production",
+        secure: secureCookiesFor(env),
         path: "/",
         maxAge: VIEW_AS_TTL_SECONDS,
       },
