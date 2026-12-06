@@ -48,6 +48,15 @@ const responseSchema = z.object({
     .catch([]),
 });
 
+/**
+ * Objets à ne jamais proposer : Wowhead met entre crochets les objets inutilisés, de test
+ * ou sans traduction (« [PH] Greater Arcane Amalgamation », « [Great Bear Claw] » côté
+ * français), et garde quelques objets internes (« Deprecated », « zzOLD », « Monster - »).
+ */
+export function isJunkItemName(name: string): boolean {
+  return /^\s*\[|\bdeprecated\b|^\s*zz|^\s*monster\s*-|^\s*test\b|\(test\)/i.test(name);
+}
+
 export function suggestionsUrl(query: string, lang: "fr" | "en"): string {
   const locale = lang === "fr" ? "fr/" : "";
   return `https://www.wowhead.com/${WOWHEAD_BRANCH}/${locale}search/suggestions-template?q=${encodeURIComponent(query)}`;
@@ -60,7 +69,7 @@ export function parseSuggestions(data: unknown, limit = MAX_RESULTS_PER_QUERY): 
   for (const r of parsed.data.results) {
     if (r.type !== ITEM_TYPE) continue;
     if (typeof r.id !== "number" || !Number.isSafeInteger(r.id) || r.id <= 0) continue;
-    if (typeof r.name !== "string" || r.name.trim() === "") continue;
+    if (typeof r.name !== "string" || r.name.trim() === "" || isJunkItemName(r.name)) continue;
     const quality =
       typeof r.quality === "number" &&
       Number.isInteger(r.quality) &&
