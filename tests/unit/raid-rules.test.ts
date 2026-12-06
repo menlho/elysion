@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { isSignupOpen, notSignedUp, summarize } from "@/server/raids/rules";
+import {
+  endedBefore,
+  isRaidEnded,
+  isSignupOpen,
+  notSignedUp,
+  RAID_ENDED_AFTER_MS,
+  summarize,
+} from "@/server/raids/rules";
 
 describe("isSignupOpen", () => {
   const startsAt = new Date("2026-12-09T19:00:00Z");
@@ -33,5 +40,18 @@ describe("notSignedUp", () => {
   it("liste les membres sans inscription", () => {
     const members = [{ id: "a" }, { id: "b" }, { id: "c" }];
     expect(notSignedUp(members, ["b"])).toEqual([{ id: "a" }, { id: "c" }]);
+  });
+});
+
+describe("isRaidEnded", () => {
+  const startsAt = new Date("2026-12-09T19:00:00Z");
+  it("considère un raid terminé 6 h après son début", () => {
+    expect(RAID_ENDED_AFTER_MS).toBe(6 * 3600 * 1000);
+    expect(isRaidEnded({ startsAt }, new Date("2026-12-10T00:59:59Z"))).toBe(false);
+    expect(isRaidEnded({ startsAt }, new Date("2026-12-10T01:00:00Z"))).toBe(false);
+    expect(isRaidEnded({ startsAt }, new Date("2026-12-10T01:00:01Z"))).toBe(true);
+  });
+  it("calcule la limite de début des raids terminés", () => {
+    expect(endedBefore(new Date("2026-12-10T01:00:00Z"))).toEqual(startsAt);
   });
 });

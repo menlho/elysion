@@ -152,7 +152,24 @@
     "restore": "Rétablir",
     "editLink": "Modifier",
     "saved": "Raid enregistré.",
-    "list": "Raids à venir"
+    "list": "Raids à venir",
+    "ended": "Raids terminés",
+    "endedHelp": "Un raid quitte le calendrier 6 h après son début et arrive ici. Laisse un commentaire de bilan, puis archive-le quand tu n'en as plus besoin.",
+    "endedEmpty": "Aucun raid terminé à revoir.",
+    "archives": "Archives",
+    "openArchives": "Explorer les archives",
+    "archivesIntro": "Les raids archivés n'apparaissent nulle part ailleurs sur le site.",
+    "archivesEmpty": "Aucun raid archivé.",
+    "archive": "Archiver",
+    "unarchive": "Désarchiver",
+    "delete": "Supprimer",
+    "deleteConfirm": "Supprimer définitivement",
+    "deleteHelp": "Le raid et toutes ses inscriptions seront effacés. Cette action est irréversible.",
+    "note": "Commentaire de bilan",
+    "notePlaceholder": "Boss tombés, points à revoir…",
+    "saveNote": "Enregistrer le commentaire",
+    "archivedOn": "Archivé le",
+    "backToPlanner": "Retour au Raid Planner"
   },
   "membersAdmin": {
     "title": "Gestion membres",
@@ -191,7 +208,8 @@
     "application_reviewed": "Cette candidature a déjà été traitée.",
     "not_active": "Ce joueur est exclu ou banni : réintègre-le d'abord.",
     "no_character": "Ce joueur n'a aucun personnage enregistré.",
-    "not_in_roster": "Ce joueur n'est pas dans le roster de ce raid."
+    "not_in_roster": "Ce joueur n'est pas dans le roster de ce raid.",
+    "raid_not_ended": "Seul un raid terminé peut être archivé."
   },
   "application": {
     "title": "Candidature",
@@ -350,7 +368,8 @@
     "uncategorized": "{n} objet(s) sans catégorie",
     "testAccounts": "comptes de test",
     "previewHelp": "Voir le site comme un joueur ou un visiteur.",
-    "back": "Panel Gestion"
+    "back": "Panel Gestion",
+    "endedRaids": "{n} raid(s) terminé(s) à revoir"
   },
   "notifications": {
     "label": "Notifications",

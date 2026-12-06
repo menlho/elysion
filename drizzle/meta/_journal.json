@@ -71,6 +71,13 @@
       "when": 1796474272381,
       "tag": "0009_ressources_noms_traduits",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796532620115,
+      "tag": "0010_raids_archives",
+      "breakpoints": true
     }
   ]
 }

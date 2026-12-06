@@ -111,5 +111,19 @@ export async function seedDemoData(db: Database) {
     status: "present",
   });
 
+  // Raid joué il y a trois jours : il a quitté le calendrier et attend son bilan.
+  const threeDaysAgo = new Date(Date.now() - 3 * 24 * 3600 * 1000);
+  threeDaysAgo.setUTCHours(19, 0, 0, 0);
+  const [pastRaid] = await db
+    .insert(raidEvent)
+    .values({ instanceSlug: "hyjal-summit", startsAt: threeDaysAgo, createdBy: "seed-officer" })
+    .returning();
+  await db.insert(signup).values({
+    eventId: pastRaid.id,
+    userId: "seed-officer",
+    characterId: officerChar.id,
+    status: "present",
+  });
+
   return { users, raid };
 }

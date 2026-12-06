@@ -45,3 +45,20 @@ export function parseRaidId(value: FormDataEntryValue | null): string | null {
   const parsed = z.uuid().safeParse(value);
   return parsed.success ? parsed.data : null;
 }
+
+/** Commentaire de bilan d'un raid terminé : 1 000 caractères au plus, vide pour l'effacer. */
+export const reviewNoteSchema = z
+  .string()
+  .trim()
+  .max(1000)
+  .transform((v) => (v === "" ? null : v));
+
+/** Lit un formulaire de commentaire de bilan ; renvoie null si la saisie est invalide. */
+export function parseReviewNoteForm(
+  formData: FormData,
+): { id: string; note: string | null } | null {
+  const parsed = z
+    .object({ id: z.uuid(), note: reviewNoteSchema })
+    .safeParse({ id: formData.get("id"), note: String(formData.get("note") ?? "") });
+  return parsed.success ? parsed.data : null;
+}

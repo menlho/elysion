@@ -2,6 +2,7 @@ import { and, asc, count, eq, gte, inArray, isNull, isNotNull, notExists, sql } 
 import type { RaidSize } from "@/lib/game/raids";
 import { ROSTER_SIZES } from "@/lib/rosters";
 import type { Database } from "@/server/db";
+import { countEndedRaids } from "@/server/raids/repository";
 import { application, raidEvent, resource, rosterMember, signup, user } from "@/server/db/schema";
 
 export type PanelOverview = {
@@ -13,6 +14,8 @@ export type PanelOverview = {
   };
   raids: {
     upcoming: number;
+    /** Raids terminés pas encore archivés. */
+    ended: number;
     next: {
       id: string;
       instanceSlug: string;
@@ -76,6 +79,7 @@ export async function getPanelOverview(
     [uncategorized],
     [applications],
     [testAccounts],
+    ended,
   ] = await Promise.all([
     database.select({ n: count() }).from(user).where(activeGuild),
     countPendingAccounts(database),
@@ -108,6 +112,7 @@ export async function getPanelOverview(
       .where(and(isNotNull(resource.itemId), isNull(resource.itemClass))),
     countPendingApplications(database),
     database.select({ n: count() }).from(user).where(eq(user.isTest, true)),
+    countEndedRaids(database, now),
   ]);
 
   let present = 0;
@@ -128,6 +133,7 @@ export async function getPanelOverview(
     members: { active: active.n, pending: pending.n, withoutRoster: withoutRoster.n, rosters },
     raids: {
       upcoming: upcoming.n,
+      ended,
       next: next ? { ...next, needed: Number(next.needed), present } : null,
     },
     resources: { total: resources.n, uncategorized: uncategorized.n },

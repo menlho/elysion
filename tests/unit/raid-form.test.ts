@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseRaidForm, parseRaidId } from "@/lib/raids/schema";
+import { parseRaidForm, parseRaidId, parseReviewNoteForm } from "@/lib/raids/schema";
 
 function form(values: Record<string, string>) {
   const data = new FormData();
@@ -52,5 +52,21 @@ describe("formulaire de raid", () => {
     expect(parseRaidId(id)).toBe(id);
     expect(parseRaidId("1 or 1=1")).toBeNull();
     expect(parseRaidId(null)).toBeNull();
+  });
+});
+
+describe("commentaire de bilan", () => {
+  const id = "11111111-1111-4111-8111-111111111111";
+  it("nettoie le texte et efface un commentaire vide", () => {
+    expect(parseReviewNoteForm(form({ id, note: "  Bon raid  " }))).toEqual({
+      id,
+      note: "Bon raid",
+    });
+    expect(parseReviewNoteForm(form({ id, note: "   " }))).toEqual({ id, note: null });
+    expect(parseReviewNoteForm(form({ id }))).toEqual({ id, note: null });
+  });
+  it("refuse un identifiant invalide ou un texte trop long", () => {
+    expect(parseReviewNoteForm(form({ id: "x", note: "ok" }))).toBeNull();
+    expect(parseReviewNoteForm(form({ id, note: "a".repeat(1001) }))).toBeNull();
   });
 });

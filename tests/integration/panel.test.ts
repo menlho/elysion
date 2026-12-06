@@ -17,7 +17,7 @@ describe("Panel Gestion", () => {
   it("résume vide une base sans données", async () => {
     expect(await getPanelOverview(db)).toEqual({
       members: { active: 0, pending: 0, withoutRoster: 0, rosters: { 10: 0, 20: 0, 40: 0 } },
-      raids: { upcoming: 0, next: null },
+      raids: { upcoming: 0, ended: 0, next: null },
       resources: { total: 0, uncategorized: 0 },
       applications: { pending: 0 },
       testAccounts: 0,
@@ -96,6 +96,7 @@ describe("Panel Gestion", () => {
       rosters: { 10: 1, 20: 0, 40: 2 },
     });
     expect(o.raids.upcoming).toBe(2);
+    expect(o.raids.ended).toBe(1);
     expect(o.raids.next).toMatchObject({
       id: first.id,
       instanceSlug: "onyxias-lair",

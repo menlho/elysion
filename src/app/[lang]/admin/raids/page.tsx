@@ -8,9 +8,10 @@ import { formatRaidDate } from "@/lib/time";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
-import { listUpcomingRaids } from "@/server/raids/repository";
+import { listEndedRaids, listUpcomingRaids } from "@/server/raids/repository";
 import { summarize } from "@/server/raids/rules";
 import { saveRaidAction, toggleRaidCancelledAction } from "./actions";
+import { EndedRaidList } from "./ended-raids";
 
 export default async function RaidsAdminPage({
   params,
@@ -19,7 +20,11 @@ export default async function RaidsAdminPage({
   const { lang, dict } = await resolveLang(params);
   const user = await requirePageRole(lang, "officer");
   const { ok, error, edit } = await searchParams;
-  const raids = await listUpcomingRaids(db(), { includeCancelled: true });
+  const database = db();
+  const [raids, ended] = await Promise.all([
+    listUpcomingRaids(database, { includeCancelled: true }),
+    listEndedRaids(database),
+  ]);
   const editing = typeof edit === "string" ? raids.find((r) => r.id === edit) : undefined;
   const err = errorMessage(dict, error);
   const t = dict.raidsAdmin;
@@ -113,6 +118,16 @@ export default async function RaidsAdminPage({
             )}
           </Panel>
         </div>
+
+        <Panel id="termines" title={t.ended}>
+          <div className="mb-2 flex flex-wrap items-start justify-between gap-3">
+            <p className="max-w-2xl text-sm text-muted">{t.endedHelp}</p>
+            <Link href={`/${lang}/admin/raids/archives`} className={subtleButtonClass}>
+              {t.openArchives}
+            </Link>
+          </div>
+          <EndedRaidList raids={ended} lang={lang} dict={dict} from="raids" empty={t.endedEmpty} />
+        </Panel>
       </div>
     </PageShell>
   );
