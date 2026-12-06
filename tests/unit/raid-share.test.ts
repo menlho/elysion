@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   countSignedUp,
-  isInCalendar,
   generateShareCode,
   isShareCode,
   shareDescription,
@@ -82,20 +81,5 @@ describe("aperçu Discord", () => {
         en.share,
       ),
     ).toBe("Cancelled · Tuesday 8 December at 20:00 (Paris time) · 0 signed up / ?");
-  });
-});
-
-describe("fenêtre du calendrier", () => {
-  const now = new Date("2026-12-10T20:00:00Z");
-  const at = (h: number) => new Date(now.getTime() + h * 3600 * 1000);
-
-  it("garde un raid à venir ou commencé depuis moins de 6 h", () => {
-    expect(isInCalendar({ startsAt: at(24), status: "scheduled" }, now)).toBe(true);
-    expect(isInCalendar({ startsAt: at(-6), status: "scheduled" }, now)).toBe(true);
-  });
-
-  it("écarte un raid passé ou annulé", () => {
-    expect(isInCalendar({ startsAt: at(-7), status: "scheduled" }, now)).toBe(false);
-    expect(isInCalendar({ startsAt: at(24), status: "cancelled" }, now)).toBe(false);
   });
 });

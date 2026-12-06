@@ -67,4 +67,29 @@ describe("ShareRaidButton", () => {
     });
     expect(screen.getByRole("alert")).toHaveTextContent("/r/abc12345");
   });
+
+  it("affiche le message sous l'icône dans une liste, sans décaler la ligne", async () => {
+    mockClipboard(vi.fn().mockResolvedValue(undefined));
+    render(
+      <ShareRaidButton
+        code="abc12345"
+        raidLabel="Onyxia's Lair"
+        labels={labels}
+        placement="below"
+      />,
+    );
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button"));
+    });
+    expect(screen.getByRole("status")).toHaveClass("absolute", "top-full");
+  });
+
+  it("garde le message en ligne par défaut", async () => {
+    mockClipboard(vi.fn().mockResolvedValue(undefined));
+    const button = renderButton();
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(screen.getByRole("status")).not.toHaveClass("absolute");
+  });
 });

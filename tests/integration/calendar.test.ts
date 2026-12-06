@@ -12,6 +12,7 @@ import {
 import {
   createRaid,
   getRaidShare,
+  getRaidWithRoster,
   listUpcomingRaids,
   setRaidCancelled,
   updateRaid,
@@ -508,5 +509,62 @@ describe("contraintes de base", () => {
         .insert(character)
         .values({ userId: member.id, name: "X", classSlug: "mage", level: 61, role: "dps" }),
     ).rejects.toThrow();
+  });
+});
+
+describe("page d'un raid", () => {
+  it("donne le raid et son roster, annulé compris, mais pas un raid archivé", async () => {
+    const officer = await createUser(db, "officer");
+    const member = await createUser(db, "member");
+    const bnetId = `page-${Math.floor(Math.random() * 1e9)}`;
+    const [char] = await saveImportedCharacters(
+      db,
+      member.id,
+      [imported(bnetId, "priest", "Lumen")],
+      [{ bnetId, role: "heal" }],
+      bnetId,
+    );
+    await addToRoster(db, member.id, 10);
+    const raid = await createRaid(db, officer, {
+      instanceSlug: "barrow-deeps",
+      startsAt: tomorrow(),
+      needTank: 1,
+      needHeal: 2,
+      needDps: 3,
+      notes: "Rendez-vous à 20 h 45",
+    });
+    await upsertSignup(db, member, {
+      eventId: raid.id,
+      characterId: char.id,
+      status: "bench",
+      comment: "En retard",
+    });
+
+    const page = await getRaidWithRoster(db, raid.id);
+    expect(page).toMatchObject({ id: raid.id, needHeal: 2, notes: "Rendez-vous à 20 h 45" });
+    expect(page?.roster).toEqual([
+      {
+        userId: member.id,
+        userName: member.name,
+        characterId: char.id,
+        characterName: "Lumen",
+        classSlug: "priest",
+        role: "heal",
+        status: "bench",
+        comment: "En retard",
+      },
+    ]);
+
+    // Annulé : la page reste accessible pour afficher l'annulation.
+    await setRaidCancelled(db, officer, raid.id, true);
+    expect((await getRaidWithRoster(db, raid.id))?.status).toBe("cancelled");
+
+    // Archivé : il n'est plus visible que dans les archives du panel.
+    await db.update(raidEvent).set({ archivedAt: new Date() }).where(eq(raidEvent.id, raid.id));
+    expect(await getRaidWithRoster(db, raid.id)).toBeNull();
+  });
+
+  it("renvoie null pour un raid inconnu", async () => {
+    expect(await getRaidWithRoster(db, "00000000-0000-4000-8000-000000000000")).toBeNull();
   });
 });

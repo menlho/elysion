@@ -1,4 +1,5 @@
 "use server";
+import { raidPath } from "@/lib/raids/links";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { isLocale } from "@/lib/i18n/config";
@@ -34,6 +35,7 @@ export async function moveSignupAction(input: unknown): Promise<MoveResult> {
     }
     revalidatePath(`/${lang}/admin/raids/${eventId}`);
     revalidatePath(`/${lang}/calendrier`);
+    revalidatePath(raidPath(lang, eventId));
     return { ok: true };
   } catch (error) {
     if (error instanceof DomainError) return { ok: false, error: error.code };
