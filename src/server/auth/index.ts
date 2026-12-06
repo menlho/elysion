@@ -9,8 +9,15 @@ import * as schema from "@/server/db/schema";
 import { writeAudit } from "@/server/audit";
 import { ensureOwnerRank } from "@/server/members/owners";
 import { isUserBanned } from "@/server/members/repository";
+import {
+  ACCOUNT_POLICY,
+  BATTLENET_PROVIDER,
+  RATE_LIMIT_POLICY,
+  SESSION_POLICY,
+  secureCookiesFor,
+} from "@/server/auth/policy";
 
-export const BATTLENET_PROVIDER = "battlenet";
+export { BATTLENET_PROVIDER };
 
 function createAuth() {
   const env = serverEnv();
@@ -37,29 +44,11 @@ function createAuth() {
         status: { type: "string", required: false, defaultValue: "active", input: false },
       },
     },
-    session: {
-      expiresIn: 60 * 60 * 24 * 14,
-      updateAge: 60 * 60 * 24,
-    },
-    account: {
-      encryptOAuthTokens: true,
-      accountLinking: {
-        enabled: true,
-        trustedProviders: ["discord", BATTLENET_PROVIDER],
-        // Battle.net ne fournit pas d'e-mail : la liaison se fait sur la session Discord.
-        allowDifferentEmails: true,
-      },
-    },
-    rateLimit: {
-      enabled: true,
-      storage: "database",
-      window: 60,
-      max: 60,
-    },
+    session: SESSION_POLICY,
+    account: ACCOUNT_POLICY,
+    rateLimit: RATE_LIMIT_POLICY,
     advanced: {
-      // Cookies « __Secure- » dès que le site est servi en HTTPS.
-      useSecureCookies:
-        env.BETTER_AUTH_URL?.startsWith("https://") ?? env.NODE_ENV === "production",
+      useSecureCookies: secureCookiesFor(env),
       ipAddress: { ipAddressHeaders: ["x-forwarded-for", "x-real-ip"] },
     },
     socialProviders:

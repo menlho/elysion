@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { parseServerEnv } from "@/env";
 
@@ -55,5 +56,44 @@ describe("variables d'authentification", () => {
       "208354996285079552",
     ]);
     expect(adminDiscordIds({ ADMIN_DISCORD_IDS: undefined }).size).toBe(0);
+  });
+});
+
+describe("secrets d'exemple", () => {
+  const base = { NODE_ENV: "production", DATABASE_URL: "postgres://u:p@localhost/db" };
+
+  it.each([
+    "local-only-change-me-local-only-change-me",
+    "ci-only-secret-not-used-anywhere-else-0123",
+  ])("refuse le secret public %s sur un site en HTTPS", (secret) => {
+    expect(() =>
+      parseServerEnv({
+        ...base,
+        BETTER_AUTH_SECRET: secret,
+        BETTER_AUTH_URL: "https://elysion.eu",
+      }),
+    ).toThrow(/BETTER_AUTH_SECRET/);
+  });
+
+  it("le tolère en local (docker compose sur http://localhost)", () => {
+    expect(() =>
+      parseServerEnv({
+        ...base,
+        BETTER_AUTH_SECRET: "local-only-change-me-local-only-change-me",
+        BETTER_AUTH_URL: "http://localhost:3000",
+      }),
+    ).not.toThrow();
+  });
+
+  it("accepte un vrai secret aléatoire en HTTPS", () => {
+    // Généré à l'exécution : aucune valeur ressemblant à un secret n'est commitée.
+    const random = randomBytes(32).toString("base64");
+    expect(() =>
+      parseServerEnv({
+        ...base,
+        BETTER_AUTH_SECRET: random,
+        BETTER_AUTH_URL: "https://elysion.eu",
+      }),
+    ).not.toThrow();
   });
 });

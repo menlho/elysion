@@ -10,6 +10,9 @@ const optional = z
   .optional()
   .transform((v) => (v && v.trim() !== "" ? v.trim() : undefined));
 
+/** Fragments des secrets d'exemple publiés dans le dépôt. */
+const PUBLIC_PLACEHOLDER_SECRETS = ["change-me", "ci-only-secret"];
+
 const serverEnvSchema = z
   .object({
     NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
@@ -32,6 +35,18 @@ const serverEnvSchema = z
     ADMIN_DISCORD_IDS: optional,
   })
   .superRefine((env, ctx) => {
+    // Le secret d'exemple de docker-compose.yml est public : jamais derrière un vrai HTTPS.
+    if (
+      env.BETTER_AUTH_URL?.startsWith("https://") &&
+      env.BETTER_AUTH_SECRET &&
+      PUBLIC_PLACEHOLDER_SECRETS.some((p) => env.BETTER_AUTH_SECRET?.includes(p))
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["BETTER_AUTH_SECRET"],
+        message: "secret d'exemple interdit sur un site public",
+      });
+    }
     if (
       env.NODE_ENV === "production" &&
       (!env.BETTER_AUTH_SECRET || env.BETTER_AUTH_SECRET.length < 32)
