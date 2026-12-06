@@ -1,0 +1,3 @@
+# Faux positif : secret factice d'un test unitaire (commit a2de576), remplacé depuis par une
+# valeur générée à l'exécution. Ne jamais ajouter ici un vrai secret : le révoquer.
+a2de57625c87a1d38bd47cef880dcc804c06ae16:tests/unit/env.test.ts:generic-api-key:91

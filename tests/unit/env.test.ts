@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { parseServerEnv } from "@/env";
 
@@ -85,10 +86,12 @@ describe("secrets d'exemple", () => {
   });
 
   it("accepte un vrai secret aléatoire en HTTPS", () => {
+    // Généré à l'exécution : aucune valeur ressemblant à un secret n'est commitée.
+    const random = randomBytes(32).toString("base64");
     expect(() =>
       parseServerEnv({
         ...base,
-        BETTER_AUTH_SECRET: "q3x9VbN0m2Lk8sTz4RwYp6Hc1Jd7Fg5A",
+        BETTER_AUTH_SECRET: random,
         BETTER_AUTH_URL: "https://elysion.eu",
       }),
     ).not.toThrow();
