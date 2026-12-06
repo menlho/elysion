@@ -79,6 +79,16 @@ describe("RaidBoard", () => {
     expect(screen.getByText(/Soigneur 0\/2/)).not.toHaveClass("text-accent");
   });
 
+  it("garde la disposition de la page du raid : Bench et Absent en lignes sous le tableau", () => {
+    setup();
+    expect(column("Présent")).toHaveAttribute("data-layout", "wide");
+    expect(column("Non inscrit")).toHaveAttribute("data-layout", "column");
+    expect(column("Bench")).toHaveAttribute("data-layout", "row");
+    expect(column("Absent")).toHaveAttribute("data-layout", "row");
+    const regions = screen.getAllByRole("region").map((r) => r.getAttribute("aria-labelledby"));
+    expect(regions).toEqual(["col-present", "col-none", "col-bench", "col-absent"]);
+  });
+
   it("déplace un joueur par le menu, avec le personnage choisi", async () => {
     const moveAction = setup();
     fireEvent.change(screen.getByLabelText("Personnage Membre"), { target: { value: "c3" } });
