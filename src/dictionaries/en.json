@@ -145,7 +145,10 @@
     "myStatus": "My status",
     "signups": "Sign-ups",
     "ended": "This raid is over: sign-ups are closed.",
-    "cancelledRaid": "This raid is cancelled."
+    "cancelledRaid": "This raid is cancelled.",
+    "countdownStartsIn": "Starts in",
+    "countdownStarted": "In progress",
+    "countdownDay": "d"
   },
   "raidsAdmin": {
     "title": "Raid Planner",

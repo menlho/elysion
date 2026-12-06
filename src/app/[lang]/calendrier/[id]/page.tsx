@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { PageShell } from "@/components/page-shell";
+import { RaidCountdown } from "@/components/raid-countdown";
 import { RaidFields } from "@/components/raid-fields";
 import { ShareRaidButton } from "@/components/share-raid-button";
 import { buttonClass, CharacterName, inputClass, Notice, subtleButtonClass } from "@/components/ui";
@@ -118,6 +119,18 @@ export default async function RaidPage({
               <p className="mt-2 font-mono text-sm text-muted first-letter:uppercase">
                 {date} · {instance?.size} {t.players}
               </p>
+              {raid.status === "scheduled" && (
+                <RaidCountdown
+                  startsAt={raid.startsAt.toISOString()}
+                  now={now.getTime()}
+                  labels={{
+                    startsIn: t.countdownStartsIn,
+                    started: t.countdownStarted,
+                    day: t.countdownDay,
+                  }}
+                  className="mt-1"
+                />
+              )}
               {canEdit && !editing && (
                 <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
                   <Link href={`/${lang}/admin/raids/${raid.id}`} className={officerLink}>

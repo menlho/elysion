@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
+import { RaidCountdown } from "@/components/raid-countdown";
 import { ShareRaidButton } from "@/components/share-raid-button";
 import { Notice, PageTitle } from "@/components/ui";
 import { COMBAT_ROLES } from "@/lib/game/classes";
@@ -18,6 +19,12 @@ export default async function CalendarPage({ params }: PageProps<"/[lang]/calend
   const user = await requirePageRole(lang, "member");
   const raids = await listUpcomingRaids(db());
   const t = dict.calendar;
+  const now = new Date().getTime();
+  const countdownLabels = {
+    startsIn: t.countdownStartsIn,
+    started: t.countdownStarted,
+    day: t.countdownDay,
+  };
 
   return (
     <PageShell lang={lang} dict={dict} user={user} path="/calendrier">
@@ -54,6 +61,12 @@ export default async function CalendarPage({ params }: PageProps<"/[lang]/calend
                     <p className="mt-1 font-mono text-xs text-muted first-letter:uppercase sm:text-sm">
                       {date} · {instance?.size} {t.players}
                     </p>
+                    <RaidCountdown
+                      startsAt={raid.startsAt.toISOString()}
+                      now={now}
+                      labels={countdownLabels}
+                      className="mt-1"
+                    />
                   </div>
 
                   <dl className="hidden gap-4 font-mono text-xs md:flex">
