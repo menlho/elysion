@@ -1,0 +1,85 @@
+# Production autonome : PostgreSQL + migrations + site + Caddy (HTTPS automatique).
+# Ne se lance pas à la main : utiliser `scripts/deploy.sh` (voir deploy/README.md).
+# Toutes les valeurs viennent de deploy/.env (modèle : deploy/.env.example).
+name: elysion
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: elysion
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD manquant dans deploy/.env}
+      POSTGRES_DB: elysion
+    # Aucun port publié : la base n'est joignable que depuis le réseau interne.
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U elysion -d elysion"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    image: ${ELYSION_IMAGE:-ghcr.io/menlho/elysion}-migrate:${ELYSION_TAG:-latest}
+    build:
+      context: ..
+      target: migrator
+    environment:
+      DATABASE_URL: postgres://elysion:${POSTGRES_PASSWORD}@db:5432/elysion
+    depends_on:
+      db:
+        condition: service_healthy
+
+  app:
+    image: ${ELYSION_IMAGE:-ghcr.io/menlho/elysion}:${ELYSION_TAG:-latest}
+    build:
+      context: ..
+      target: runner
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgres://elysion:${POSTGRES_PASSWORD}@db:5432/elysion
+      BETTER_AUTH_URL: https://${SITE_DOMAIN:?SITE_DOMAIN manquant dans deploy/.env}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?BETTER_AUTH_SECRET manquant dans deploy/.env}
+      DISCORD_CLIENT_ID: ${DISCORD_CLIENT_ID:-}
+      DISCORD_CLIENT_SECRET: ${DISCORD_CLIENT_SECRET:-}
+      BATTLENET_CLIENT_ID: ${BATTLENET_CLIENT_ID:-}
+      BATTLENET_CLIENT_SECRET: ${BATTLENET_CLIENT_SECRET:-}
+      ADMIN_DISCORD_IDS: ${ADMIN_DISCORD_IDS:-}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 10s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  caddy-data:
+  caddy-config:

@@ -1,0 +1,6 @@
+# Certificat HTTPS Let's Encrypt obtenu et renouvelé automatiquement pour SITE_DOMAIN.
+# Le domaine doit pointer (enregistrement DNS A/AAAA) vers ce serveur, ports 80 et 443 ouverts.
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy app:3000
+}

@@ -49,6 +49,12 @@ Toutes les variables sont décrites dans `.env.example`. En production (Vercel) 
 
 Redirections OAuth à déclarer : `<BETTER_AUTH_URL>/api/auth/callback/discord` et `<BETTER_AUTH_URL>/api/auth/callback/battlenet`.
 
+## Hébergement hors de Vercel
+
+Le site se déploie sur n'importe quel serveur avec Docker (base PostgreSQL, HTTPS automatique,
+sauvegardes) : `scripts/deploy.sh`. Guide complet, migration depuis Vercel et Neon comprise :
+[`deploy/README.md`](deploy/README.md).
+
 ## Rôles
 
 | Rôle       | Droits                                                                                    |

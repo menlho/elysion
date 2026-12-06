@@ -46,3 +46,6 @@ next-env.d.ts
 /test-results
 /blob-report
 tests/e2e/.auth
+
+# sauvegardes de la base (scripts/db-backup.sh)
+/backups
