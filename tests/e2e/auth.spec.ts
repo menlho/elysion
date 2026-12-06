@@ -151,6 +151,11 @@ test.describe("membre", () => {
     const row = page.getByRole("listitem").filter({ hasText: "Onyxia's Lair" }).first();
     await expect(row.getByRole("link", { name: "Onyxia's Lair", exact: true })).toBeVisible();
     await expect(row).toContainText("Mon statut");
+    // Décompte avant le raid, qui défile chaque seconde.
+    const timer = row.getByRole("timer");
+    await expect(timer).toHaveText(/^Début dans (\d+ j )?\d{2}:\d{2}:\d{2}$/);
+    const first = await timer.textContent();
+    await expect(timer).not.toHaveText(first ?? "");
     await expect(row.getByRole("button", { name: /^Copier le lien de partage/ })).toBeVisible();
     // La liste reste compacte : ni formulaire d'inscription ni roster.
     await expect(page.getByRole("button", { name: "Valider" })).toHaveCount(0);
@@ -193,6 +198,7 @@ test.describe("membre", () => {
 
   test("ne voit pas l'édition des raids depuis le calendrier", async ({ page }) => {
     const raid = await openRaid(page);
+    await expect(raid.getByRole("timer")).toHaveText(/^Début dans /);
     await expect(raid.getByRole("link", { name: /^Modifier/ })).toHaveCount(0);
     await expect(raid.getByRole("link", { name: "Composer" })).toHaveCount(0);
     // Forcer le paramètre d'URL n'ouvre pas le formulaire.
