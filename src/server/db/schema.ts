@@ -15,6 +15,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { generateShareCode } from "@/lib/raids/share";
 
 const timestamps = {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -197,10 +198,15 @@ export const raidEvent = pgTable(
     notes: text("notes"),
     status: raidStatus("status").notNull().default("scheduled"),
     createdBy: text("created_by").references(() => user.id, { onDelete: "set null" }),
+    /** Code du lien court de partage (`/r/<code>`), voir `src/lib/raids/share.ts`. */
+    shareCode: text("share_code")
+      .notNull()
+      .$defaultFn(() => generateShareCode()),
     ...timestamps,
   },
   (t) => [
     index("raid_event_starts_idx").on(t.startsAt),
+    uniqueIndex("raid_event_share_code_uq").on(t.shareCode),
     check(
       "raid_event_needs_ck",
       sql`${t.needTank} >= 0 and ${t.needHeal} >= 0 and ${t.needDps} >= 0`,
