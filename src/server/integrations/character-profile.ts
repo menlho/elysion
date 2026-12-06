@@ -7,23 +7,35 @@ import { appToken, type BlizzardCredentials } from "@/server/integrations/blizza
 /**
  * Données publiques d'un personnage (armurerie Battle.net) : avatar et métiers.
  *
- * L'API profil de WoW Classic fournit l'avatar (character-media). Les métiers ne sont
- * documentés que pour la version actuelle du jeu : on les tente, et le joueur peut les
- * saisir lui-même quand Blizzard ne les donne pas.
+ * WoW Forever n'a pas de royaume : un personnage s'adresse par « nom-surnom »
+ * (`/profile/wow/character/karaba-lasorciere`). Le portrait de l'armurerie est aussi
+ * publié sur le serveur d'images de Blizzard à une adresse dérivée de l'identifiant
+ * Battle.net du personnage, sans passer par l'API : c'est la voie principale, l'API
+ * character-media sert de secours. Les métiers ne viennent que de l'API ; le joueur
+ * peut les saisir lui-même quand Blizzard ne les donne pas.
  */
 export const AVATAR_ORIGIN = BLIZZARD_RENDER_ORIGIN;
 const TIMEOUT_MS = 6000;
 
-/** Slug de royaume Blizzard : minuscules, sans accent ni apostrophe, espaces en tirets. */
-export function realmSlug(realm: string): string {
-  return realm
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/['’]/g, "")
-    .trim()
-    .replace(/\s+/g, "-")
-    .replace(/[^a-z0-9-]/g, "");
+/** Région du serveur d'images pour WoW Forever (le site vise le serveur PvP EU). */
+const FOREVER_RENDER_REGION = "forever-eu";
+
+/**
+ * Portrait (« avatar ») publié par l'armurerie : `<n % 256>/<n>-avatar.jpg`, où n est
+ * l'identifiant numérique du personnage. Null si l'identifiant n'est pas un entier.
+ */
+export function portraitUrl(bnetId: string | null): string | null {
+  if (!bnetId || !/^[1-9]\d{0,14}$/.test(bnetId)) return null;
+  const id = Number(bnetId);
+  return `${AVATAR_ORIGIN}/${FOREVER_RENDER_REGION}/character/${id % 256}/${id}-avatar.jpg`;
+}
+
+/** Slug d'un personnage Forever : « nom-surnom » en minuscules, ou null sans surnom. */
+export function characterSlug(name: string, surname: string | null): string | null {
+  const clean = (part: string) => part.trim().toLocaleLowerCase("fr").replace(/\s+/g, "-");
+  const first = clean(name);
+  const second = surname ? clean(surname) : "";
+  return first && second ? `${first}-${second}` : null;
 }
 
 const mediaSchema = z
@@ -86,10 +98,27 @@ export type CharacterProfile = {
   professions: ProfessionEntry[] | null;
 };
 
-const EMPTY: CharacterProfile = { avatarUrl: null, professions: null };
-
 type FetchOptions = { credentials: BlizzardCredentials | null; fetchImpl?: typeof fetch };
-type Target = { name: string; realm: string | null };
+type Target = { name: string; surname: string | null; bnetId: string | null };
+
+/**
+ * Portrait publié sur le serveur d'images, s'il existe déjà : Blizzard ne le génère
+ * que quelques heures après la première déconnexion du personnage.
+ */
+async function renderedPortrait(target: Target, fetchImpl: typeof fetch): Promise<string | null> {
+  const url = portraitUrl(target.bnetId);
+  if (!url) return null;
+  try {
+    const response = await fetchImpl(url, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+      redirect: "manual",
+      next: { revalidate: 3600 },
+    } as RequestInit);
+    return response.status === 200 ? url : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Lit des ressources du profil public d'un personnage ; null pour chaque échec. */
 async function readCharacter(
@@ -97,12 +126,10 @@ async function readCharacter(
   paths: readonly string[],
   { credentials, fetchImpl = fetch }: FetchOptions,
 ): Promise<unknown[] | null> {
-  if (!credentials || !target.realm) return null;
-  const realm = realmSlug(target.realm);
-  if (!realm) return null;
-  const base = `/profile/wow/character/${encodeURIComponent(realm)}/${encodeURIComponent(
-    target.name.toLocaleLowerCase("fr"),
-  )}`;
+  if (!credentials) return null;
+  const slug = characterSlug(target.name, target.surname);
+  if (!slug) return null;
+  const base = `/profile/wow/character/${encodeURIComponent(slug)}`;
   try {
     const token = await appToken(credentials, fetchImpl);
     return await Promise.all(
@@ -131,21 +158,26 @@ export async function fetchCharacterProfile(
   target: Target,
   options: FetchOptions,
 ): Promise<CharacterProfile> {
-  const result = await readCharacter(target, ["/character-media", "/professions"], options);
-  if (!result) return EMPTY;
-  const [media, professions] = result;
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const [portrait, result] = await Promise.all([
+    renderedPortrait(target, fetchImpl),
+    readCharacter(target, ["/character-media", "/professions"], options),
+  ]);
+  const [media = null, professions = null] = result ?? [];
   const parsedProfessions = professions === null ? [] : parseCharacterProfessions(professions);
   return {
-    avatarUrl: media === null ? null : parseCharacterMedia(media),
+    avatarUrl: portrait ?? (media === null ? null : parseCharacterMedia(media)),
     professions: parsedProfessions.length > 0 ? parsedProfessions : null,
   };
 }
 
-/** Avatar seul (liste des membres) ; null si introuvable. */
+/** Avatar seul (liste des membres, en-tête) ; null si introuvable. */
 export async function fetchCharacterAvatar(
   target: Target,
   options: FetchOptions,
 ): Promise<string | null> {
+  const portrait = await renderedPortrait(target, options.fetchImpl ?? fetch);
+  if (portrait) return portrait;
   const result = await readCharacter(target, ["/character-media"], options);
   return result?.[0] ? parseCharacterMedia(result[0]) : null;
 }

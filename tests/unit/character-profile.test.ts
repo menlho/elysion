@@ -4,8 +4,9 @@ import {
   fetchCharacterAvatar,
   fetchCharacterProfile,
   parseCharacterMedia,
+  characterSlug,
   parseCharacterProfessions,
-  realmSlug,
+  portraitUrl,
 } from "@/server/integrations/character-profile";
 
 const AVATAR = "https://render.worldofwarcraft.com/eu/character/realm/1/2-avatar.jpg";
@@ -25,12 +26,37 @@ function isTokenRequest(url: string) {
   return new URL(url).origin === "https://oauth.battle.net";
 }
 
-describe("realmSlug", () => {
-  it("suit le format des slugs Blizzard", () => {
-    expect(realmSlug("Chants éternels")).toBe("chants-eternels");
-    expect(realmSlug("Mal'Ganis")).toBe("malganis");
-    expect(realmSlug("  Kirin Tor ")).toBe("kirin-tor");
-    expect(realmSlug("living-flame")).toBe("living-flame");
+const PORTRAIT = "https://render.worldofwarcraft.com/forever-eu/character/138/678282-avatar.jpg";
+const API = "https://eu.api.blizzard.com/profile/wow/character";
+const korvash = { name: "Korvash", surname: "Lavaillant", bnetId: "678282" };
+
+describe("portraitUrl", () => {
+  it("dérive l'adresse du portrait de l'identifiant du personnage", () => {
+    expect(portraitUrl("678282")).toBe(PORTRAIT);
+    expect(portraitUrl("255")).toBe(
+      "https://render.worldofwarcraft.com/forever-eu/character/255/255-avatar.jpg",
+    );
+  });
+
+  it("refuse un identifiant absent ou qui n'est pas un entier", () => {
+    expect(portraitUrl(null)).toBeNull();
+    expect(portraitUrl("")).toBeNull();
+    expect(portraitUrl("0")).toBeNull();
+    expect(portraitUrl("12a")).toBeNull();
+    expect(portraitUrl("../1")).toBeNull();
+    expect(portraitUrl("1234567890123456")).toBeNull();
+  });
+});
+
+describe("characterSlug", () => {
+  it("assemble nom et surnom en minuscules", () => {
+    expect(characterSlug("Karaba", "Lasorcière")).toBe("karaba-lasorcière");
+    expect(characterSlug(" Korvash ", "Le  Grand")).toBe("korvash-le-grand");
+  });
+
+  it("renvoie null sans surnom", () => {
+    expect(characterSlug("Korvash", null)).toBeNull();
+    expect(characterSlug("Korvash", "  ")).toBeNull();
   });
 });
 
@@ -97,117 +123,122 @@ describe("parseCharacterProfessions", () => {
   });
 });
 
+/** Faux Blizzard : jeton, serveur d'images et API profil, chacun configurable. */
+function blizzard({
+  portrait = 404,
+  media = { assets: [{ key: "avatar", value: AVATAR }] } as unknown,
+  professions = { primaries: [{ profession: { id: 197 }, skill_points: 250 }] } as unknown,
+} = {}) {
+  const urls: string[] = [];
+  const fetchImpl = vi.fn(async (input: string | URL | Request) => {
+    const url = String(input);
+    urls.push(url);
+    if (isTokenRequest(url)) return json({ access_token: "t", expires_in: 3600 });
+    if (new URL(url).origin === "https://render.worldofwarcraft.com")
+      return new Response(portrait === 200 ? "jpg" : null, { status: portrait });
+    if (url.includes("/character-media")) return media === null ? json({}, 404) : json(media);
+    return professions === null ? json({}, 404) : json(professions);
+  }) as unknown as typeof fetch;
+  return { fetchImpl, urls };
+}
+
 describe("fetchCharacterProfile", () => {
-  it("ne contacte pas Blizzard sans identifiants ni royaume", async () => {
-    const fetchImpl = vi.fn();
+  it("ne contacte pas l'API sans identifiants ni surnom", async () => {
+    const { fetchImpl, urls } = blizzard();
     expect(
       await fetchCharacterProfile(
-        { name: "Korvash", realm: "Kirin Tor" },
-        { credentials: null, fetchImpl },
+        { name: "Korvash", surname: null, bnetId: null },
+        { credentials, fetchImpl },
       ),
     ).toEqual({ avatarUrl: null, professions: null });
     expect(
-      await fetchCharacterProfile({ name: "Korvash", realm: null }, { credentials, fetchImpl }),
+      await fetchCharacterProfile({ ...korvash, bnetId: null }, { credentials: null, fetchImpl }),
     ).toEqual({ avatarUrl: null, professions: null });
-    expect(fetchImpl).not.toHaveBeenCalled();
+    expect(urls).toEqual([]);
   });
 
-  it("lit l'avatar et les métiers du personnage", async () => {
-    const urls: string[] = [];
-    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
-      const url = String(input);
-      urls.push(url);
-      if (isTokenRequest(url)) return json({ access_token: "t", expires_in: 3600 });
-      if (url.includes("/character-media"))
-        return json({ assets: [{ key: "avatar", value: AVATAR }] });
-      return json({ primaries: [{ profession: { id: 197 }, skill_points: 250 }] });
-    }) as unknown as typeof fetch;
-
-    const profile = await fetchCharacterProfile(
-      { name: "Korvash", realm: "Chants éternels" },
-      { credentials, fetchImpl },
-    );
-    expect(profile).toEqual({
-      avatarUrl: AVATAR,
+  it("prend le portrait publié par l'armurerie et les métiers de l'API", async () => {
+    const { fetchImpl, urls } = blizzard({ portrait: 200 });
+    expect(await fetchCharacterProfile(korvash, { credentials, fetchImpl })).toEqual({
+      avatarUrl: PORTRAIT,
       professions: [{ slug: "tailoring", skill: 250 }],
     });
+    expect(urls).toContain(PORTRAIT);
+    expect(urls).toContain(`${API}/korvash-lavaillant/professions?namespace=profile-forever-eu`);
+  });
+
+  it("trouve le portrait même sans identifiants Battle.net", async () => {
+    const { fetchImpl } = blizzard({ portrait: 200 });
+    expect(await fetchCharacterProfile(korvash, { credentials: null, fetchImpl })).toEqual({
+      avatarUrl: PORTRAIT,
+      professions: null,
+    });
+  });
+
+  it("se rabat sur character-media tant que le portrait n'est pas généré", async () => {
+    const { fetchImpl, urls } = blizzard({ portrait: 404 });
+    const profile = await fetchCharacterProfile(
+      { name: "Karaba", surname: "Lasorcière", bnetId: "678282" },
+      { credentials, fetchImpl },
+    );
+    expect(profile.avatarUrl).toBe(AVATAR);
     expect(urls).toContain(
-      "https://eu.api.blizzard.com/profile/wow/character/chants-eternels/korvash/character-media?namespace=profile-forever-eu",
+      `${API}/karaba-lasorci%C3%A8re/character-media?namespace=profile-forever-eu`,
     );
   });
 
   it("laisse les métiers à saisir quand Blizzard ne les fournit pas", async () => {
-    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
-      const url = String(input);
-      if (isTokenRequest(url)) return json({ access_token: "t", expires_in: 3600 });
-      if (url.includes("/character-media")) return json({}, 404);
-      return json({}, 404);
-    }) as unknown as typeof fetch;
-    expect(
-      await fetchCharacterProfile(
-        { name: "Korvash", realm: "Kirin Tor" },
-        { credentials, fetchImpl },
-      ),
-    ).toEqual({ avatarUrl: null, professions: null });
+    const { fetchImpl } = blizzard({ media: null, professions: null });
+    expect(await fetchCharacterProfile(korvash, { credentials, fetchImpl })).toEqual({
+      avatarUrl: null,
+      professions: null,
+    });
   });
 
   it("ne lève jamais d'erreur, même si Battle.net est injoignable", async () => {
     const down = vi.fn(async () => {
       throw new Error("réseau");
     }) as unknown as typeof fetch;
-    expect(
-      await fetchCharacterProfile(
-        { name: "Korvash", realm: "Kirin Tor" },
-        { credentials, fetchImpl: down },
-      ),
-    ).toEqual({ avatarUrl: null, professions: null });
+    expect(await fetchCharacterProfile(korvash, { credentials, fetchImpl: down })).toEqual({
+      avatarUrl: null,
+      professions: null,
+    });
 
     const partial = vi.fn(async (input: string | URL | Request) => {
       if (isTokenRequest(String(input))) return json({ access_token: "t", expires_in: 3600 });
       throw new Error("coupure");
     }) as unknown as typeof fetch;
-    expect(
-      await fetchCharacterProfile(
-        { name: "Korvash", realm: "Kirin Tor" },
-        { credentials, fetchImpl: partial },
-      ),
-    ).toEqual({ avatarUrl: null, professions: null });
+    expect(await fetchCharacterProfile(korvash, { credentials, fetchImpl: partial })).toEqual({
+      avatarUrl: null,
+      professions: null,
+    });
   });
 });
 
 describe("fetchCharacterAvatar", () => {
-  it("ne lit que l'avatar", async () => {
-    const urls: string[] = [];
-    const fetchImpl = vi.fn(async (input: string | URL | Request) => {
-      const url = String(input);
-      urls.push(url);
-      if (isTokenRequest(url)) return json({ access_token: "t", expires_in: 3600 });
-      return json({ assets: [{ key: "avatar", value: AVATAR }] });
-    }) as unknown as typeof fetch;
-    expect(
-      await fetchCharacterAvatar(
-        { name: "Korvash", realm: "Kirin Tor" },
-        { credentials, fetchImpl },
-      ),
-    ).toBe(AVATAR);
+  it("s'arrête au portrait publié, sans jeton ni API", async () => {
+    const { fetchImpl, urls } = blizzard({ portrait: 200 });
+    expect(await fetchCharacterAvatar(korvash, { credentials, fetchImpl })).toBe(PORTRAIT);
+    expect(urls).toEqual([PORTRAIT]);
+  });
+
+  it("ignore une redirection vers la silhouette générique", async () => {
+    const { fetchImpl, urls } = blizzard({ portrait: 307 });
+    expect(await fetchCharacterAvatar(korvash, { credentials, fetchImpl })).toBe(AVATAR);
     expect(urls.filter((u) => u.includes("/professions"))).toHaveLength(0);
   });
 
-  it("renvoie null sans royaume, sans identifiants ou si l'avatar manque", async () => {
-    const fetchImpl = vi.fn(async (input: string | URL | Request) =>
-      isTokenRequest(String(input)) ? json({ access_token: "t", expires_in: 3600 }) : json({}, 404),
-    ) as unknown as typeof fetch;
+  it("renvoie null sans surnom, sans identifiants ou si l'avatar manque", async () => {
+    const { fetchImpl } = blizzard({ media: null });
     expect(
-      await fetchCharacterAvatar({ name: "K", realm: null }, { credentials, fetchImpl }),
+      await fetchCharacterAvatar(
+        { name: "K", surname: null, bnetId: null },
+        { credentials, fetchImpl },
+      ),
     ).toBeNull();
     expect(
-      await fetchCharacterAvatar({ name: "K", realm: "Kirin Tor" }, { credentials: null }),
+      await fetchCharacterAvatar({ ...korvash, bnetId: null }, { credentials: null }),
     ).toBeNull();
-    expect(
-      await fetchCharacterAvatar({ name: "K", realm: "Kirin Tor" }, { credentials, fetchImpl }),
-    ).toBeNull();
-    expect(
-      await fetchCharacterAvatar({ name: "K", realm: "'''" }, { credentials, fetchImpl }),
-    ).toBeNull();
+    expect(await fetchCharacterAvatar(korvash, { credentials, fetchImpl })).toBeNull();
   });
 });

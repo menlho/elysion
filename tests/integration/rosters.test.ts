@@ -201,16 +201,18 @@ describe("profils", () => {
       role: "heal",
       isMain: true,
       realm: "Kirin Tor",
+      surname: "Lumiève",
+      bnetId: "678282",
     });
     await addToRoster(db, member.id, 40);
     await saveProfessions(db, member.id, [{ slug: "tailoring", skill: 250 }]);
 
     const seen: string[] = [];
     const manual = await loadProfile(db, member, async (main) => {
-      seen.push(`${main.name}@${main.realm}`);
+      seen.push(`${main.name}-${main.surname}#${main.bnetId}@${main.realm}`);
       return { avatarUrl: "https://render.worldofwarcraft.com/a.jpg", professions: null };
     });
-    expect(seen).toEqual(["Elwen@Kirin Tor"]);
+    expect(seen).toEqual(["Elwen-Lumiève#678282@Kirin Tor"]);
     expect(manual).toMatchObject({
       name: "discord-prof",
       main: { name: "Elwen", classSlug: "priest", level: 60 },
