@@ -1,7 +1,15 @@
 import { hasRole } from "@/lib/auth/roles";
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
-import { buttonClass, CharacterName, inputClass, Notice, PageTitle } from "@/components/ui";
+import { RaidFields } from "@/components/raid-fields";
+import {
+  buttonClass,
+  CharacterName,
+  inputClass,
+  Notice,
+  PageTitle,
+  subtleButtonClass,
+} from "@/components/ui";
 import { COMBAT_ROLES } from "@/lib/game/classes";
 import { canJoinRaid } from "@/lib/rosters";
 import { getRaidInstance } from "@/lib/game/raids";
@@ -13,7 +21,10 @@ import { errorMessage, resolveLang } from "@/server/i18n-page";
 import { listRosterMembers } from "@/server/members/repository";
 import { listUpcomingRaids } from "@/server/raids/repository";
 import { isSignupOpen, notSignedUp, SIGNUP_STATUSES, summarize } from "@/server/raids/rules";
-import { signupAction } from "./actions";
+import { signupAction, updateRaidFromCalendarAction } from "./actions";
+
+const officerLink =
+  "font-mono text-xs uppercase tracking-widest text-accent underline-offset-4 hover:underline";
 
 export default async function CalendarPage({
   params,
@@ -21,7 +32,11 @@ export default async function CalendarPage({
 }: PageProps<"/[lang]/calendrier">) {
   const { lang, dict } = await resolveLang(params);
   const user = await requirePageRole(lang, "member");
-  const { ok, error } = await searchParams;
+  const { ok, updated, error, edit } = await searchParams;
+  // L'édition n'est proposée qu'aux officiers et admins (rôle relu en base) ;
+  // l'action serveur revérifie de toute façon le rôle.
+  const canEdit = hasRole(user.role, "officer");
+  const editingId = canEdit && typeof edit === "string" ? edit : undefined;
   const database = db();
   const [raids, characters, members] = await Promise.all([
     listUpcomingRaids(database),
@@ -38,6 +53,7 @@ export default async function CalendarPage({
       <div className="space-y-6">
         <PageTitle eyebrow={dict.calendar.timezone}>{dict.calendar.title}</PageTitle>
         {ok && <Notice tone="ok">{dict.calendar.saved}</Notice>}
+        {updated && <Notice tone="ok">{dict.calendar.raidUpdated}</Notice>}
         {err && <Notice tone="error">{err}</Notice>}
         {characters.length === 0 && (
           <Notice tone="info">
@@ -63,12 +79,14 @@ export default async function CalendarPage({
           const missingNamed = missing.filter((m) => m.main);
           const missingUnnamed = missing.length - missingNamed.length;
           const needs = { tank: raid.needTank, heal: raid.needHeal, dps: raid.needDps };
+          const editing = raid.id === editingId;
+          const raidLabel = `${instance?.name ?? raid.instanceSlug}, ${formatRaidDate(raid.startsAt, lang)}`;
 
           return (
             <article
               key={raid.id}
               id={`raid-${raid.id}`}
-              className="border border-line bg-surface"
+              className={`scroll-mt-24 border bg-surface ${editing ? "border-accent" : "border-line"}`}
               aria-labelledby={`raid-title-${raid.id}`}
             >
               <header className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line px-4 py-4 sm:px-6">
@@ -82,13 +100,20 @@ export default async function CalendarPage({
                   <p className="mt-1 font-mono text-sm text-muted first-letter:uppercase">
                     {formatRaidDate(raid.startsAt, lang)} · {instance?.size} {dict.calendar.players}
                   </p>
-                  {hasRole(user.role, "officer") && (
-                    <Link
-                      href={`/${lang}/admin/raids/${raid.id}`}
-                      className="mt-2 inline-block font-mono text-xs uppercase tracking-widest text-accent hover:underline"
-                    >
-                      {dict.composition.open}
-                    </Link>
+                  {canEdit && !editing && (
+                    <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <Link href={`/${lang}/admin/raids/${raid.id}`} className={officerLink}>
+                        {dict.composition.open}
+                      </Link>
+                      <span aria-hidden="true" className="h-3 w-px bg-line-strong" />
+                      <Link
+                        href={`/${lang}/calendrier?edit=${raid.id}#raid-${raid.id}`}
+                        className={officerLink}
+                        aria-label={`${dict.calendar.edit} : ${raidLabel}`}
+                      >
+                        {dict.calendar.edit}
+                      </Link>
+                    </div>
                   )}
                 </div>
                 <dl className="flex gap-4 font-mono text-sm">
@@ -109,7 +134,35 @@ export default async function CalendarPage({
                 </dl>
               </header>
 
-              {raid.notes && (
+              {editing && (
+                <form
+                  action={updateRaidFromCalendarAction}
+                  aria-label={`${dict.raidsAdmin.edit} : ${raidLabel}`}
+                  className="animate-enter border-b border-accent bg-bg px-4 py-4 sm:px-6"
+                >
+                  <p className="mb-4 font-mono text-xs uppercase tracking-[0.3em] text-accent">
+                    {dict.raidsAdmin.edit}
+                  </p>
+                  <input type="hidden" name="lang" value={lang} />
+                  <input type="hidden" name="id" value={raid.id} />
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <RaidFields labels={dict.raidsAdmin} raid={raid} />
+                  </div>
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <button type="submit" className={buttonClass}>
+                      {dict.raidsAdmin.submitEdit}
+                    </button>
+                    <Link
+                      href={`/${lang}/calendrier#raid-${raid.id}`}
+                      className={subtleButtonClass}
+                    >
+                      {dict.calendar.cancelEdit}
+                    </Link>
+                  </div>
+                </form>
+              )}
+
+              {raid.notes && !editing && (
                 <p className="border-b border-line px-4 py-3 text-sm text-muted sm:px-6">
                   {raid.notes}
                 </p>

@@ -1,46 +1,16 @@
 "use server";
 import { z } from "zod";
-import { RAID_INSTANCES } from "@/lib/game/raids";
-import { parseGuildDateTime } from "@/lib/time";
+import { parseRaidForm } from "@/lib/raids/schema";
 import { runAction, langFrom } from "@/server/action-utils";
 import { requireActionRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { DomainError } from "@/server/errors";
 import { createRaid, setRaidCancelled, updateRaid } from "@/server/raids/repository";
 
-const count = z.coerce.number().int().min(0).max(40);
-
-const raidSchema = z.object({
-  instanceSlug: z.enum(RAID_INSTANCES.map((r) => r.slug) as [string, ...string[]]),
-  startsAt: z.string().transform((v, ctx) => {
-    const date = parseGuildDateTime(v);
-    if (!date) {
-      ctx.addIssue({ code: "custom", message: "date" });
-      return z.NEVER;
-    }
-    return date;
-  }),
-  needTank: count,
-  needHeal: count,
-  needDps: count,
-  notes: z
-    .string()
-    .trim()
-    .max(500)
-    .transform((v) => (v === "" ? null : v)),
-});
-
 function parseRaid(formData: FormData) {
-  const parsed = raidSchema.safeParse({
-    instanceSlug: formData.get("instanceSlug"),
-    startsAt: formData.get("startsAt"),
-    needTank: formData.get("needTank"),
-    needHeal: formData.get("needHeal"),
-    needDps: formData.get("needDps"),
-    notes: String(formData.get("notes") ?? ""),
-  });
-  if (!parsed.success) throw new DomainError("invalid_input");
-  return parsed.data;
+  const input = parseRaidForm(formData);
+  if (!input) throw new DomainError("invalid_input");
+  return input;
 }
 
 export async function saveRaidAction(formData: FormData) {

@@ -1,10 +1,11 @@
 "use server";
 import { z } from "zod";
+import { parseRaidForm, parseRaidId } from "@/lib/raids/schema";
 import { runAction, langFrom } from "@/server/action-utils";
 import { requireActionRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { DomainError } from "@/server/errors";
-import { upsertSignup } from "@/server/raids/repository";
+import { updateRaid, upsertSignup } from "@/server/raids/repository";
 
 const schema = z.object({
   eventId: z.uuid(),
@@ -30,4 +31,20 @@ export async function signupAction(formData: FormData) {
     if (!parsed.success) throw new DomainError("invalid_input");
     await upsertSignup(db(), current, parsed.data);
   });
+}
+
+/** Modification d'un raid depuis le calendrier : réservée aux officiers et admins. */
+export async function updateRaidFromCalendarAction(formData: FormData) {
+  const lang = langFrom(formData);
+  const id = parseRaidId(formData.get("id"));
+  await runAction(
+    `/${lang}/calendrier`,
+    async () => {
+      const current = await requireActionRole("officer");
+      const input = parseRaidForm(formData);
+      if (!id || !input) throw new DomainError("invalid_input");
+      await updateRaid(db(), current, id, input);
+    },
+    { ok: { updated: "1" }, keep: id ? { edit: id } : {} },
+  );
 }

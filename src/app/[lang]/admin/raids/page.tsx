@@ -1,24 +1,16 @@
 import Link from "next/link";
 import { BackToPanel } from "@/components/back-to-panel";
 import { PageShell } from "@/components/page-shell";
-import {
-  buttonClass,
-  inputClass,
-  Notice,
-  PageTitle,
-  Panel,
-  subtleButtonClass,
-} from "@/components/ui";
-import { getRaidInstance, RAID_INSTANCES } from "@/lib/game/raids";
-import { formatRaidDate, toGuildDateTimeInput } from "@/lib/time";
+import { RaidFields } from "@/components/raid-fields";
+import { buttonClass, Notice, PageTitle, Panel, subtleButtonClass } from "@/components/ui";
+import { getRaidInstance } from "@/lib/game/raids";
+import { formatRaidDate } from "@/lib/time";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
 import { listUpcomingRaids } from "@/server/raids/repository";
 import { summarize } from "@/server/raids/rules";
 import { saveRaidAction, toggleRaidCancelledAction } from "./actions";
-
-const label = "block text-xs uppercase tracking-widest text-muted";
 
 export default async function RaidsAdminPage({
   params,
@@ -45,57 +37,7 @@ export default async function RaidsAdminPage({
             <form action={saveRaidAction} className="space-y-4" key={editing?.id ?? "new"}>
               <input type="hidden" name="lang" value={lang} />
               {editing && <input type="hidden" name="id" value={editing.id} />}
-              <label className={label}>
-                {t.instance}
-                <select
-                  name="instanceSlug"
-                  required
-                  defaultValue={editing?.instanceSlug}
-                  className={`${inputClass} mt-1`}
-                >
-                  {RAID_INSTANCES.map((r) => (
-                    <option key={r.slug} value={r.slug}>
-                      {r.name} ({r.size})
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label className={label}>
-                {t.startsAt}
-                <input
-                  type="datetime-local"
-                  name="startsAt"
-                  required
-                  defaultValue={editing ? toGuildDateTimeInput(editing.startsAt) : undefined}
-                  className={`${inputClass} mt-1`}
-                />
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                {(["needTank", "needHeal", "needDps"] as const).map((field) => (
-                  <label key={field} className={label}>
-                    {t[field]}
-                    <input
-                      type="number"
-                      name={field}
-                      min={0}
-                      max={40}
-                      required
-                      defaultValue={editing ? editing[field] : 0}
-                      className={`${inputClass} mt-1`}
-                    />
-                  </label>
-                ))}
-              </div>
-              <label className={label}>
-                {t.notes}
-                <textarea
-                  name="notes"
-                  maxLength={500}
-                  rows={3}
-                  defaultValue={editing?.notes ?? ""}
-                  className={`${inputClass} mt-1`}
-                />
-              </label>
+              <RaidFields labels={t} raid={editing} />
               <div className="flex gap-2">
                 <button type="submit" className={buttonClass}>
                   {editing ? t.submitEdit : t.submitCreate}

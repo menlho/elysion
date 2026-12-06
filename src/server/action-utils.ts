@@ -10,11 +10,22 @@ export function langFrom(formData: FormData): Locale {
   return isLocale(lang) ? lang : "fr";
 }
 
+export type ActionRedirect = {
+  /** Paramètres ajoutés en cas de succès (par défaut `ok=1`). */
+  ok?: Record<string, string>;
+  /** Paramètres conservés en cas d'erreur, en plus du code (ex. rester en mode édition). */
+  keep?: Record<string, string>;
+};
+
 /**
  * Exécute une action serveur : en cas de succès, revalide et redirige avec `?ok=1`,
  * sinon redirige avec un code d'erreur connu (aucun détail technique exposé).
  */
-export async function runAction(path: string, work: () => Promise<void>): Promise<never> {
+export async function runAction(
+  path: string,
+  work: () => Promise<void>,
+  { ok = { ok: "1" }, keep = {} }: ActionRedirect = {},
+): Promise<never> {
   let code: DomainErrorCode | null = null;
   try {
     await work();
@@ -27,5 +38,6 @@ export async function runAction(path: string, work: () => Promise<void>): Promis
     }
   }
   revalidatePath(path);
-  redirect(code ? `${path}?error=${code}` : `${path}?ok=1`);
+  const query = new URLSearchParams(code ? { ...keep, error: code } : ok);
+  redirect(`${path}?${query}`);
 }
