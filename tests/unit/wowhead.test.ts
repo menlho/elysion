@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   iconUrl,
+  isJunkItemName,
   parseSuggestions,
   searchWowheadItems,
   suggestionsUrl,
@@ -37,6 +38,30 @@ describe("suggestions Wowhead", () => {
     expect(iconUrl("inv_potion_62")).toBe(
       "https://wow.zamimg.com/images/wow/icons/small/inv_potion_62.jpg",
     );
+  });
+
+  it("écarte les objets entre crochets, de test ou obsolètes", () => {
+    const junk = [
+      "[Great Bear Claw]",
+      "[Dragonblood Greatsword]",
+      "[PH] Greater Arcane Amalgamation (AC/FR)",
+      "Deprecated Greater Mana Potion",
+      "zzOLD Flask",
+      "Monster - Sword",
+      "Test Potion",
+      "Potion (test)",
+    ];
+    const results = [...junk, "Greater Mana Potion", "Flacon des Titans"].map((name, i) => ({
+      type: 3,
+      id: i + 1,
+      name,
+    }));
+    expect(parseSuggestions({ results }).map((i) => i.name)).toEqual([
+      "Greater Mana Potion",
+      "Flacon des Titans",
+    ]);
+    expect(isJunkItemName("Grande potion de mana [rare]")).toBe(false);
+    expect(isJunkItemName("Potion de protection")).toBe(false);
   });
 
   it("tolère une réponse inattendue", () => {
