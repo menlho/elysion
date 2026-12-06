@@ -8,7 +8,15 @@ import type { CharacterProfile } from "@/server/integrations/character-profile";
 import { listProfessions } from "@/server/professions/repository";
 import { getUserRosters } from "@/server/rosters/repository";
 
-export type ProfileMain = { name: string; classSlug: string; level: number; realm: string | null };
+export type ProfileMain = {
+  name: string;
+  surname: string | null;
+  classSlug: string;
+  level: number;
+  realm: string | null;
+  /** Identifiant Battle.net du personnage : sert à retrouver son portrait. */
+  bnetId: string | null;
+};
 
 export type Profile = {
   id: string;
@@ -49,9 +57,11 @@ export async function findMain(database: Database, userId: string): Promise<Prof
   const [main] = await database
     .select({
       name: character.name,
+      surname: character.surname,
       classSlug: character.classSlug,
       level: character.level,
       realm: character.realm,
+      bnetId: character.bnetId,
     })
     .from(character)
     .where(and(eq(character.userId, userId), eq(character.isMain, true)))

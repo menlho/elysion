@@ -19,6 +19,7 @@ import {
   user,
 } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
+import type { ProfileMain } from "@/server/profile/repository";
 import { listRosterAssignments } from "@/server/rosters/repository";
 
 type Actor = { id: string; role: UserRole };
@@ -28,7 +29,7 @@ export type GuildMember = {
   /** Pseudo Discord : réservé aux membres de la guilde, jamais affiché publiquement. */
   name: string;
   role: UserRole;
-  main: { name: string; classSlug: string; level: number; realm: string | null } | null;
+  main: ProfileMain | null;
   rosters: RaidSize[];
 };
 
@@ -47,9 +48,11 @@ export async function listRosterMembers(database: Database): Promise<GuildMember
           .select({
             userId: character.userId,
             name: character.name,
+            surname: character.surname,
             classSlug: character.classSlug,
             level: character.level,
             realm: character.realm,
+            bnetId: character.bnetId,
           })
           .from(character)
           .where(and(eq(character.isMain, true), inArray(character.userId, ids))),
