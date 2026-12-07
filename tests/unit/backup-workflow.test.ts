@@ -16,6 +16,12 @@ describe("sauvegarde nocturne de la base", () => {
     expect(workflow).toContain("persist-credentials: false");
   });
 
+  it("utilise un pg_dump de la même version que le serveur", () => {
+    expect(workflow).toContain("show server_version_num");
+    expect(workflow).toMatch(/PG_IMAGE=postgres:\$major-alpine/);
+    expect(workflow).not.toMatch(/postgres:1\d-alpine/);
+  });
+
   it("vérifie le contenu de l'export avant de le garder", () => {
     expect(workflow).toContain("pg_restore --list");
     for (const table of ["user", "raid_event", "signup", "audit_log"]) {
