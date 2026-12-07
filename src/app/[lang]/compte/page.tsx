@@ -1,12 +1,15 @@
 import Link from "next/link";
+import { ArmorySection } from "@/components/armory-section";
 import { PageShell } from "@/components/page-shell";
 import { ProfileCard } from "@/components/profile-card";
+import { WowheadTooltips } from "@/components/wowhead-tooltips";
 import { Notice, PageTitle } from "@/components/ui";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { resolveLang } from "@/server/i18n-page";
 import { fetchCharacterProfile } from "@/server/integrations/character-profile";
 import { blizzardCredentials } from "@/server/integrations/blizzard-token";
+import { fetchCharacterArmory } from "@/server/integrations/character-armory";
 import { loadProfile } from "@/server/profile/repository";
 
 const linkClass =
@@ -21,6 +24,12 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const profile = await loadProfile(db(), user, (main) =>
     fetchCharacterProfile(main, { credentials }),
   );
+  // Fiche armurerie : seulement pour un personnage principal relié à Battle.net.
+  const linked = Boolean(profile.main?.bnetId);
+  const armory =
+    linked && profile.main && credentials
+      ? await fetchCharacterArmory(profile.main, { credentials })
+      : null;
   const p = dict.profile;
 
   return (
@@ -47,6 +56,15 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
         )}
 
         <ProfileCard lang={lang} dict={dict} profile={profile} own />
+        <ArmorySection
+          lang={lang}
+          dict={dict}
+          characterName={profile.main?.name ?? null}
+          armory={armory}
+          own
+          linked={linked}
+          tooltips={<WowheadTooltips />}
+        />
 
         <Link href={`/${lang}/compte/parametres`} className={linkClass}>
           {dict.settings.linkFromProfile}

@@ -347,6 +347,13 @@ test.describe("membre : profil et membres", () => {
     await expect(page).toHaveURL(/\/fr\/membres$/);
   });
 
+  test("ne voit jamais l'invitation Battle.net sur le profil d'un autre", async ({ page }) => {
+    await page.goto("/fr/membres/seed-officer");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(page.getByText(/Lie Battle\.net/)).toHaveCount(0);
+    await expect(page.getByText("Fiche personnage")).toHaveCount(0);
+  });
+
   test("n'ouvre pas le profil d'un candidat ni d'un inconnu", async ({ page }) => {
     for (const id of ["seed-pending", "inconnu"]) {
       const response = await page.goto(`/fr/membres/${id}`);
@@ -362,7 +369,6 @@ test.describe("membre : profil et membres", () => {
     await expect(profile.getByText("Roster 40")).toBeAttached();
     await expect(profile.getByText("Membre Test")).toHaveCount(0);
     await expect(profile.getByText("Aucun métier renseigné.")).toBeVisible();
-
     // Le profil est en lecture seule : les métiers se renseignent dans les Paramètres.
     await expect(profile.getByRole("button")).toHaveCount(0);
     await page.getByRole("button", { name: "Menu du compte" }).click();
@@ -895,6 +901,14 @@ test.describe("aperçu admin", () => {
     await page.getByRole("button", { name: "Piloter : Testeur" }).click();
     await expect(page).toHaveURL(/\/fr\/compte$/);
     await expect(banner).toContainText("Tu pilotes le compte de test Testeur");
+    // Personnage saisi à la main, sans Battle.net : invitation à lier le compte, pas de fiche.
+    await expect(
+      page.getByText(/Lie Battle\.net et choisis ton personnage principal/),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Ouvrir les Paramètres" })).toHaveAttribute(
+      "href",
+      "/fr/compte/parametres",
+    );
     await page.goto("/fr/compte/parametres");
     await expect(page.getByText(/pas disponible pendant un aperçu/)).toBeVisible();
     await page.goto("/fr/candidature");

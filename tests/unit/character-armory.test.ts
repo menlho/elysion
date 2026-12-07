@@ -1,0 +1,290 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { resetBlizzardToken } from "@/server/integrations/blizzard-token";
+import {
+  fetchCharacterArmory,
+  parseEquipment,
+  parseFullRender,
+  parseItemIcon,
+  parseTalents,
+} from "@/server/integrations/character-armory";
+
+const credentials = { clientId: "id", clientSecret: "secret" };
+const RENDER = "https://render.worldofwarcraft.com/forever-eu/character/138/678282-main-raw.png";
+const ICON = "https://render.worldofwarcraft.com/eu/icons/56/inv_helmet_15.jpg";
+const korvash = { name: "Korvash", surname: "Lavaillant", bnetId: "678282" };
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+beforeEach(() => resetBlizzardToken());
+
+const equipment = {
+  equipped_items: [
+    {
+      slot: { type: "MAIN_HAND", name: "Main Hand" },
+      item: { id: 19019 },
+      name: "Thunderfury",
+      quality: { type: "LEGENDARY" },
+      level: { value: 80 },
+    },
+    {
+      slot: { type: "HEAD" },
+      item: { id: 16921 },
+      name: "Halo of Transcendence",
+      quality: { type: "EPIC" },
+      level: { value: 76 },
+      enchantments: [
+        {
+          display_string: "Enchanted: +8 Stamina",
+          enchantment_id: 2545,
+          enchantment_slot: { type: "TEMPORARY" },
+        },
+        {
+          display_string: "Enchanted: Arcanum of Rapidity",
+          enchantment_id: 2543,
+          enchantment_slot: { type: "PERMANENT" },
+        },
+      ],
+    },
+    { slot: { type: "HEAD" }, item: { id: 1 }, name: "Doublon" },
+    { slot: { type: "AMMO" }, item: { id: 2 }, name: "Emplacement inconnu" },
+    { slot: { type: "NECK" }, item: { id: -1 }, name: "Identifiant invalide" },
+    { slot: { type: "SHIRT" }, item: { id: 45 }, name: "Chemise", level: { value: 0 } },
+    "n'importe quoi",
+  ],
+};
+
+describe("parseEquipment", () => {
+  it("garde les objets valides dans l'ordre de l'armurerie, avec l'enchantement permanent", () => {
+    expect(parseEquipment(equipment)).toEqual([
+      {
+        slot: "HEAD",
+        itemId: 16921,
+        name: "Halo of Transcendence",
+        quality: 4,
+        itemLevel: 76,
+        enchantId: 2543,
+        enchant: "Arcanum of Rapidity",
+        iconUrl: null,
+      },
+      {
+        slot: "SHIRT",
+        itemId: 45,
+        name: "Chemise",
+        quality: 1,
+        itemLevel: null,
+        enchantId: null,
+        enchant: null,
+        iconUrl: null,
+      },
+      {
+        slot: "MAIN_HAND",
+        itemId: 19019,
+        name: "Thunderfury",
+        quality: 5,
+        itemLevel: 80,
+        enchantId: null,
+        enchant: null,
+        iconUrl: null,
+      },
+    ]);
+  });
+
+  it("renvoie une liste vide pour une réponse inattendue", () => {
+    expect(parseEquipment(null)).toEqual([]);
+    expect(parseEquipment({ equipped_items: "x" })).toEqual([]);
+    expect(parseEquipment({})).toEqual([]);
+  });
+});
+
+describe("images Blizzard", () => {
+  it("prend le rendu en pied main-raw, sinon main", () => {
+    expect(
+      parseFullRender({
+        assets: [
+          { key: "avatar", value: "https://render.worldofwarcraft.com/a.jpg" },
+          { key: "main", value: "https://render.worldofwarcraft.com/main.jpg" },
+          { key: "main-raw", value: RENDER },
+        ],
+      }),
+    ).toBe(RENDER);
+    expect(
+      parseFullRender({
+        assets: [{ key: "main", value: "https://render.worldofwarcraft.com/m.jpg" }],
+      }),
+    ).toBe("https://render.worldofwarcraft.com/m.jpg");
+  });
+
+  it("refuse une image hors du serveur Blizzard ou mal formée", () => {
+    expect(
+      parseFullRender({ assets: [{ key: "main-raw", value: "https://evil.example/x.png" }] }),
+    ).toBeNull();
+    expect(
+      parseFullRender({
+        assets: [{ key: "main-raw", value: "http://render.worldofwarcraft.com/x.png" }],
+      }),
+    ).toBeNull();
+    expect(parseFullRender({ assets: [{ key: "main-raw", value: "pas une url" }] })).toBeNull();
+    expect(parseFullRender({ assets: [] })).toBeNull();
+    expect(parseFullRender("x")).toBeNull();
+    expect(parseItemIcon({ assets: [{ key: "icon", value: ICON }] })).toBe(ICON);
+    expect(
+      parseItemIcon({ assets: [{ key: "icon", value: "https://evil.example/i.jpg" }] }),
+    ).toBeNull();
+    expect(parseItemIcon(null)).toBeNull();
+  });
+});
+
+describe("parseTalents", () => {
+  it("lit le groupe actif au format Classic", () => {
+    const trees = parseTalents({
+      specialization_groups: [
+        { is_active: false, specializations: [{ specialization_name: "Ignoré", spent_points: 5 }] },
+        {
+          is_active: true,
+          specializations: [
+            {
+              specialization_name: "Discipline",
+              spent_points: 21,
+              talents: [
+                {
+                  talent: { id: 1 },
+                  spell_tooltip: { spell: { id: 14751, name: "Inner Focus" } },
+                  talent_rank: 1,
+                },
+                {
+                  talent: { id: 2 },
+                  spell_tooltip: { spell: { id: 14767, name: "Martyrdom" } },
+                  talent_rank: 2,
+                },
+                { talent: { id: 3 } },
+              ],
+            },
+            { specialization_name: "Holy", spent_points: 30, talents: [] },
+            { specialization_name: "Shadow", spent_points: 0, talents: [] },
+          ],
+        },
+      ],
+    });
+    expect(trees).toEqual([
+      {
+        name: "Discipline",
+        points: 21,
+        talents: [
+          { spellId: 14751, name: "Inner Focus", rank: 1 },
+          { spellId: 14767, name: "Martyrdom", rank: 2 },
+        ],
+      },
+      { name: "Holy", points: 30, talents: [] },
+    ]);
+  });
+
+  it("lit aussi le format des arbres récents et compte les points", () => {
+    const trees = parseTalents({
+      specializations: [
+        {
+          specialization: { name: "Arcane" },
+          selected_class_talents: [
+            { tooltip: { talent: { name: "Blink" } }, rank: 1 },
+            { tooltip: { spell_tooltip: { spell: { id: 1953, name: "Shimmer" } } }, rank: 2 },
+          ],
+        },
+      ],
+    });
+    expect(trees).toEqual([
+      {
+        name: "Arcane",
+        points: 3,
+        talents: [
+          { spellId: null, name: "Blink", rank: 1 },
+          { spellId: 1953, name: "Shimmer", rank: 2 },
+        ],
+      },
+    ]);
+  });
+
+  it("renvoie une liste vide pour une réponse inattendue", () => {
+    expect(parseTalents(null)).toEqual([]);
+    expect(parseTalents({})).toEqual([]);
+    expect(parseTalents({ specialization_groups: [{ specializations: [{}] }] })).toEqual([]);
+  });
+});
+
+function blizzard(responses: Record<string, unknown>, failIcons = false) {
+  const urls: string[] = [];
+  const fetchImpl = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    urls.push(url);
+    if (new URL(url).origin === "https://oauth.battle.net") {
+      return json({ access_token: "token", expires_in: 3600 });
+    }
+    const path = new URL(url).pathname;
+    if (path.startsWith("/data/wow/media/item/")) {
+      if (failIcons) throw new Error("réseau");
+      // Premier espace de noms absent, le second répond.
+      return new URL(url).searchParams.get("namespace") === "static-forever-eu"
+        ? json({}, 404)
+        : json({ assets: [{ key: "icon", value: ICON }] });
+    }
+    for (const [suffix, body] of Object.entries(responses)) {
+      if (path.endsWith(suffix)) return body === null ? json({}, 404) : json(body);
+    }
+    return json({}, 404);
+  }) as typeof fetch;
+  return { fetchImpl, urls };
+}
+
+describe("fetchCharacterArmory", () => {
+  it("assemble équipement avec icônes, rendu et talents", async () => {
+    const { fetchImpl, urls } = blizzard({
+      "/equipment": equipment,
+      "/character-media": { assets: [{ key: "main-raw", value: RENDER }] },
+      "/specializations": {
+        specialization_groups: [
+          { is_active: true, specializations: [{ specialization_name: "Fire", spent_points: 31 }] },
+        ],
+      },
+    });
+    const armory = await fetchCharacterArmory(korvash, { credentials, fetchImpl });
+    expect(armory.renderUrl).toBe(RENDER);
+    expect(armory.talents).toEqual([{ name: "Fire", points: 31, talents: [] }]);
+    expect(armory.equipment?.map((i) => [i.slot, i.iconUrl])).toEqual([
+      ["HEAD", ICON],
+      ["SHIRT", ICON],
+      ["MAIN_HAND", ICON],
+    ]);
+    expect(
+      urls.some((u) => u.includes("/profile/wow/character/korvash-lavaillant/equipment")),
+    ).toBe(true);
+  });
+
+  it("garde l'équipement sans icône si Blizzard ne répond pas pour les icônes", async () => {
+    const { fetchImpl } = blizzard({ "/equipment": equipment }, true);
+    const armory = await fetchCharacterArmory(korvash, { credentials, fetchImpl });
+    expect(armory.equipment?.every((i) => i.iconUrl === null)).toBe(true);
+    expect(armory.renderUrl).toBeNull();
+    expect(armory.talents).toBeNull();
+  });
+
+  it("renvoie tout à null sans identifiants, sans surnom ou si tout échoue", async () => {
+    const { fetchImpl, urls } = blizzard({});
+    const empty = { equipment: null, renderUrl: null, talents: null };
+    expect(await fetchCharacterArmory(korvash, { credentials: null, fetchImpl })).toEqual(empty);
+    expect(
+      await fetchCharacterArmory({ ...korvash, surname: null }, { credentials, fetchImpl }),
+    ).toEqual(empty);
+    expect(urls).toEqual([]);
+    expect(await fetchCharacterArmory(korvash, { credentials, fetchImpl })).toEqual(empty);
+    expect(
+      await fetchCharacterArmory(korvash, {
+        credentials,
+        fetchImpl: blizzard({ "/equipment": { equipped_items: [] }, "/specializations": {} })
+          .fetchImpl,
+      }),
+    ).toEqual(empty);
+  });
+});

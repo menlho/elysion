@@ -606,5 +606,42 @@
     "open": "À pourvoir",
     "noAccount": "pas de compte sur le site",
     "empty": "—"
+  },
+  "armory": {
+    "title": "Fiche personnage",
+    "source": "Lue sur l'armurerie Battle.net.",
+    "equipment": "Équipement",
+    "talents": "Talents",
+    "renderAlt": "{name}, en pied",
+    "noRender": "Rendu du personnage pas encore publié par Blizzard.",
+    "empty": "Vide",
+    "itemLevel": "Niv. {n}",
+    "points": "{n} points",
+    "noEquipment": "Équipement indisponible pour le moment.",
+    "noTalents": "Talents indisponibles pour le moment.",
+    "unavailable": "L'armurerie Battle.net ne répond pas pour ce personnage. Réessaie plus tard.",
+    "linkHint": "Lie Battle.net et choisis ton personnage principal pour afficher ta fiche personnage.",
+    "linkCta": "Ouvrir les Paramètres",
+    "slots": {
+      "HEAD": "Tête",
+      "NECK": "Cou",
+      "SHOULDER": "Épaules",
+      "BACK": "Dos",
+      "CHEST": "Torse",
+      "SHIRT": "Chemise",
+      "TABARD": "Tabard",
+      "WRIST": "Poignets",
+      "HANDS": "Mains",
+      "WAIST": "Taille",
+      "LEGS": "Jambes",
+      "FEET": "Pieds",
+      "FINGER_1": "Doigt 1",
+      "FINGER_2": "Doigt 2",
+      "TRINKET_1": "Bijou 1",
+      "TRINKET_2": "Bijou 2",
+      "MAIN_HAND": "Main droite",
+      "OFF_HAND": "Main gauche",
+      "RANGED": "À distance"
+    }
   }
 }

@@ -606,5 +606,42 @@
     "open": "Open",
     "noAccount": "no account on the site",
     "empty": "—"
+  },
+  "armory": {
+    "title": "Character sheet",
+    "source": "Read from the Battle.net armory.",
+    "equipment": "Equipment",
+    "talents": "Talents",
+    "renderAlt": "{name}, full body",
+    "noRender": "Character render not yet published by Blizzard.",
+    "empty": "Empty",
+    "itemLevel": "Lvl {n}",
+    "points": "{n} points",
+    "noEquipment": "Equipment unavailable for now.",
+    "noTalents": "Talents unavailable for now.",
+    "unavailable": "The Battle.net armory does not answer for this character. Try again later.",
+    "linkHint": "Link Battle.net and choose your main character to show your character sheet.",
+    "linkCta": "Open Settings",
+    "slots": {
+      "HEAD": "Head",
+      "NECK": "Neck",
+      "SHOULDER": "Shoulders",
+      "BACK": "Back",
+      "CHEST": "Chest",
+      "SHIRT": "Shirt",
+      "TABARD": "Tabard",
+      "WRIST": "Wrist",
+      "HANDS": "Hands",
+      "WAIST": "Waist",
+      "LEGS": "Legs",
+      "FEET": "Feet",
+      "FINGER_1": "Finger 1",
+      "FINGER_2": "Finger 2",
+      "TRINKET_1": "Trinket 1",
+      "TRINKET_2": "Trinket 2",
+      "MAIN_HAND": "Main hand",
+      "OFF_HAND": "Off hand",
+      "RANGED": "Ranged"
+    }
   }
 }

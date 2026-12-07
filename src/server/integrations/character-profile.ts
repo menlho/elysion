@@ -98,8 +98,8 @@ export type CharacterProfile = {
   professions: ProfessionEntry[] | null;
 };
 
-type FetchOptions = { credentials: BlizzardCredentials | null; fetchImpl?: typeof fetch };
-type Target = { name: string; surname: string | null; bnetId: string | null };
+export type FetchOptions = { credentials: BlizzardCredentials | null; fetchImpl?: typeof fetch };
+export type Target = { name: string; surname: string | null; bnetId: string | null };
 
 /**
  * Portrait publié sur le serveur d'images, s'il existe déjà : Blizzard ne le génère
@@ -121,7 +121,7 @@ async function renderedPortrait(target: Target, fetchImpl: typeof fetch): Promis
 }
 
 /** Lit des ressources du profil public d'un personnage ; null pour chaque échec. */
-async function readCharacter(
+export async function readCharacter(
   target: Target,
   paths: readonly string[],
   { credentials, fetchImpl = fetch }: FetchOptions,
