@@ -619,6 +619,7 @@
     "points": "{n} points",
     "noEquipment": "Equipment unavailable for now.",
     "noTalents": "Talents unavailable for now.",
+    "talentRank": "{name}, rank {rank}/{max}",
     "unavailable": "The Battle.net armory does not answer for this character. Try again later.",
     "linkHint": "Link Battle.net and choose your main character to show your character sheet.",
     "linkCta": "Open Settings",

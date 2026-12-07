@@ -9,6 +9,7 @@ import {
 } from "@/server/integrations/character-profile";
 import { ITEM_NAMESPACES } from "@/server/integrations/item-category";
 import { fetchRenderBox, type RenderBox } from "@/server/integrations/render-bounds";
+import { fetchTreeLayout, type TreeLayout } from "@/server/integrations/talent-trees";
 
 export type { RenderBox };
 
@@ -65,8 +66,21 @@ export type ArmoryItem = {
   iconUrl: string | null;
 };
 
-export type ArmoryTalent = { spellId: number | null; name: string; rank: number };
-export type ArmoryTree = { name: string; points: number; talents: ArmoryTalent[] };
+export type ArmoryTalent = {
+  talentId: number | null;
+  spellId: number | null;
+  name: string;
+  rank: number;
+};
+export type ArmoryTree = {
+  name: string;
+  points: number;
+  talents: ArmoryTalent[];
+  /** Spécialisation Battle.net de l'arbre, pour lire sa disposition. */
+  specId: number | null;
+  /** Arbre disposé (positions, prérequis, icônes) ; null : liste simple. */
+  layout: TreeLayout | null;
+};
 
 export type CharacterArmory = {
   /** null : équipement indisponible. */
@@ -232,7 +246,12 @@ function parseTalent(raw: unknown, schema: ReturnType<typeof talentSchema>): Arm
   const name = spell?.name ?? t.tooltip?.talent?.name ?? t.talent?.name;
   if (!name) return null;
   const rank = t.talent_rank ?? t.rank ?? 1;
-  return { spellId: spell?.id ?? null, name, rank: Math.min(Math.max(rank, 1), 99) };
+  return {
+    talentId: t.talent?.id && t.talent.id > 0 ? t.talent.id : null,
+    spellId: spell?.id ?? null,
+    name,
+    rank: Math.min(Math.max(rank, 1), 99),
+  };
 }
 
 const treeSchema = (lang: ArmoryLang) =>
@@ -290,8 +309,14 @@ export function parseTalents(payload: unknown, lang: ArmoryLang = "fr"): ArmoryT
       .filter((x): x is ArmoryTalent => x !== null);
     const points = t.spent_points ?? talents.reduce((sum, x) => sum + x.rank, 0);
     const name = t.specialization_name ?? t.specialization?.name;
-    if (!name || (points === 0 && talents.length === 0)) continue;
-    trees.push({ name, points, talents });
+    const rawSpec = t.specialization?.id;
+    const specId =
+      typeof rawSpec === "number" && Number.isInteger(rawSpec) && rawSpec > 0 && rawSpec < 1e6
+        ? rawSpec
+        : null;
+    // Un arbre vide n'est gardé que s'il peut être dessiné (spécialisation connue).
+    if (!name || (points === 0 && talents.length === 0 && specId === null)) continue;
+    trees.push({ name, points, talents, specId, layout: null });
   }
   return trees;
 }
@@ -350,14 +375,32 @@ export async function fetchCharacterArmory(
   const items = equipment === null ? null : parseEquipment(equipment, lang);
   const trees = specs === null ? null : parseTalents(specs, lang);
   const renderUrl = media === null ? null : parseFullRender(media);
-  const [withIconsItems, renderBox] = await Promise.all([
+  const [withIconsItems, renderBox, laidOut] = await Promise.all([
     items && items.length > 0 ? withIcons(items, options) : null,
     renderUrl ? fetchRenderBox(renderUrl, options.fetchImpl) : null,
+    trees ? withLayouts(trees, { ...options, lang }) : null,
   ]);
   return {
     equipment: withIconsItems,
     renderUrl,
     renderBox,
-    talents: trees && trees.length > 0 ? trees : null,
+    talents: laidOut && laidOut.length > 0 ? laidOut : null,
   };
+}
+
+/**
+ * Disposition de chaque arbre. Si un arbre ne peut pas être dessiné, aucun ne l'est (la fiche
+ * reste homogène, en liste) et les arbres sans point disparaissent.
+ */
+async function withLayouts(
+  trees: ArmoryTree[],
+  options: FetchOptions & { lang: ArmoryLang },
+): Promise<ArmoryTree[]> {
+  const layouts = await Promise.all(
+    trees.map((t) => (t.specId ? fetchTreeLayout(t.specId, t.talents, options) : null)),
+  );
+  if (layouts.every((l) => l !== null)) {
+    return trees.map((t, i) => ({ ...t, layout: layouts[i] }));
+  }
+  return trees.filter((t) => t.points > 0 || t.talents.length > 0);
 }

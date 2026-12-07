@@ -41,9 +41,11 @@ const armory: CharacterArmory = {
       name: "Discipline",
       points: 21,
       talents: [
-        { spellId: 14751, name: "Inner Focus", rank: 1 },
-        { spellId: null, name: "Sans sort", rank: 3 },
+        { talentId: 1, spellId: 14751, name: "Inner Focus", rank: 1 },
+        { talentId: null, spellId: null, name: "Sans sort", rank: 3 },
       ],
+      specId: null,
+      layout: null,
     },
   ],
 };
@@ -107,6 +109,105 @@ describe("fiche personnage", () => {
     expect(render).toHaveAttribute("viewBox", "688 484 224 420");
     expect(render.querySelector("image")).toHaveAttribute("href", RENDER);
     expect(render.querySelector("image")).toHaveAttribute("width", "1600");
+  });
+
+  it("dessine l'arbre de talents avec icônes, rangs, liens et flèches", () => {
+    const layout = {
+      rows: 2,
+      cols: 3,
+      nodes: [
+        {
+          id: 10,
+          row: 0,
+          col: 0,
+          name: "Volonté inflexible",
+          spellId: 14788,
+          iconUrl: "https://wow.zamimg.com/images/wow/icons/large/spell_magic_magearmor.jpg",
+          rank: 2,
+          maxRank: 2,
+          lockedBy: [],
+        },
+        {
+          id: 20,
+          row: 1,
+          col: 0,
+          name: "Focalisation intérieure",
+          spellId: 14751,
+          iconUrl: null,
+          rank: 0,
+          maxRank: 1,
+          lockedBy: [10],
+        },
+        {
+          id: 30,
+          row: 1,
+          col: 2,
+          name: "Sans sort",
+          spellId: null,
+          iconUrl: null,
+          rank: 1,
+          maxRank: 3,
+          lockedBy: [20],
+        },
+      ],
+    };
+    const { container } = show({
+      armory: {
+        ...armory,
+        talents: [{ name: "Discipline", points: 3, talents: [], specId: 256, layout }],
+      },
+    });
+    const tree = screen.getByRole("region", { name: "Discipline" });
+    // Six cases (2 × 3), dont trois talents.
+    expect(tree.querySelectorAll("[data-talent-tree] li")).toHaveLength(6);
+    const will = within(tree).getByRole("link", { name: "Volonté inflexible, rang 2/2" });
+    expect(will).toHaveAttribute("href", "https://www.wowhead.com/forever/fr/spell=14788");
+    expect(will).toHaveAttribute("data-item-tooltip");
+    expect(will).toHaveAttribute("data-wh-rename-link", "false");
+    expect(will.className).toContain("border-warn");
+    expect(will.querySelector("img")?.className).not.toContain("grayscale");
+    const focus = within(tree).getByRole("link", { name: "Focalisation intérieure, rang 0/1" });
+    expect(focus.textContent).toContain("FI");
+    expect(within(tree).getByRole("img", { name: "Sans sort, rang 1/3" }).className).toContain(
+      "border-accent",
+    );
+    // Deux flèches : la première allumée (parent au maximum), la seconde éteinte.
+    const arrows = container.querySelectorAll("[data-talent-tree] svg > path");
+    expect(arrows).toHaveLength(2);
+    expect(arrows[0]?.getAttribute("class")).toContain("stroke-accent");
+    expect(arrows[0]?.getAttribute("d")).toBe("M0.5 0.86V1.14");
+    expect(arrows[1]?.getAttribute("class")).toContain("stroke-line-strong");
+    expect(arrows[1]?.getAttribute("d")).toBe("M0.86 1.5H2.14");
+  });
+
+  it("trace un coude vers un talent d'une autre rangée et d'une autre colonne", () => {
+    const node = (id: number, row: number, col: number, lockedBy: number[] = []) => ({
+      id,
+      row,
+      col,
+      name: `T${id}`,
+      spellId: id,
+      iconUrl: null,
+      rank: 0,
+      maxRank: 1,
+      lockedBy,
+    });
+    const { container } = show({
+      armory: {
+        ...armory,
+        talents: [
+          {
+            name: "Ombre",
+            points: 0,
+            talents: [],
+            specId: 1,
+            layout: { rows: 3, cols: 2, nodes: [node(1, 0, 1), node(2, 2, 0, [1])] },
+          },
+        ],
+      },
+    });
+    const arrow = container.querySelector("[data-talent-tree] svg > path");
+    expect(arrow?.getAttribute("d")).toBe("M1.5 0.86V2.5H0.86");
   });
 
   it("signale les parties indisponibles", () => {

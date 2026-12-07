@@ -4,9 +4,11 @@ import { WOWHEAD_BRANCH, wowheadItemUrl } from "@/lib/resources/schema";
 import type {
   RenderBox,
   ArmoryItem,
+  ArmoryTree,
   CharacterArmory as Armory,
   EquipmentSlot,
 } from "@/server/integrations/character-armory";
+import type { TreeLayout } from "@/server/integrations/talent-trees";
 
 export type ArmoryLabels = {
   title: string;
@@ -20,6 +22,7 @@ export type ArmoryLabels = {
   points: string;
   noEquipment: string;
   noTalents: string;
+  talentRank: string;
   slots: Record<EquipmentSlot, string>;
 };
 
@@ -216,34 +219,240 @@ export function CharacterArmory({
                     {labels.points.replace("{n}", String(tree.points))}
                   </span>
                 </h4>
-                <ul className="space-y-1 text-sm">
-                  {tree.talents.map((talent) => (
-                    <li
-                      key={`${talent.spellId ?? talent.name}`}
-                      className="flex justify-between gap-2"
-                    >
-                      {talent.spellId ? (
-                        <a
-                          href={spellUrl(talent.spellId, lang)}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="truncate hover:underline"
-                        >
-                          {talent.name}
-                        </a>
-                      ) : (
-                        <span className="truncate">{talent.name}</span>
-                      )}
-                      <span className="font-mono text-xs text-muted">{talent.rank}</span>
-                    </li>
-                  ))}
-                </ul>
+                {tree.layout ? (
+                  <TalentGrid tree={tree} layout={tree.layout} lang={lang} labels={labels} />
+                ) : (
+                  <TalentList tree={tree} lang={lang} />
+                )}
               </section>
             ))}
           </div>
         )}
       </div>
     </section>
+  );
+}
+
+function TalentList({ tree, lang }: { tree: ArmoryTree; lang: Locale }) {
+  return (
+    <ul className="space-y-1 text-sm">
+      {tree.talents.map((talent) => (
+        <li key={`${talent.spellId ?? talent.name}`} className="flex justify-between gap-2">
+          {talent.spellId ? (
+            <a
+              href={spellUrl(talent.spellId, lang)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="truncate hover:underline"
+            >
+              {talent.name}
+            </a>
+          ) : (
+            <span className="truncate">{talent.name}</span>
+          )}
+          <span className="font-mono text-xs text-muted">{talent.rank}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Colonnes de la grille d'un arbre (classes statiques pour Tailwind). */
+const GRID_COLS = [
+  "",
+  "grid-cols-1",
+  "grid-cols-2",
+  "grid-cols-3",
+  "grid-cols-4",
+  "grid-cols-5",
+  "grid-cols-6",
+  "grid-cols-7",
+  "grid-cols-8",
+];
+/** Largeur maximale d'un arbre : 3,5 rem par colonne. */
+const GRID_WIDTH = [
+  "",
+  "max-w-14",
+  "max-w-28",
+  "max-w-42",
+  "max-w-56",
+  "max-w-70",
+  "max-w-84",
+  "max-w-98",
+  "max-w-112",
+];
+/** Demi-côté d'une icône dans une case (en cases) : les flèches s'arrêtent au bord. */
+const ICON_HALF = 0.36;
+
+/** Flèche d'un talent vers celui qu'il débloque, en coordonnées de cases. */
+function arrowPath(from: { row: number; col: number }, to: { row: number; col: number }) {
+  const r = (v: number) => Math.round(v * 100) / 100;
+  const x1 = from.col + 0.5;
+  const y1 = from.row + 0.5;
+  const x2 = to.col + 0.5;
+  const y2 = to.row + 0.5;
+  if (from.row === to.row) {
+    const dir = x2 > x1 ? 1 : -1;
+    return `M${r(x1 + dir * ICON_HALF)} ${r(y1)}H${r(x2 - dir * ICON_HALF)}`;
+  }
+  if (from.col === to.col) return `M${r(x1)} ${r(y1 + ICON_HALF)}V${r(y2 - ICON_HALF)}`;
+  // Coude : on descend sous le parent jusqu'à la rangée de l'enfant, puis on va de côté.
+  const dir = x2 > x1 ? 1 : -1;
+  return `M${r(x1)} ${r(y1 + ICON_HALF)}V${r(y2)}H${r(x2 - dir * ICON_HALF)}`;
+}
+
+/**
+ * Arbre de talents dessiné comme en jeu : une case par position, icône grisée tant que le
+ * talent n'est pas appris, rang en bas à droite, flèches vers les talents débloqués.
+ * Cases carrées et SVG en unités de cases : les flèches tombent juste à toutes les tailles.
+ */
+function TalentGrid({
+  tree,
+  layout,
+  lang,
+  labels,
+}: {
+  tree: ArmoryTree;
+  layout: TreeLayout;
+  lang: Locale;
+  labels: ArmoryLabels;
+}) {
+  const at = new Map(layout.nodes.map((n) => [`${n.row}:${n.col}`, n]));
+  const byId = new Map(layout.nodes.map((n) => [n.id, n]));
+  const arrows = layout.nodes.flatMap((child) =>
+    child.lockedBy
+      .map((parentId) => byId.get(parentId))
+      .filter((parent) => parent !== undefined)
+      .map((parent) => ({
+        key: `${parent.id}-${child.id}`,
+        d: arrowPath(parent, child),
+        lit: parent.rank >= parent.maxRank,
+      })),
+  );
+  const cells = Array.from({ length: layout.rows * layout.cols }, (_, i) => {
+    const row = Math.floor(i / layout.cols);
+    const col = i % layout.cols;
+    return { key: `${row}:${col}`, node: at.get(`${row}:${col}`) };
+  });
+  return (
+    <div className={`relative mx-auto w-full ${GRID_WIDTH[layout.cols]}`} data-talent-tree>
+      <svg
+        aria-hidden="true"
+        viewBox={`0 0 ${layout.cols} ${layout.rows}`}
+        preserveAspectRatio="none"
+        className="absolute inset-0 h-full w-full"
+        fill="none"
+      >
+        <defs>
+          {[false, true].map((lit) => (
+            <marker
+              key={String(lit)}
+              id={`arrow-${tree.specId}-${lit ? "on" : "off"}`}
+              viewBox="0 0 10 10"
+              refX="9"
+              refY="5"
+              markerWidth="0.16"
+              markerHeight="0.16"
+              markerUnits="userSpaceOnUse"
+              orient="auto"
+            >
+              <path d="M0 0L10 5L0 10Z" className={lit ? "fill-accent" : "fill-line-strong"} />
+            </marker>
+          ))}
+        </defs>
+        {arrows.map((a) => (
+          <path
+            key={a.key}
+            d={a.d}
+            strokeWidth="2"
+            vectorEffect="non-scaling-stroke"
+            markerEnd={`url(#arrow-${tree.specId}-${a.lit ? "on" : "off"})`}
+            className={a.lit ? "stroke-accent" : "stroke-line-strong"}
+          />
+        ))}
+      </svg>
+      <ul className={`relative grid ${GRID_COLS[layout.cols]}`}>
+        {cells.map(({ key, node }) => (
+          <li key={key} className="aspect-square p-[14%]">
+            {node && <TalentNodeLink node={node} lang={lang} labels={labels} />}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+function TalentNodeLink({
+  node,
+  lang,
+  labels,
+}: {
+  node: TreeLayout["nodes"][number];
+  lang: Locale;
+  labels: ArmoryLabels;
+}) {
+  const label = labels.talentRank
+    .replace("{name}", node.name)
+    .replace("{rank}", String(node.rank))
+    .replace("{max}", String(node.maxRank));
+  const state =
+    node.rank >= node.maxRank
+      ? "border-warn"
+      : node.rank > 0
+        ? "border-accent"
+        : "border-line-strong";
+  const body = (
+    <>
+      {node.iconUrl ? (
+        // Icône Wowhead ou Blizzard (origines autorisées par la CSP).
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={node.iconUrl}
+          alt=""
+          loading="lazy"
+          className={`size-full object-cover ${node.rank === 0 ? "opacity-40 grayscale" : ""}`}
+        />
+      ) : (
+        <span
+          aria-hidden="true"
+          className={`flex size-full items-center justify-center bg-bg font-mono text-[0.6rem] ${node.rank === 0 ? "text-muted" : "text-fg"}`}
+        >
+          {node.name
+            .split(/[\s'’-]+/)
+            .filter((w) => w.length > 2)
+            .slice(0, 2)
+            .map((w) => w[0]?.toUpperCase())
+            .join("")}
+        </span>
+      )}
+      <span
+        aria-hidden="true"
+        className={`absolute -right-1.5 -bottom-1.5 border border-line bg-bg px-0.5 font-mono text-[0.6rem] leading-tight ${node.rank >= node.maxRank ? "text-warn" : node.rank > 0 ? "text-accent" : "text-muted"}`}
+      >
+        {node.rank}/{node.maxRank}
+      </span>
+    </>
+  );
+  const className = `relative block size-full border bg-bg ${state}`;
+  if (!node.spellId) {
+    return (
+      <span role="img" aria-label={label} className={className}>
+        {body}
+      </span>
+    );
+  }
+  return (
+    <a
+      href={spellUrl(node.spellId, lang)}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={label}
+      data-item-tooltip
+      data-wh-rename-link="false"
+      className={className}
+    >
+      {body}
+    </a>
   );
 }
 
