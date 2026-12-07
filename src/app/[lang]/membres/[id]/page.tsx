@@ -30,7 +30,7 @@ export default async function MemberProfilePage({ params }: PageProps<"/[lang]/m
   const linked = Boolean(profile.main?.bnetId);
   const armory =
     linked && profile.main && credentials
-      ? await fetchCharacterArmory(profile.main, { credentials })
+      ? await fetchCharacterArmory(profile.main, { credentials, lang })
       : null;
 
   return (

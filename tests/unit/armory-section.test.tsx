@@ -70,6 +70,8 @@ describe("fiche personnage", () => {
       "src",
       RENDER,
     );
+    // Décor du portrait : purement visuel, masqué aux lecteurs d'écran.
+    expect(section.querySelector("svg[aria-hidden='true'] circle")).not.toBeNull();
     const helm = within(section).getByRole("link", { name: "Halo of Transcendence" });
     expect(helm).toHaveAttribute("href", "https://www.wowhead.com/forever/fr/item=16921");
     expect(helm).toHaveAttribute("data-wowhead", "ench=2543");

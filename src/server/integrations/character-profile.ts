@@ -98,7 +98,12 @@ export type CharacterProfile = {
   professions: ProfessionEntry[] | null;
 };
 
-export type FetchOptions = { credentials: BlizzardCredentials | null; fetchImpl?: typeof fetch };
+export type FetchOptions = {
+  credentials: BlizzardCredentials | null;
+  fetchImpl?: typeof fetch;
+  /** Langue des noms (« fr_FR ») ; sans elle, Blizzard renvoie chaque nom dans toutes les langues. */
+  locale?: string;
+};
 export type Target = { name: string; surname: string | null; bnetId: string | null };
 
 /**
@@ -124,7 +129,7 @@ async function renderedPortrait(target: Target, fetchImpl: typeof fetch): Promis
 export async function readCharacter(
   target: Target,
   paths: readonly string[],
-  { credentials, fetchImpl = fetch }: FetchOptions,
+  { credentials, fetchImpl = fetch, locale }: FetchOptions,
 ): Promise<unknown[] | null> {
   if (!credentials) return null;
   const slug = characterSlug(target.name, target.surname);
@@ -136,6 +141,7 @@ export async function readCharacter(
       paths.map(async (path) => {
         const url = new URL(`${base}${path}`, BATTLENET_API);
         url.searchParams.set("namespace", FOREVER_PROFILE_NAMESPACE);
+        if (locale) url.searchParams.set("locale", locale);
         try {
           const response = await fetchImpl(url, {
             headers: { Authorization: `Bearer ${token}`, Accept: "application/json" },

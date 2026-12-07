@@ -164,18 +164,24 @@ export function CharacterArmory({
         )}
         <div className="grid gap-px bg-line lg:grid-cols-[1fr_minmax(16rem,22rem)_1fr]">
           <div className="order-2 bg-surface lg:order-1">{column(LEFT)}</div>
-          <div className="order-1 flex items-end justify-center bg-bg p-4 lg:order-2">
+          <div className="relative order-1 h-[28rem] overflow-hidden bg-bg [container-type:size] lg:order-2 lg:h-auto lg:min-h-[32rem]">
+            <ArmoryBackdrop />
             {armory.renderUrl ? (
-              // Rendu Blizzard en pied (PNG transparent), origine autorisée par la CSP.
+              // Rendu Blizzard en pied (PNG transparent), origine autorisée par la CSP. Le
+              // personnage n'occupe qu'une petite partie de l'image : on l'agrandit d'après la
+              // hauteur du cadre (unités cqh), pieds posés sur le socle.
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={armory.renderUrl}
                 alt={labels.renderAlt.replace("{name}", characterName)}
                 loading="lazy"
-                className="max-h-[32rem] w-full object-contain object-bottom"
+                data-armory-render
+                className="absolute bottom-[-30cqh] left-1/2 h-auto w-[300cqh] max-w-none -translate-x-1/2"
               />
             ) : (
-              <p className="self-center py-12 text-center text-sm text-muted">{labels.noRender}</p>
+              <p className="relative flex h-full items-center justify-center px-6 text-center text-sm text-muted">
+                {labels.noRender}
+              </p>
             )}
           </div>
           <div className="order-3 bg-surface">{column(RIGHT, true)}</div>
@@ -233,5 +239,54 @@ export function CharacterArmory({
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * Décor derrière le personnage : cercle runique et socle en traits d'1 px, aux couleurs du
+ * thème (pas de dégradé, pas de style en ligne).
+ */
+function ArmoryBackdrop() {
+  const ticks = Array.from({ length: 24 }, (_, i) => (i * 360) / 24);
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 400 600"
+      preserveAspectRatio="xMidYMax slice"
+      className="absolute inset-0 h-full w-full text-line-strong [&_*]:[vector-effect:non-scaling-stroke]"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1"
+    >
+      <g className="text-line">
+        {[80, 160, 240, 320].map((x) => (
+          <line key={`v${x}`} x1={x} y1="0" x2={x} y2="600" stroke="currentColor" />
+        ))}
+        {[100, 200, 300, 400].map((y) => (
+          <line key={`h${y}`} x1="0" y1={y} x2="400" y2={y} stroke="currentColor" />
+        ))}
+      </g>
+      <g transform="translate(200 300)">
+        <circle r="170" />
+        <circle r="150" className="text-line" stroke="currentColor" />
+        <circle r="110" strokeDasharray="2 6" />
+        {ticks.map((a) => (
+          <line
+            key={a}
+            x1="0"
+            y1="-170"
+            x2="0"
+            y2={a % 45 === 0 ? "-150" : "-162"}
+            transform={`rotate(${a})`}
+          />
+        ))}
+        <path d="M0 -150 L130 75 L-130 75 Z" className="text-line" stroke="currentColor" />
+        <path d="M0 150 L130 -75 L-130 -75 Z" className="text-line" stroke="currentColor" />
+      </g>
+      <g transform="translate(200 540)" className="text-accent/40" stroke="currentColor">
+        <ellipse rx="120" ry="18" />
+        <ellipse rx="80" ry="11" className="text-accent/25" stroke="currentColor" />
+      </g>
+    </svg>
   );
 }
