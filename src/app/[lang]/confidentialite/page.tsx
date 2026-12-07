@@ -1,12 +1,15 @@
 import { PageShell } from "@/components/page-shell";
 import { PageTitle, Panel } from "@/components/ui";
+import { WithEmail } from "@/components/with-email";
 import { getCurrentUser } from "@/server/auth/session";
+import { db } from "@/server/db";
 import { resolveLang } from "@/server/i18n-page";
+import { getContactEmail } from "@/server/settings/repository";
 
 /** Politique de confidentialité (RGPD) et mentions légales, publiques. */
 export default async function PrivacyPage({ params }: PageProps<"/[lang]/confidentialite">) {
   const { lang, dict } = await resolveLang(params);
-  const user = await getCurrentUser();
+  const [user, email] = await Promise.all([getCurrentUser(), getContactEmail(db())]);
   const t = dict.legal;
   return (
     <PageShell lang={lang} dict={dict} user={user} path="/confidentialite">
@@ -30,7 +33,7 @@ export default async function PrivacyPage({ params }: PageProps<"/[lang]/confide
             <ul className="list-none space-y-3 text-sm text-muted">
               {s.items.map((item) => (
                 <li key={item} className="border-l border-line pl-3">
-                  {item}
+                  <WithEmail text={item} email={email} />
                 </li>
               ))}
             </ul>

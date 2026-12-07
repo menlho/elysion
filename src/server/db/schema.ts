@@ -355,3 +355,24 @@ export const auditLog = pgTable(
     index("audit_log_created_idx").on(t.createdAt),
   ],
 );
+
+/* ------------------------------------------------------------------ */
+/* Réglages du site et RGPD                                            */
+/* ------------------------------------------------------------------ */
+
+/** Réglages modifiables depuis le site (ex. e-mail de contact), par clé. */
+export const siteSetting = pgTable("site_setting", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  updatedBy: text("updated_by").references(() => user.id, { onDelete: "set null" }),
+  ...timestamps,
+});
+
+/**
+ * Empreintes (HMAC) des identifiants Discord bannis : seule trace gardée d'un banni dont le
+ * compte est effacé, pour l'empêcher de revenir. Aucune autre donnée personnelle.
+ */
+export const bannedIdentity = pgTable("banned_identity", {
+  fingerprint: text("fingerprint").primaryKey(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});

@@ -1,5 +1,8 @@
 import Link from "next/link";
-import { dangerButtonClass, inputClass } from "@/components/ui";
+import { dangerButtonClass, inputClass, subtleButtonClass } from "@/components/ui";
+
+/** Route d'export des données du joueur connecté (JSON). */
+export const EXPORT_PATH = "/api/account/export";
 import type { Locale } from "@/lib/i18n/config";
 
 type Action = (formData: FormData) => Promise<void>;
@@ -8,6 +11,9 @@ export type AccountDataLabels = {
   title: string;
   privacyIntro: string;
   privacyLink: string;
+  exportTitle: string;
+  exportBody: string;
+  exportButton: string;
   unlinkTitle: string;
   unlinkBody: string;
   unlinkConfirm: string;
@@ -33,7 +39,7 @@ type Props = {
 };
 
 /**
- * « Mes données » : lien vers la politique de confidentialité, déliaison de Battle.net
+ * « Mes données » : politique de confidentialité, export JSON, déliaison de Battle.net
  * et suppression du compte. Chaque action destructive demande une confirmation explicite,
  * revérifiée côté serveur.
  */
@@ -57,6 +63,14 @@ export function AccountDataControls({
           {labels.privacyLink}
         </Link>
       </p>
+
+      <div className="space-y-3 border-t border-line pt-6">
+        <h3 className="font-display text-xs uppercase tracking-[0.25em]">{labels.exportTitle}</h3>
+        <p className="text-muted">{labels.exportBody}</p>
+        <a href={EXPORT_PATH} download className={subtleButtonClass}>
+          {labels.exportButton}
+        </a>
+      </div>
 
       {bnetLinked && (
         <form action={unlinkAction} className="space-y-3 border-t border-line pt-6">

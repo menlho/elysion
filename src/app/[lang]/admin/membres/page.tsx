@@ -25,7 +25,13 @@ import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
 import { listAllUsers } from "@/server/members/repository";
-import { moderateAction, setCharacterRoleAction, setRoleAction, setRostersAction } from "./actions";
+import {
+  eraseBannedAction,
+  moderateAction,
+  setCharacterRoleAction,
+  setRoleAction,
+  setRostersAction,
+} from "./actions";
 
 export default async function MembersAdminPage({
   params,
@@ -217,6 +223,29 @@ export default async function MembersAdminPage({
                           </form>
                         ))}
                       </div>
+                      {user.role === "admin" && u.status === "banned" && (
+                        <form action={eraseBannedAction} className="mt-3 space-y-2 text-xs">
+                          <input type="hidden" name="lang" value={lang} />
+                          <input type="hidden" name="userId" value={u.id} />
+                          <p className="text-muted">{t.eraseHelp}</p>
+                          <label className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              name="confirm"
+                              required
+                              className="size-4 accent-warn"
+                            />
+                            <span>{t.eraseConfirm}</span>
+                          </label>
+                          <button
+                            type="submit"
+                            className={dangerButtonClass}
+                            aria-label={`${t.erase} : ${u.name}`}
+                          >
+                            {t.erase}
+                          </button>
+                        </form>
+                      )}
                     </details>
                   )}
                 </li>

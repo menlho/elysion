@@ -3,11 +3,12 @@ import { cookies, headers } from "next/headers";
 import { symmetricDecrypt } from "better-auth/crypto";
 import { z } from "zod";
 import { parseDeleteAccountForm, parseUnlinkBattlenetForm } from "@/lib/account/schema";
+import { parseContactEmailForm } from "@/lib/settings/schema";
 import { parseCharacterRoleForm } from "@/lib/characters/schema";
 import { COMBAT_ROLES } from "@/lib/game/classes";
 import { parseProfessionsForm } from "@/lib/game/professions";
 import { runAction, langFrom } from "@/server/action-utils";
-import { serverEnv } from "@/env";
+import { adminDiscordIds, serverEnv } from "@/env";
 import { deleteAccount, listProviderTokens, unlinkBattlenet } from "@/server/account/repository";
 import { auth } from "@/server/auth";
 import { getBattlenetAccessToken } from "@/server/auth/battlenet";
@@ -17,7 +18,9 @@ import { db } from "@/server/db";
 import { DomainError } from "@/server/errors";
 import { fetchForeverCharacters } from "@/server/integrations/battlenet";
 import { revokeProviderTokens } from "@/server/integrations/oauth-revoke";
+import { findOwnerIds } from "@/server/members/owners";
 import { saveProfessions } from "@/server/professions/repository";
+import { setContactEmail } from "@/server/settings/repository";
 import { VIEW_AS_COOKIE } from "@/server/view-as/token";
 
 const bnetId = z.string().regex(/^\d{1,20}$/);
@@ -145,5 +148,23 @@ export async function deleteAccountAction(formData: FormData) {
       }
     },
     { ok: { compte: "supprime" }, successPath: `/${lang}/connexion` },
+  );
+}
+
+/** E-mail de contact affiché dans la page Confidentialité : réservé au compte admin protégé. */
+export async function setContactEmailAction(formData: FormData) {
+  const lang = langFrom(formData);
+  await runAction(
+    `/${lang}/compte/parametres`,
+    async () => {
+      const current = await requireActionRole("admin");
+      if (await getViewAs()) throw new DomainError("forbidden");
+      const parsed = parseContactEmailForm(formData);
+      if (!parsed.success) throw new DomainError("invalid_input");
+      const database = db();
+      const owners = await findOwnerIds(database, adminDiscordIds(serverEnv()));
+      await setContactEmail(database, current.id, parsed.data.email, owners);
+    },
+    { ok: { contact: "1" } },
   );
 }

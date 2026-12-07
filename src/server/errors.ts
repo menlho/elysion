@@ -13,7 +13,8 @@ export type DomainErrorCode =
   | "not_active"
   | "no_character"
   | "not_in_roster"
-  | "raid_not_ended";
+  | "raid_not_ended"
+  | "not_banned";
 
 export class DomainError extends Error {
   constructor(readonly code: DomainErrorCode) {

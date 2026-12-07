@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { devices, expect, test, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./a11y";
 
@@ -987,6 +988,15 @@ test.describe("joueur qui supprime son compte", () => {
     );
     await expectNoA11yViolations(page);
 
+    // Export JSON de ses données avant de partir.
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      panel.getByRole("link", { name: "Télécharger mes données" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^elysion-mes-donnees-\d{4}-\d{2}-\d{2}\.json$/);
+    const exported = JSON.parse(await readFile(await download.path(), "utf8"));
+    expect(exported.profile).toMatchObject({ id: "seed-leaver", name: "Partant Test" });
+
     const field = panel.getByLabel("Pour confirmer, écris SUPPRIMER");
     const submit = panel.getByRole("button", { name: "Supprimer définitivement mon compte" });
     // Mauvais mot : le navigateur bloque l'envoi, le compte reste.
@@ -1003,5 +1013,7 @@ test.describe("joueur qui supprime son compte", () => {
     // Le cookie de session est effacé et la session n'existe plus en base.
     await page.goto("/fr/compte");
     await expect(page).toHaveURL(/\/fr\/connexion$/);
+    // Plus de session : l'export est refusé.
+    expect((await page.request.get("/api/account/export")).status()).toBe(401);
   });
 });

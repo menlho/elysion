@@ -150,6 +150,13 @@ test.describe("confidentialité", () => {
       await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
     }
     await expect(page.getByText(/Sauvegardes chiffrées de la base : 30 jours/)).toBeVisible();
+    // L'e-mail de contact (réglage par défaut) remplace tout renvoi vers un officier.
+    const mentions = page.locator("#mentions");
+    await expect(mentions.getByRole("link", { name: "elysion@gmail.com" })).toHaveAttribute(
+      "href",
+      "mailto:elysion@gmail.com",
+    );
+    await expect(page.getByText(/un officier ou un administrateur/)).toHaveCount(0);
     await expectNoA11yViolations(page);
 
     await page.goto("/en/confidentialite");

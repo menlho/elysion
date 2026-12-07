@@ -49,6 +49,13 @@ describe("AccountDataControls", () => {
     expect(Array.from(langs).every((i) => (i as HTMLInputElement).value === "fr")).toBe(true);
   });
 
+  it("propose de télécharger ses données en JSON", () => {
+    renderControls(false);
+    const link = screen.getByRole("link", { name: "Télécharger mes données" });
+    expect(link).toHaveAttribute("href", "/api/account/export");
+    expect(link).toHaveAttribute("download");
+  });
+
   it("renvoie vers la politique de confidentialité", () => {
     renderControls(false);
     expect(screen.getByRole("link", { name: "politique de confidentialité" })).toHaveAttribute(

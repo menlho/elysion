@@ -211,7 +211,10 @@
     "saveRosters": "Enregistrer les rosters",
     "discord": "Discord :",
     "combatRole": "Rôle en raid",
-    "combatRoleHelp": "Applicable au main, dans la limite de sa classe : un mage reste DPS, un paladin peut passer tank, soigneur ou DPS."
+    "combatRoleHelp": "Applicable au main, dans la limite de sa classe : un mage reste DPS, un paladin peut passer tank, soigneur ou DPS.",
+    "erase": "Effacer ses données",
+    "eraseHelp": "À la demande du joueur banni : efface son compte et toutes ses données. Seule une empreinte de son identifiant Discord est gardée, pour que le bannissement tienne.",
+    "eraseConfirm": "Je confirme l'effacement définitif"
   },
   "errors": {
     "forbidden": "Action non autorisée.",
@@ -227,7 +230,8 @@
     "not_active": "Ce joueur est exclu ou banni : réintègre-le d'abord.",
     "no_character": "Ce joueur n'a aucun personnage enregistré.",
     "not_in_roster": "Ce joueur n'est pas dans le roster de ce raid.",
-    "raid_not_ended": "Seul un raid terminé peut être archivé."
+    "raid_not_ended": "Seul un raid terminé peut être archivé.",
+    "not_banned": "Ce joueur n'est pas banni."
   },
   "application": {
     "title": "Candidature",
@@ -429,7 +433,15 @@
     "deleteLabel": "Pour confirmer, écris {word}",
     "deleteButton": "Supprimer définitivement mon compte",
     "deleted": "Ton compte et toutes tes données ont été supprimés. À bientôt peut-être !",
-    "previewDisabled": "Délier Battle.net ou supprimer le compte : impossible en mode aperçu."
+    "previewDisabled": "Délier Battle.net ou supprimer le compte : impossible en mode aperçu.",
+    "exportTitle": "Télécharger mes données",
+    "exportBody": "Un fichier JSON avec tout ce que le site garde sur toi : profil, liens, sessions, personnages, métiers, rosters, inscriptions, candidatures et actions qui te concernent.",
+    "exportButton": "Télécharger mes données",
+    "contactTitle": "E-mail de contact",
+    "contactBody": "Affiché sur la page Confidentialité et dans les mentions légales. Réservé au compte admin protégé.",
+    "contactLabel": "Adresse e-mail",
+    "contactSave": "Enregistrer l'e-mail",
+    "contactSaved": "E-mail de contact enregistré."
   },
   "legal": {
     "eyebrow": "RGPD",
@@ -442,7 +454,7 @@
         "title": "Responsable du traitement",
         "items": [
           "Les données sont traitées par la guilde Elysion (World of Warcraft: Forever, serveur PvP EU), représentée par ses administrateurs.",
-          "Pour toute question ou pour exercer tes droits, contacte un officier ou un administrateur sur le Discord de la guilde."
+          "Pour toute question ou pour exercer tes droits, écris à {email}."
         ]
       },
       {
@@ -478,11 +490,13 @@
         "id": "conservation",
         "title": "Combien de temps",
         "items": [
-          "Compte, personnages, métiers, inscriptions et candidatures : jusqu'à la suppression de ton compte.",
+          "Compte, personnages, métiers et inscriptions : jusqu'à la suppression de ton compte.",
           "Personnages, métiers, rosters et inscriptions : jusqu'à ce que tu délies Battle.net, si tu le fais avant.",
+          "Candidatures : 12 mois après leur acceptation ou leur refus, puis elles sont supprimées automatiquement. Une candidature en attente reste jusqu'à sa décision.",
+          "Journal des actions d'officiers et d'administrateurs : 12 mois, puis supprimé automatiquement. Il ne contient que des identifiants techniques.",
           "Sessions : 14 jours au plus après ta dernière visite.",
           "Sauvegardes chiffrées de la base : 30 jours, puis elles sont détruites. Une donnée supprimée peut donc y subsister jusqu'à 30 jours.",
-          "Journal des actions d'officiers : il ne contient que des identifiants techniques, qui ne renvoient plus à personne une fois le compte supprimé."
+          "Bannissement : si un joueur banni fait effacer ses données, seule une empreinte chiffrée (HMAC) de son identifiant Discord est gardée, pour l'empêcher de revenir. Elle disparaît s'il est réintégré."
         ]
       },
       {
@@ -490,9 +504,10 @@
         "title": "Tes droits",
         "items": [
           "Tu disposes des droits d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité de tes données.",
+          "Accès et portabilité en autonomie : Paramètres › Mes données › Télécharger mes données (fichier JSON).",
           "Effacement en autonomie : Paramètres › Supprimer mon compte. Tout est effacé immédiatement, et l'accès d'Elysion à ton compte Discord est révoqué.",
           "Délier Battle.net en autonomie : Paramètres › Délier Battle.net. Blizzard ne permet pas de révoquer l'accès à distance : retire aussi Elysion des applications autorisées de ton compte Battle.net (Paramètres du compte › Connexions).",
-          "Pour les autres droits, contacte un officier ou un administrateur sur Discord : réponse sous un mois.",
+          "Pour les autres droits, ou si tu ne peux plus te connecter, écris à {email} : réponse sous un mois.",
           "Si tu estimes que tes droits ne sont pas respectés, tu peux saisir la CNIL (cnil.fr)."
         ]
       },
@@ -509,7 +524,7 @@
         "title": "Mentions légales",
         "items": [
           "Éditeur : la guilde Elysion, site non professionnel et non commercial. Conformément à l'article 6-III-2 de la loi pour la confiance dans l'économie numérique, l'éditeur a communiqué son identité à l'hébergeur.",
-          "Contact : un officier ou un administrateur sur le Discord de la guilde.",
+          "Contact : {email}",
           "Hébergeur : Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis.",
           "World of Warcraft, Battle.net et Blizzard Entertainment sont des marques de Blizzard Entertainment, Inc. Elysion n'est ni affilié à Blizzard ni approuvé par lui."
         ]
