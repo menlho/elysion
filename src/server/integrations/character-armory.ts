@@ -85,7 +85,29 @@ const QUALITY: Record<string, number> = {
   HEIRLOOM: 7,
 };
 
-const text = z.string().trim().min(1).max(120);
+export type ArmoryLang = "fr" | "en";
+
+/** Locale Battle.net demandée pour chaque langue du site. */
+export const ARMORY_LOCALE: Record<ArmoryLang, string> = { fr: "fr_FR", en: "en_GB" };
+
+/**
+ * Nom Blizzard : simple texte (avec `locale`) ou objet { fr_FR, en_GB, … } (sans).
+ * Les deux formes sont acceptées, ramenées à un texte dans la langue voulue.
+ */
+function localizedText(lang: ArmoryLang) {
+  return z
+    .union([z.string(), z.record(z.string(), z.string().nullable().optional())])
+    .transform((v) => {
+      const raw =
+        typeof v === "string"
+          ? v
+          : lang === "fr"
+            ? (v.fr_FR ?? v.en_GB ?? v.en_US)
+            : (v.en_GB ?? v.en_US ?? v.fr_FR);
+      return (raw ?? "").trim().slice(0, 120);
+    })
+    .pipe(z.string().min(1));
+}
 const id = z.number().int().positive().max(10_000_000);
 
 function blizzardImage(url: unknown): string | null {
@@ -98,29 +120,31 @@ function blizzardImage(url: unknown): string | null {
   }
 }
 
-const equippedSchema = z
-  .object({
-    slot: z.object({ type: z.string() }).loose(),
-    item: z.object({ id }).loose(),
-    name: text,
-    quality: z.object({ type: z.string() }).loose().optional(),
-    level: z.object({ value: z.number().int() }).loose().optional(),
-    enchantments: z
-      .array(
-        z
-          .object({
-            display_string: z.string().optional(),
-            enchantment_id: z.number().int().optional(),
-            enchantment_slot: z.object({ type: z.string().optional() }).loose().optional(),
-          })
-          .loose(),
-      )
-      .optional(),
-  })
-  .loose();
+const equippedSchema = (lang: ArmoryLang) =>
+  z
+    .object({
+      slot: z.object({ type: z.string() }).loose(),
+      item: z.object({ id }).loose(),
+      name: localizedText(lang),
+      quality: z.object({ type: z.string() }).loose().optional(),
+      level: z.object({ value: z.number().int() }).loose().optional(),
+      enchantments: z
+        .array(
+          z
+            .object({
+              display_string: localizedText(lang).optional().catch(undefined),
+              enchantment_id: z.number().int().optional(),
+              enchantment_slot: z.object({ type: z.string().optional() }).loose().optional(),
+            })
+            .loose(),
+        )
+        .optional(),
+    })
+    .loose();
 
 /** Objets portés, dans l'ordre de l'armurerie ; les emplacements inconnus sont ignorés. */
-export function parseEquipment(payload: unknown): ArmoryItem[] {
+export function parseEquipment(payload: unknown, lang: ArmoryLang = "fr"): ArmoryItem[] {
+  const schema = equippedSchema(lang);
   const list = z
     .object({ equipped_items: z.array(z.unknown()).default([]) })
     .loose()
@@ -128,14 +152,15 @@ export function parseEquipment(payload: unknown): ArmoryItem[] {
   if (!list.success) return [];
   const items: ArmoryItem[] = [];
   for (const raw of list.data.equipped_items) {
-    const parsed = equippedSchema.safeParse(raw);
+    const parsed = schema.safeParse(raw);
     if (!parsed.success) continue;
     const e = parsed.data;
     const slot = EQUIPMENT_SLOTS.find((s) => s === e.slot.type);
     if (!slot || items.some((i) => i.slot === slot)) continue;
     const permanent =
       e.enchantments?.find((x) => x.enchantment_slot?.type === "PERMANENT") ?? e.enchantments?.[0];
-    const enchant = permanent?.display_string?.replace(/^Enchanted:\s*/i, "").trim() || null;
+    const enchant =
+      permanent?.display_string?.replace(/^(Enchanted|Enchanté)\s*:\s*/i, "").trim() || null;
     items.push({
       slot,
       itemId: e.item.id,
@@ -173,27 +198,29 @@ export function parseItemIcon(payload: unknown): string | null {
   return blizzardImage(parsed.data.assets.find((a) => a.key === "icon")?.value);
 }
 
-const spellRef = z.object({ id: id.optional(), name: text.optional() }).loose();
-
 /** Talent au format Classic (`talents[]`) ou des arbres récents (`selected_*_talents[]`). */
-const talentSchema = z
-  .object({
-    talent: z.object({ id: z.number().optional(), name: text.optional() }).loose().optional(),
-    spell_tooltip: z.object({ spell: spellRef.optional() }).loose().optional(),
-    tooltip: z
-      .object({
-        talent: z.object({ name: text.optional() }).loose().optional(),
-        spell_tooltip: z.object({ spell: spellRef.optional() }).loose().optional(),
-      })
-      .loose()
-      .optional(),
-    talent_rank: z.number().int().optional(),
-    rank: z.number().int().optional(),
-  })
-  .loose();
+function talentSchema(lang: ArmoryLang) {
+  const text = localizedText(lang).optional().catch(undefined);
+  const spellRef = z.object({ id: id.optional().catch(undefined), name: text }).loose();
+  return z
+    .object({
+      talent: z.object({ id: z.number().optional(), name: text }).loose().optional(),
+      spell_tooltip: z.object({ spell: spellRef.optional() }).loose().optional(),
+      tooltip: z
+        .object({
+          talent: z.object({ name: text }).loose().optional(),
+          spell_tooltip: z.object({ spell: spellRef.optional() }).loose().optional(),
+        })
+        .loose()
+        .optional(),
+      talent_rank: z.number().int().optional(),
+      rank: z.number().int().optional(),
+    })
+    .loose();
+}
 
-function parseTalent(raw: unknown): ArmoryTalent | null {
-  const parsed = talentSchema.safeParse(raw);
+function parseTalent(raw: unknown, schema: ReturnType<typeof talentSchema>): ArmoryTalent | null {
+  const parsed = schema.safeParse(raw);
   if (!parsed.success) return null;
   const t = parsed.data;
   const spell = t.spell_tooltip?.spell ?? t.tooltip?.spell_tooltip?.spell;
@@ -203,16 +230,20 @@ function parseTalent(raw: unknown): ArmoryTalent | null {
   return { spellId: spell?.id ?? null, name, rank: Math.min(Math.max(rank, 1), 99) };
 }
 
-const treeSchema = z
-  .object({
-    specialization_name: text.optional(),
-    specialization: z.object({ name: text.optional() }).loose().optional(),
-    spent_points: z.number().int().min(0).max(999).optional(),
-    talents: z.array(z.unknown()).optional(),
-    selected_class_talents: z.array(z.unknown()).optional(),
-    selected_spec_talents: z.array(z.unknown()).optional(),
-  })
-  .loose();
+const treeSchema = (lang: ArmoryLang) =>
+  z
+    .object({
+      specialization_name: localizedText(lang).optional().catch(undefined),
+      specialization: z
+        .object({ name: localizedText(lang).optional().catch(undefined) })
+        .loose()
+        .optional(),
+      spent_points: z.number().int().min(0).max(999).optional(),
+      talents: z.array(z.unknown()).optional(),
+      selected_class_talents: z.array(z.unknown()).optional(),
+      selected_spec_talents: z.array(z.unknown()).optional(),
+    })
+    .loose();
 
 const specsSchema = z
   .object({
@@ -231,7 +262,9 @@ const specsSchema = z
   .loose();
 
 /** Arbres de talents du groupe actif ; seuls les arbres où des points sont dépensés. */
-export function parseTalents(payload: unknown): ArmoryTree[] {
+export function parseTalents(payload: unknown, lang: ArmoryLang = "fr"): ArmoryTree[] {
+  const tSchema = treeSchema(lang);
+  const oneTalent = talentSchema(lang);
   const parsed = specsSchema.safeParse(payload);
   if (!parsed.success) return [];
   const groups = parsed.data.specialization_groups;
@@ -239,7 +272,7 @@ export function parseTalents(payload: unknown): ArmoryTree[] {
   const rawTrees = active?.specializations ?? parsed.data.specializations ?? [];
   const trees: ArmoryTree[] = [];
   for (const raw of rawTrees.slice(0, 4)) {
-    const tree = treeSchema.safeParse(raw);
+    const tree = tSchema.safeParse(raw);
     if (!tree.success) continue;
     const t = tree.data;
     const talents = [
@@ -248,7 +281,7 @@ export function parseTalents(payload: unknown): ArmoryTree[] {
       ...(t.selected_spec_talents ?? []),
     ]
       .slice(0, 80)
-      .map(parseTalent)
+      .map((x) => parseTalent(x, oneTalent))
       .filter((x): x is ArmoryTalent => x !== null);
     const points = t.spent_points ?? talents.reduce((sum, x) => sum + x.rank, 0);
     const name = t.specialization_name ?? t.specialization?.name;
@@ -299,17 +332,18 @@ async function withIcons(
  */
 export async function fetchCharacterArmory(
   target: Target,
-  options: FetchOptions,
+  options: FetchOptions & { lang?: ArmoryLang },
 ): Promise<CharacterArmory> {
+  const lang = options.lang ?? "fr";
   const result = await readCharacter(
     target,
     ["/equipment", "/character-media", "/specializations"],
-    options,
+    { ...options, locale: ARMORY_LOCALE[lang] },
   );
   if (!result) return { equipment: null, renderUrl: null, talents: null };
   const [equipment, media, specs] = result;
-  const items = equipment === null ? null : parseEquipment(equipment);
-  const trees = specs === null ? null : parseTalents(specs);
+  const items = equipment === null ? null : parseEquipment(equipment, lang);
+  const trees = specs === null ? null : parseTalents(specs, lang);
   return {
     equipment: items && items.length > 0 ? await withIcons(items, options) : null,
     renderUrl: media === null ? null : parseFullRender(media),

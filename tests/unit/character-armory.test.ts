@@ -59,6 +59,43 @@ const equipment = {
 };
 
 describe("parseEquipment", () => {
+  it("lit les noms localisés renvoyés sans paramètre locale (cas réel)", () => {
+    const localized = {
+      equipped_items: [
+        {
+          slot: { type: "HEAD", name: { fr_FR: "Tête", en_GB: "Head" } },
+          item: { id: 16921 },
+          name: { fr_FR: "Auréole de transcendance", en_GB: "Halo of Transcendence" },
+          quality: { type: "EPIC", name: { fr_FR: "Épique" } },
+          level: { value: 76, display_string: { fr_FR: "Niveau d'objet 76" } },
+          enchantments: [
+            {
+              display_string: { fr_FR: "Enchanté : +8 Intelligence", en_GB: "Enchanted: +8 Int" },
+              enchantment_id: 2543,
+              enchantment_slot: { type: "PERMANENT" },
+            },
+          ],
+        },
+      ],
+    };
+    expect(parseEquipment(localized)).toEqual([
+      {
+        slot: "HEAD",
+        itemId: 16921,
+        name: "Auréole de transcendance",
+        quality: 4,
+        itemLevel: 76,
+        enchantId: 2543,
+        enchant: "+8 Intelligence",
+        iconUrl: null,
+      },
+    ]);
+    expect(parseEquipment(localized, "en")[0]).toMatchObject({
+      name: "Halo of Transcendence",
+      enchant: "+8 Int",
+    });
+  });
+
   it("garde les objets valides dans l'ordre de l'armurerie, avec l'enchantement permanent", () => {
     expect(parseEquipment(equipment)).toEqual([
       {
@@ -207,6 +244,41 @@ describe("parseTalents", () => {
     ]);
   });
 
+  it("lit les noms localisés renvoyés sans paramètre locale", () => {
+    const trees = parseTalents(
+      {
+        specialization_groups: [
+          {
+            is_active: true,
+            specializations: [
+              {
+                specialization_name: { fr_FR: "Discipline", en_GB: "Discipline" },
+                spent_points: 5,
+                talents: [
+                  {
+                    talent: { id: 1 },
+                    spell_tooltip: {
+                      spell: { id: 14751, name: { en_GB: "Inner Focus", fr_FR: "Focalisation" } },
+                    },
+                    talent_rank: 5,
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      "en",
+    );
+    expect(trees).toEqual([
+      {
+        name: "Discipline",
+        points: 5,
+        talents: [{ spellId: 14751, name: "Inner Focus", rank: 5 }],
+      },
+    ]);
+  });
+
   it("renvoie une liste vide pour une réponse inattendue", () => {
     expect(parseTalents(null)).toEqual([]);
     expect(parseTalents({})).toEqual([]);
@@ -259,6 +331,21 @@ describe("fetchCharacterArmory", () => {
     ]);
     expect(
       urls.some((u) => u.includes("/profile/wow/character/korvash-lavaillant/equipment")),
+    ).toBe(true);
+  });
+
+  it("demande les noms dans la langue de la page", async () => {
+    const { fetchImpl, urls } = blizzard({ "/equipment": equipment });
+    await fetchCharacterArmory(korvash, { credentials, fetchImpl, lang: "en" });
+    const profile = urls.filter((u) => u.includes("/profile/wow/character/"));
+    expect(profile.length).toBe(3);
+    expect(profile.every((u) => new URL(u).searchParams.get("locale") === "en_GB")).toBe(true);
+    const { fetchImpl: fr, urls: frUrls } = blizzard({});
+    await fetchCharacterArmory(korvash, { credentials, fetchImpl: fr });
+    expect(
+      frUrls
+        .filter((u) => u.includes("/profile/wow/character/"))
+        .every((u) => new URL(u).searchParams.get("locale") === "fr_FR"),
     ).toBe(true);
   });
 

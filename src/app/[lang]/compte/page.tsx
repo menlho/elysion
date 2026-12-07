@@ -28,7 +28,7 @@ export default async function ProfilePage({ params, searchParams }: PageProps<"/
   const linked = Boolean(profile.main?.bnetId);
   const armory =
     linked && profile.main && credentials
-      ? await fetchCharacterArmory(profile.main, { credentials })
+      ? await fetchCharacterArmory(profile.main, { credentials, lang })
       : null;
   const p = dict.profile;
 
