@@ -137,3 +137,22 @@ test.describe("en-têtes de sécurité", () => {
     expect(followed.status()).toBe(404);
   });
 });
+
+test.describe("confidentialité", () => {
+  test("la politique et les mentions légales sont accessibles depuis le pied de page", async ({
+    page,
+  }) => {
+    await page.goto("/fr/candidature");
+    await page.getByRole("contentinfo").getByRole("link", { name: "Confidentialité" }).click();
+    await expect(page).toHaveURL(/\/fr\/confidentialite$/);
+    await expect(page.getByRole("heading", { level: 1, name: "Confidentialité" })).toBeVisible();
+    for (const name of ["Tes droits", "Combien de temps", "Mentions légales"]) {
+      await expect(page.getByRole("heading", { level: 2, name })).toBeVisible();
+    }
+    await expect(page.getByText(/Sauvegardes chiffrées de la base : 30 jours/)).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    await page.goto("/en/confidentialite");
+    await expect(page.getByRole("heading", { level: 1, name: "Privacy" })).toBeVisible();
+  });
+});

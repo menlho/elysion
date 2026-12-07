@@ -1,10 +1,12 @@
 import { headers } from "next/headers";
+import { AccountDataControls } from "@/components/account-data-controls";
 import { LinkBattlenetButton } from "@/components/auth-buttons";
 import { PageShell } from "@/components/page-shell";
 import { ProfessionsForm } from "@/components/professions-form";
 import { CharacterRoleForm } from "@/components/character-role-form";
 import { buttonClass, CharacterName, inputClass, Notice, PageTitle, Panel } from "@/components/ui";
 import { serverEnv } from "@/env";
+import { DELETE_CONFIRMATION } from "@/lib/account/schema";
 import { classBySlug, defaultRole } from "@/lib/game/classes";
 import { findBattlenetAccount, getBattlenetAccessToken } from "@/server/auth/battlenet";
 import { getViewAs, requirePageRole } from "@/server/auth/session";
@@ -15,7 +17,13 @@ import { fetchForeverCharacters, type ImportedCharacter } from "@/server/integra
 import { fetchCharacterProfile } from "@/server/integrations/character-profile";
 import { blizzardCredentials } from "@/server/integrations/blizzard-token";
 import { loadProfile } from "@/server/profile/repository";
-import { saveCharactersAction, saveProfessionsAction, setOwnCharacterRoleAction } from "../actions";
+import {
+  deleteAccountAction,
+  saveCharactersAction,
+  saveProfessionsAction,
+  setOwnCharacterRoleAction,
+  unlinkBattlenetAction,
+} from "../actions";
 
 /** Paramètres du compte : métiers, liaison Battle.net et choix des personnages. */
 export default async function SettingsPage({
@@ -24,7 +32,7 @@ export default async function SettingsPage({
 }: PageProps<"/[lang]/compte/parametres">) {
   const { lang, dict } = await resolveLang(params);
   const user = await requirePageRole(lang, "pending");
-  const { ok, error } = await searchParams;
+  const { ok, delie, error } = await searchParams;
   const env = serverEnv();
   const bnetReady = Boolean(env.BATTLENET_CLIENT_ID && env.BATTLENET_CLIENT_SECRET);
   const requestHeaders = await headers();
@@ -61,6 +69,11 @@ export default async function SettingsPage({
       <div className="space-y-6">
         <PageTitle eyebrow={dict.settings.eyebrow}>{dict.settings.title}</PageTitle>
         {ok && <Notice tone="ok">{dict.account.saved}</Notice>}
+        {delie && (
+          <Notice tone="ok">
+            {dict.dataControls.unlinked} {dict.dataControls.bnetRevokeHint}
+          </Notice>
+        )}
         {err && <Notice tone="error">{err}</Notice>}
 
         <Panel title={p.professions}>
@@ -243,6 +256,21 @@ export default async function SettingsPage({
             )}
           </Panel>
         </div>
+
+        <Panel title={dict.dataControls.title} id="mes-donnees">
+          {previewing ? (
+            <Notice tone="info">{dict.dataControls.previewDisabled}</Notice>
+          ) : (
+            <AccountDataControls
+              lang={lang}
+              bnetLinked={bnetLinked}
+              confirmWord={DELETE_CONFIRMATION[lang]}
+              unlinkAction={unlinkBattlenetAction}
+              deleteAction={deleteAccountAction}
+              labels={dict.dataControls}
+            />
+          )}
+        </Panel>
       </div>
     </PageShell>
   );
