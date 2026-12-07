@@ -15,8 +15,11 @@ export type ActionRedirect = {
   ok?: Record<string, string>;
   /** Paramètres conservés en cas d'erreur, en plus du code (ex. rester en mode édition). */
   keep?: Record<string, string>;
-  /** Page où rediriger en cas de succès, si ce n'est pas `path` (ex. compte supprimé). */
-  successPath?: string;
+  /**
+   * Page où rediriger en cas de succès, si ce n'est pas `path` (ex. compte supprimé).
+   * Une fonction est appelée après le travail (ex. page d'un raid tout juste créé).
+   */
+  successPath?: string | (() => string);
 };
 
 /**
@@ -41,5 +44,6 @@ export async function runAction(
   }
   revalidatePath(path);
   const query = new URLSearchParams(code ? { ...keep, error: code } : ok);
-  redirect(`${code ? path : (successPath ?? path)}?${query}`);
+  const success = typeof successPath === "function" ? successPath() : successPath;
+  redirect(`${code ? path : (success ?? path)}?${query}`);
 }

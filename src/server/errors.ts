@@ -14,7 +14,9 @@ export type DomainErrorCode =
   | "no_character"
   | "not_in_roster"
   | "raid_not_ended"
-  | "not_banned";
+  | "not_banned"
+  | "invalid_import"
+  | "import_size_mismatch";
 
 export class DomainError extends Error {
   constructor(readonly code: DomainErrorCode) {

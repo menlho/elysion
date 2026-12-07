@@ -12,6 +12,7 @@ import {
   character,
   profession,
   raidEvent,
+  raidSlot,
   rosterMember,
   session,
   signup,
@@ -106,6 +107,12 @@ type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 /** Efface la ligne `user` (et tout ce qui en dépend par cascade), sessions d'abord. */
 async function removeUser(tx: Transaction, userId: string) {
   await tx.delete(session).where(eq(session.userId, userId));
+  // Compositions importées : le nom du joueur disparaît avec son compte, la case reste à pourvoir.
+  const owned = tx.select({ id: character.id }).from(character).where(eq(character.userId, userId));
+  await tx
+    .update(raidSlot)
+    .set({ playerName: null, characterId: null })
+    .where(inArray(raidSlot.characterId, owned));
   await tx.delete(user).where(eq(user.id, userId));
 }
 
@@ -364,6 +371,22 @@ export async function exportUserData(database: Database, userId: string) {
         .orderBy(desc(auditLog.createdAt)),
     ]);
 
+  // Places dans les compositions importées depuis l'addon.
+  const raidSlots = await database
+    .select({
+      raid: raidEvent.instanceSlug,
+      startsAt: raidEvent.startsAt,
+      position: raidSlot.position,
+      playerName: raidSlot.playerName,
+      classSlug: raidSlot.classSlug,
+      role: raidSlot.role,
+    })
+    .from(raidSlot)
+    .innerJoin(raidEvent, eq(raidEvent.id, raidSlot.eventId))
+    .innerJoin(character, eq(character.id, raidSlot.characterId))
+    .where(eq(character.userId, userId))
+    .orderBy(desc(raidEvent.startsAt), asc(raidSlot.position));
+
   return {
     format: "elysion-export/1",
     profile,
@@ -373,6 +396,7 @@ export async function exportUserData(database: Database, userId: string) {
     professions,
     rosters,
     signups,
+    raidSlots,
     applications,
     audit,
   };

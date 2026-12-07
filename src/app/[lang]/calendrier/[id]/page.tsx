@@ -4,12 +4,15 @@ import { z } from "zod";
 import { PageShell } from "@/components/page-shell";
 import { RaidCountdown } from "@/components/raid-countdown";
 import { RaidFields } from "@/components/raid-fields";
+import { RaidGroups } from "@/components/raid-groups";
 import { ShareRaidButton } from "@/components/share-raid-button";
 import { buttonClass, CharacterName, inputClass, Notice, subtleButtonClass } from "@/components/ui";
 import { hasRole } from "@/lib/auth/roles";
 import { COMBAT_ROLES } from "@/lib/game/classes";
 import { getRaidInstance } from "@/lib/game/raids";
+import { groupLabels } from "@/lib/raids/import-labels";
 import { loginPath, raidPath } from "@/lib/raids/links";
+import { slotViews } from "@/lib/raids/slot-views";
 import { canJoinRaid } from "@/lib/rosters";
 import { formatRaidDate } from "@/lib/time";
 import { getCurrentUser } from "@/server/auth/session";
@@ -17,6 +20,7 @@ import { listCharacters } from "@/server/characters/repository";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
 import { listRosterMembers } from "@/server/members/repository";
+import { getRaidSlots } from "@/server/raids/import";
 import { getRaidWithRoster } from "@/server/raids/repository";
 import {
   isRaidEnded,
@@ -79,9 +83,10 @@ export default async function RaidPage({
   // l'action serveur revérifie de toute façon le rôle.
   const canEdit = hasRole(user.role, "officer");
   const editing = canEdit && edit === "1";
-  const [characters, members] = await Promise.all([
+  const [characters, members, slots] = await Promise.all([
     listCharacters(database, user.id),
     listRosterMembers(database),
+    getRaidSlots(database, raid.id),
   ]);
   const now = new Date();
   const err = errorMessage(dict, error);
@@ -360,6 +365,20 @@ export default async function RaidPage({
             })}
           </div>
         </article>
+
+        {slots.length > 0 && (
+          <section aria-labelledby="raid-groups" className="space-y-3">
+            <h2 id="raid-groups" className="font-display text-xs uppercase tracking-[0.25em]">
+              {dict.raidGroups.title}
+            </h2>
+            <RaidGroups
+              size={instance?.size ?? 40}
+              slots={slotViews(slots, lang, dict.raidGroups.noAccount)}
+              lang={lang}
+              labels={groupLabels(dict)}
+            />
+          </section>
+        )}
       </div>
     </PageShell>
   );

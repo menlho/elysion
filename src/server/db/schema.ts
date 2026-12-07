@@ -241,6 +241,36 @@ export const signup = pgTable(
   ],
 );
 
+/**
+ * Composition d'un raid en groupes de 5, importée depuis l'addon (norme ELY1,
+ * `docs/norme-import-raid.md`). Case i = groupe ceil(i / 5). Un joueur sans compte sur le
+ * site reste une place nommée (`playerName`) sans personnage relié.
+ */
+export const raidSlot = pgTable(
+  "raid_slot",
+  {
+    eventId: uuid("event_id")
+      .notNull()
+      .references(() => raidEvent.id, { onDelete: "cascade" }),
+    position: smallint("position").notNull(),
+    classSlug: text("class_slug").notNull(),
+    role: combatRole("role").notNull(),
+    /** Nom envoyé par l'addon (`Nom-Surnom`) ; null pour une place à pourvoir. */
+    playerName: text("player_name"),
+    /** Personnage du site reconnu pour ce nom, s'il existe. */
+    characterId: uuid("character_id").references(() => character.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.eventId, t.position] }),
+    check("raid_slot_position_ck", sql`${t.position} between 1 and 40`),
+    check(
+      "raid_slot_player_name_ck",
+      sql`${t.playerName} is null or char_length(${t.playerName}) between 1 and 40`,
+    ),
+  ],
+);
+
 /* ------------------------------------------------------------------ */
 /* Candidatures                                                        */
 /* ------------------------------------------------------------------ */

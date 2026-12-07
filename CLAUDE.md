@@ -19,6 +19,7 @@ Next.js 16 (App Router) · TypeScript strict · Tailwind CSS 4 · PostgreSQL 17 
 - **i18n** : tout texte visible passe par `src/dictionaries/{fr,en}.json` ; les deux fichiers ont les mêmes clés (testé).
 - **Design** : sombre, carré (rayon 0), traits d'1 px, tokens de `globals.css`. Pas de dégradés.
 - **Contenu** : ne pas mentionner d'obligation pour les membres concernant les ressources ; ne pas parler de Warcraft Logs.
+- **Import de raid depuis l'addon** : la chaîne `ELY1:` suit la norme `docs/norme-import-raid.md`, qui fait foi pour le site et l'addon. Toute modification du décodeur respecte cette norme ; une évolution du format passe par une nouvelle version (`ELY2`) décidée avec l'addon, et le site continue de lire `ELY1`.
 
 ## Commandes
 
