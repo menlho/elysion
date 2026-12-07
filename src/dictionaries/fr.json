@@ -619,6 +619,7 @@
     "points": "{n} points",
     "noEquipment": "Équipement indisponible pour le moment.",
     "noTalents": "Talents indisponibles pour le moment.",
+    "talentRank": "{name}, rang {rank}/{max}",
     "unavailable": "L'armurerie Battle.net ne répond pas pour ce personnage. Réessaie plus tard.",
     "linkHint": "Lie Battle.net et choisis ton personnage principal pour afficher ta fiche personnage.",
     "linkCta": "Ouvrir les Paramètres",

@@ -230,11 +230,13 @@ describe("parseTalents", () => {
         name: "Discipline",
         points: 21,
         talents: [
-          { spellId: 14751, name: "Inner Focus", rank: 1 },
-          { spellId: 14767, name: "Martyrdom", rank: 2 },
+          { talentId: 1, spellId: 14751, name: "Inner Focus", rank: 1 },
+          { talentId: 2, spellId: 14767, name: "Martyrdom", rank: 2 },
         ],
+        specId: null,
+        layout: null,
       },
-      { name: "Holy", points: 30, talents: [] },
+      { name: "Holy", points: 30, talents: [], specId: null, layout: null },
     ]);
   });
 
@@ -255,9 +257,11 @@ describe("parseTalents", () => {
         name: "Arcane",
         points: 3,
         talents: [
-          { spellId: null, name: "Blink", rank: 1 },
-          { spellId: 1953, name: "Shimmer", rank: 2 },
+          { talentId: null, spellId: null, name: "Blink", rank: 1 },
+          { talentId: null, spellId: 1953, name: "Shimmer", rank: 2 },
         ],
+        specId: null,
+        layout: null,
       },
     ]);
   });
@@ -292,7 +296,9 @@ describe("parseTalents", () => {
       {
         name: "Discipline",
         points: 5,
-        talents: [{ spellId: 14751, name: "Inner Focus", rank: 5 }],
+        talents: [{ talentId: 1, spellId: 14751, name: "Inner Focus", rank: 5 }],
+        specId: null,
+        layout: null,
       },
     ]);
   });
@@ -341,7 +347,9 @@ describe("fetchCharacterArmory", () => {
     });
     const armory = await fetchCharacterArmory(korvash, { credentials, fetchImpl });
     expect(armory.renderUrl).toBe(RENDER);
-    expect(armory.talents).toEqual([{ name: "Fire", points: 31, talents: [] }]);
+    expect(armory.talents).toEqual([
+      { name: "Fire", points: 31, talents: [], specId: null, layout: null },
+    ]);
     expect(armory.equipment?.map((i) => [i.slot, i.iconUrl])).toEqual([
       ["HEAD", ICON],
       ["SHIRT", ICON],
@@ -364,6 +372,85 @@ describe("fetchCharacterArmory", () => {
     const armory = await fetchCharacterArmory(korvash, { credentials, fetchImpl: withPng });
     expect(armory.renderUrl).toBe(RENDER);
     expect(armory.renderBox).toEqual({ width: 1, height: 1, x: 0, y: 0, w: 1, h: 1 });
+  });
+
+  it("dessine les arbres quand Battle.net fournit leur disposition, sinon garde la liste", async () => {
+    const node = (id: number, row: number, name: string, extra = {}) => ({
+      id,
+      display_row: row,
+      display_col: 1,
+      ranks: [{ rank: 1, tooltip: { talent: { id }, spell_tooltip: { spell: { id, name } } } }],
+      ...extra,
+    });
+    const specs = {
+      specialization_groups: [
+        {
+          is_active: true,
+          specializations: [
+            {
+              specialization: { id: 256, name: "Discipline" },
+              specialization_name: "Discipline",
+              spent_points: 1,
+              talents: [
+                {
+                  talent: { id: 1 },
+                  spell_tooltip: { spell: { id: 1, name: "A" } },
+                  talent_rank: 1,
+                },
+              ],
+            },
+            {
+              specialization: { id: 257, name: "Holy" },
+              specialization_name: "Holy",
+              spent_points: 0,
+              talents: [],
+            },
+          ],
+        },
+      ],
+    };
+    const treeHref = (spec: number) => ({
+      spec_talent_tree: {
+        key: {
+          href: `https://eu.api.blizzard.com/data/wow/talent-tree/7/playable-specialization/${spec}`,
+        },
+      },
+    });
+    // Chemins d'arbre d'abord : la maquette répond au premier suffixe trouvé.
+    const full = blizzard({
+      "/talent-tree/7/playable-specialization/256": {
+        spec_talent_nodes: [node(1, 0, "A"), node(2, 1, "B", { locked_by: [1] })],
+      },
+      "/talent-tree/7/playable-specialization/257": { spec_talent_nodes: [node(3, 0, "C")] },
+      "/specializations": specs,
+      "/playable-specialization/256": treeHref(256),
+      "/playable-specialization/257": treeHref(257),
+    });
+    const drawn = await fetchCharacterArmory(korvash, { credentials, fetchImpl: full.fetchImpl });
+    expect(
+      drawn.talents?.map((t) => [t.name, t.layout?.nodes.map((n) => [n.name, n.rank])]),
+    ).toEqual([
+      [
+        "Discipline",
+        [
+          ["A", 1],
+          ["B", 0],
+        ],
+      ],
+      ["Holy", [["C", 0]]],
+    ]);
+
+    // Un arbre sans disposition : tous en liste, l'arbre vide disparaît.
+    const partial = blizzard({
+      "/talent-tree/7/playable-specialization/256": { spec_talent_nodes: [node(1, 0, "A")] },
+      "/specializations": specs,
+      "/playable-specialization/256": treeHref(256),
+    });
+    const listed = await fetchCharacterArmory(korvash, {
+      credentials,
+      fetchImpl: partial.fetchImpl,
+    });
+    expect(listed.talents?.map((t) => [t.name, t.layout])).toEqual([["Discipline", null]]);
   });
 
   it("demande les noms dans la langue de la page", async () => {
