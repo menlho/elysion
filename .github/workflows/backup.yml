@@ -1,0 +1,77 @@
+name: Sauvegarde de la base
+
+# Chaque nuit : export complet de la base de production (Neon), vérifié, chiffré
+# (GPG, AES-256) puis gardé 30 jours comme artefact de ce workflow.
+# Configuration et restauration : deploy/README.md, section « Sauvegardes nocturnes ».
+on:
+  schedule:
+    - cron: "17 2 * * *" # 3 h 17 à Paris en hiver, 4 h 17 en été
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    name: Exporter, vérifier, chiffrer
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      PG_IMAGE: postgres:${{ vars.BACKUP_PG_VERSION || '17' }}-alpine
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Vérifier la configuration
+        run: |
+          ok=1
+          if [ -z "$BACKUP_DATABASE_URL" ]; then
+            echo "::error::Secret BACKUP_DATABASE_URL manquant (voir deploy/README.md)"; ok=0
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 20 ]; then
+            echo "::error::Secret BACKUP_PASSPHRASE manquant ou trop court (20 caractères minimum)"; ok=0
+          fi
+          [ "$ok" -eq 1 ]
+
+      - name: Exporter la base
+        run: |
+          name="elysion-$(date -u +%Y%m%d-%H%M%S)"
+          echo "BACKUP_NAME=$name" >> "$GITHUB_ENV"
+          scripts/db-backup.sh --from "$BACKUP_DATABASE_URL" -o "$RUNNER_TEMP/$name.dump"
+
+      - name: Vérifier que la sauvegarde est lisible et complète
+        run: |
+          docker run --rm -i "$PG_IMAGE" pg_restore --list < "$RUNNER_TEMP/$BACKUP_NAME.dump" > "$RUNNER_TEMP/toc.txt"
+          for table in user raid_event signup audit_log; do
+            grep -qE " TABLE public \"?$table\"? " "$RUNNER_TEMP/toc.txt" \
+              || { echo "::error::Table $table absente de la sauvegarde"; exit 1; }
+          done
+          grep -c " TABLE DATA public " "$RUNNER_TEMP/toc.txt" | xargs echo "Tables exportées :"
+
+      - name: Chiffrer
+        run: |
+          umask 077
+          dump="$RUNNER_TEMP/$BACKUP_NAME.dump"
+          mkdir -p "$RUNNER_TEMP/out"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 \
+            --symmetric --cipher-algo AES256 \
+            -o "$RUNNER_TEMP/out/$BACKUP_NAME.dump.gpg" "$dump" 3<<< "$BACKUP_PASSPHRASE"
+          gpg --batch --quiet --pinentry-mode loopback --passphrase-fd 3 \
+            --decrypt "$RUNNER_TEMP/out/$BACKUP_NAME.dump.gpg" 3<<< "$BACKUP_PASSPHRASE" | cmp - "$dump"
+          rm -f "$dump" "$RUNNER_TEMP/toc.txt"
+          ls -lh "$RUNNER_TEMP/out"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: ${{ runner.temp }}/out/${{ env.BACKUP_NAME }}.dump.gpg
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error

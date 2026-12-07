@@ -87,6 +87,46 @@ copier régulièrement `backups/` ailleurs (`rsync`, stockage objet, autre machi
 `scripts/db-restore.sh <fichier.dump>` remplace la base par une sauvegarde, après en
 avoir fait une copie de sécurité.
 
+## Sauvegardes nocturnes (GitHub Actions)
+
+Tant que le site tourne sur Vercel et Neon, deux protections se complètent.
+
+**1. Sauvegarde chiffrée chaque nuit.** Le workflow « Sauvegarde de la base »
+(`.github/workflows/backup.yml`) exporte la base vers 3 h 17 (heure de Paris en hiver),
+vérifie que l'export contient bien les tables du site, le chiffre (GPG, AES-256) puis le
+garde **30 jours** comme artefact du workflow. GitHub prévient par courriel si une nuit échoue.
+
+Mise en place, une seule fois, dans GitHub > Settings > Secrets and variables > Actions :
+
+| Secret                | Valeur                                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `BACKUP_DATABASE_URL` | URL _directe_ de la base de production (sans `-pooler`), visible dans la console Neon (Connect) ou Vercel (Storage)           |
+| `BACKUP_PASSPHRASE`   | Phrase secrète de 20 caractères minimum (`openssl rand -base64 32`), **à garder aussi dans un gestionnaire de mots de passe** |
+
+Sans la phrase secrète, les sauvegardes sont illisibles : elle ne doit pas exister
+seulement dans GitHub. Pour tester tout de suite : Actions > Sauvegarde de la base >
+Run workflow. Si Neon passe à une version de PostgreSQL plus récente que 17, créer la
+variable (onglet Variables) `BACKUP_PG_VERSION` avec ce numéro.
+
+Récupérer une sauvegarde : Actions > Sauvegarde de la base > choisir la nuit > Artifacts,
+puis dézipper pour obtenir `elysion-<date>.dump.gpg`. Ensuite :
+
+- **sur un serveur Docker** (voir plus haut) : `scripts/db-restore.sh elysion-<date>.dump.gpg`
+  (la phrase secrète est demandée, ou lue dans `BACKUP_PASSPHRASE`) ;
+- **vers Neon** : déchiffrer puis importer dans une branche Neon vide créée pour l'occasion,
+  vérifier, et seulement ensuite y pointer le site :
+  ```bash
+  gpg --decrypt -o elysion.dump elysion-<date>.dump.gpg
+  docker run --rm -i postgres:17-alpine pg_restore --no-owner --no-acl --single-transaction \
+    --exit-on-error -d 'postgresql://…neon.tech/neondb?sslmode=require' < elysion.dump
+  ```
+
+**2. Restauration intégrée de Neon**, pour annuler une erreur récente (suppression,
+mauvaise manipulation). Sur le plan gratuit, elle remonte jusqu'à **6 heures** en arrière :
+console Neon > branche principale (`production` ou `main`) > Backup & Restore > Restore from history, choisir
+l'heure, puis Restore. Neon garde l'état d'avant dans une branche `<nom>_old_<date>`
+pour pouvoir revenir en arrière. Au-delà de 6 heures, utiliser la sauvegarde nocturne.
+
 ## Déménager vers un autre serveur
 
 ```bash
