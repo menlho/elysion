@@ -30,7 +30,8 @@
     "title": "Elysion",
     "tagline": "Guilde de raid. On recrute pour l'ouverture des raids.",
     "mapLabel": "Carte stylisée d'Azeroth avec l'emplacement des raids",
-    "players": "joueurs"
+    "players": "joueurs",
+    "scheduled": "raid programmé"
   },
   "status": {
     "unlock": "Ouverture des raids",

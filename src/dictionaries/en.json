@@ -30,7 +30,8 @@
     "title": "Elysion",
     "tagline": "Raiding guild. Recruiting for the raid launch.",
     "mapLabel": "Stylised map of Azeroth showing raid locations",
-    "players": "players"
+    "players": "players",
+    "scheduled": "raid scheduled"
   },
   "status": {
     "unlock": "Raids unlock",

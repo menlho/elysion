@@ -159,3 +159,43 @@
 .raid-link:focus-visible .raid-label {
   fill: var(--color-glow);
 }
+
+/* Lieu où un raid est programmé : le point passe au vert de l'accent,
+   avec une lueur diffuse qui pulse (après les règles de survol pour les remplacer). */
+@keyframes raid-scheduled-glow {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 2px var(--color-accent))
+      drop-shadow(0 0 6px color-mix(in oklab, var(--color-accent) 35%, transparent));
+  }
+  50% {
+    transform: scale(1.15);
+    filter: drop-shadow(0 0 4px var(--color-accent))
+      drop-shadow(0 0 14px color-mix(in oklab, var(--color-accent) 70%, transparent));
+  }
+}
+
+.raid-link.is-scheduled .raid-dot {
+  fill: color-mix(in oklab, var(--color-accent) 85%, var(--color-glow));
+  stroke: var(--color-accent);
+  animation: raid-scheduled-glow 2.4s ease-in-out infinite;
+}
+
+.raid-link.is-scheduled .raid-halo {
+  stroke: var(--color-accent);
+  stroke-width: 2;
+  animation-duration: 2.4s;
+}
+
+.raid-link.is-scheduled:hover .raid-dot,
+.raid-link.is-scheduled:focus-visible .raid-dot {
+  fill: var(--color-accent);
+  animation-duration: 1.4s;
+}
+
+.raid-link.is-scheduled:hover .raid-halo,
+.raid-link.is-scheduled:focus-visible .raid-halo {
+  stroke: var(--color-accent);
+  animation-duration: 1.4s;
+}

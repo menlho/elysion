@@ -9,6 +9,7 @@ import {
   listArchivedRaids,
   listEndedRaids,
   getRaidShare,
+  listScheduledInstanceSlugs,
   listUpcomingRaids,
   setRaidArchived,
   setRaidReviewNote,
@@ -31,11 +32,12 @@ async function expectDomainError(promise: Promise<unknown>, code: string) {
   await expect(promise).rejects.toMatchObject({ code });
 }
 
-async function insertRaid(startsAt: Date, status: "scheduled" | "cancelled" = "scheduled") {
-  const [raid] = await db
-    .insert(raidEvent)
-    .values({ instanceSlug: "onyxias-lair", startsAt, status })
-    .returning();
+async function insertRaid(
+  startsAt: Date,
+  status: "scheduled" | "cancelled" = "scheduled",
+  instanceSlug = "onyxias-lair",
+) {
+  const [raid] = await db.insert(raidEvent).values({ instanceSlug, startsAt, status }).returning();
   return raid;
 }
 
@@ -169,5 +171,22 @@ describe("raids terminés et archives", () => {
     const missing = "00000000-0000-4000-8000-000000000000";
     await expectDomainError(setRaidReviewNote(db, officer, missing, "x"), "not_found");
     await expectDomainError(setRaidArchived(db, officer, missing, true, now), "not_found");
+  });
+});
+
+describe("lieux de raid programmés (carte de l'accueil)", () => {
+  it("ne retient que les raids à venir ou en cours, non annulés et non archivés", async () => {
+    await db.delete(raidEvent);
+    await insertRaid(hoursAgo(-48), "scheduled", "hyjal-summit");
+    await insertRaid(hoursAgo(-72), "scheduled", "hyjal-summit");
+    await insertRaid(hoursAgo(-24), "cancelled", "barrow-deeps");
+    await insertRaid(hoursAgo(7), "scheduled", "onyxias-lair");
+    expect(await listScheduledInstanceSlugs(db, { now })).toEqual(["hyjal-summit"]);
+
+    const running = await insertRaid(hoursAgo(5), "scheduled", "onyxias-lair");
+    expect(await listScheduledInstanceSlugs(db, { now })).toEqual(["hyjal-summit", "onyxias-lair"]);
+
+    await db.update(raidEvent).set({ archivedAt: now }).where(eq(raidEvent.id, running.id));
+    expect(await listScheduledInstanceSlugs(db, { now })).toEqual(["hyjal-summit"]);
   });
 });

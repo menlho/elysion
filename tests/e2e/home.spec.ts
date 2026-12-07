@@ -44,6 +44,16 @@ test.describe("page d'accueil", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "fr");
   });
 
+  test("fait briller le lieu d'un raid programmé", async ({ page }) => {
+    await page.goto("/fr");
+    // Les données de démo programment Onyxia ; leur raid de Hyjal est déjà joué.
+    // Barrow Deeps n'est pas vérifié : les parcours officiers y créent des raids en parallèle.
+    const onyxia = page.locator('a[data-raid="onyxias-lair"]');
+    await expect(onyxia).toHaveClass(/is-scheduled/);
+    await expect(onyxia).toHaveAttribute("aria-label", /raid programmé$/);
+    await expect(page.locator('a[data-raid="hyjal-summit"]')).not.toHaveClass(/is-scheduled/);
+  });
+
   test("bascule en anglais", async ({ page }) => {
     await page.goto("/fr");
     await page.getByRole("link", { name: /Langue : EN/ }).click();
