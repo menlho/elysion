@@ -37,10 +37,7 @@ async function insertRaid(
   status: "scheduled" | "cancelled" = "scheduled",
   instanceSlug = "onyxias-lair",
 ) {
-  const [raid] = await db
-    .insert(raidEvent)
-    .values({ instanceSlug, startsAt, status })
-    .returning();
+  const [raid] = await db.insert(raidEvent).values({ instanceSlug, startsAt, status }).returning();
   return raid;
 }
 
