@@ -8,6 +8,9 @@ import {
   type Target,
 } from "@/server/integrations/character-profile";
 import { ITEM_NAMESPACES } from "@/server/integrations/item-category";
+import { fetchRenderBox, type RenderBox } from "@/server/integrations/render-bounds";
+
+export type { RenderBox };
 
 /**
  * Fiche « armurerie » d'un personnage, lue sur l'API profil Battle.net (WoW Forever) :
@@ -70,6 +73,8 @@ export type CharacterArmory = {
   equipment: ArmoryItem[] | null;
   /** Rendu du personnage en pied, ou null. */
   renderUrl: string | null;
+  /** Silhouette mesurée sur le rendu, pour le cadrage ; null : cadrage par défaut. */
+  renderBox: RenderBox | null;
   /** null : talents indisponibles. */
   talents: ArmoryTree[] | null;
 };
@@ -340,13 +345,19 @@ export async function fetchCharacterArmory(
     ["/equipment", "/character-media", "/specializations"],
     { ...options, locale: ARMORY_LOCALE[lang] },
   );
-  if (!result) return { equipment: null, renderUrl: null, talents: null };
+  if (!result) return { equipment: null, renderUrl: null, renderBox: null, talents: null };
   const [equipment, media, specs] = result;
   const items = equipment === null ? null : parseEquipment(equipment, lang);
   const trees = specs === null ? null : parseTalents(specs, lang);
+  const renderUrl = media === null ? null : parseFullRender(media);
+  const [withIconsItems, renderBox] = await Promise.all([
+    items && items.length > 0 ? withIcons(items, options) : null,
+    renderUrl ? fetchRenderBox(renderUrl, options.fetchImpl) : null,
+  ]);
   return {
-    equipment: items && items.length > 0 ? await withIcons(items, options) : null,
-    renderUrl: media === null ? null : parseFullRender(media),
+    equipment: withIconsItems,
+    renderUrl,
+    renderBox,
     talents: trees && trees.length > 0 ? trees : null,
   };
 }

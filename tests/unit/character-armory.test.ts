@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
+import { deflateSync } from "node:zlib";
 import { resetBlizzardToken } from "@/server/integrations/blizzard-token";
+import { clearRenderBoundsCache } from "@/server/integrations/render-bounds";
 import {
   fetchCharacterArmory,
   parseEquipment,
@@ -9,6 +11,22 @@ import {
 } from "@/server/integrations/character-armory";
 
 const credentials = { clientId: "id", clientSecret: "secret" };
+/** PNG RGBA d'un pixel opaque. */
+const TINY_PNG = (() => {
+  const chunk = (type: string, data: Buffer) => {
+    const head = Buffer.alloc(8);
+    head.writeUInt32BE(data.length, 0);
+    head.write(type, 4, "latin1");
+    return Buffer.concat([head, data, Buffer.alloc(4)]);
+  };
+  const ihdr = Buffer.from([0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]);
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunk("IHDR", ihdr),
+    chunk("IDAT", deflateSync(Buffer.from([0, 10, 20, 30, 255]))),
+    chunk("IEND", Buffer.alloc(0)),
+  ]);
+})();
 const RENDER = "https://render.worldofwarcraft.com/forever-eu/character/138/678282-main-raw.png";
 const ICON = "https://render.worldofwarcraft.com/eu/icons/56/inv_helmet_15.jpg";
 const korvash = { name: "Korvash", surname: "Lavaillant", bnetId: "678282" };
@@ -334,6 +352,20 @@ describe("fetchCharacterArmory", () => {
     ).toBe(true);
   });
 
+  it("mesure la silhouette du rendu pour le cadrage", async () => {
+    clearRenderBoundsCache();
+    const { fetchImpl } = blizzard({
+      "/character-media": { assets: [{ key: "main-raw", value: RENDER }] },
+    });
+    const withPng = (async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === RENDER
+        ? new Response(new Uint8Array(TINY_PNG), { status: 200 })
+        : fetchImpl(input, init)) as typeof fetch;
+    const armory = await fetchCharacterArmory(korvash, { credentials, fetchImpl: withPng });
+    expect(armory.renderUrl).toBe(RENDER);
+    expect(armory.renderBox).toEqual({ width: 1, height: 1, x: 0, y: 0, w: 1, h: 1 });
+  });
+
   it("demande les noms dans la langue de la page", async () => {
     const { fetchImpl, urls } = blizzard({ "/equipment": equipment });
     await fetchCharacterArmory(korvash, { credentials, fetchImpl, lang: "en" });
@@ -359,7 +391,7 @@ describe("fetchCharacterArmory", () => {
 
   it("renvoie tout à null sans identifiants, sans surnom ou si tout échoue", async () => {
     const { fetchImpl, urls } = blizzard({});
-    const empty = { equipment: null, renderUrl: null, talents: null };
+    const empty = { equipment: null, renderUrl: null, renderBox: null, talents: null };
     expect(await fetchCharacterArmory(korvash, { credentials: null, fetchImpl })).toEqual(empty);
     expect(
       await fetchCharacterArmory({ ...korvash, surname: null }, { credentials, fetchImpl }),

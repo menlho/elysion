@@ -2,7 +2,7 @@
 /* eslint-disable @next/next/no-img-element -- miniatures factices pour jsdom */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { ItemTooltips } from "@/components/item-tooltips";
+import { ItemTooltips, placeNearCursor } from "@/components/item-tooltips";
 
 function setup(touch: boolean) {
   window.matchMedia = vi.fn((query: string) => ({
@@ -144,6 +144,56 @@ describe("ItemTooltips à la souris", () => {
     unmount();
     move(outside, flaskIcon);
     expect(events).toEqual([]);
+  });
+});
+
+/** Infobulle Wowhead factice, de taille fixe, placée d'abord contre le lien. */
+function wowheadTooltip(width = 300, height = 200) {
+  const tooltip = document.createElement("div");
+  tooltip.className = "wowhead-tooltip";
+  tooltip.style.position = "absolute";
+  tooltip.getBoundingClientRect = () => ({ width, height }) as DOMRect;
+  document.body.appendChild(tooltip);
+  return tooltip;
+}
+
+describe("infobulle près du pointeur", () => {
+  afterEach(() => document.querySelectorAll(".wowhead-tooltip").forEach((n) => n.remove()));
+
+  it("place l'infobulle en bas à droite du pointeur, même après Wowhead", async () => {
+    const { quantity } = setup(false);
+    const tooltip = wowheadTooltip();
+    fireEvent.mouseMove(quantity, { clientX: 100, clientY: 50 });
+    await vi.waitFor(() => expect(tooltip.style.left).toBe("116px"));
+    expect(tooltip.style.top).toBe("66px");
+    // Wowhead la replace contre le lien : elle revient près du pointeur.
+    tooltip.style.left = "500px";
+    await vi.waitFor(() => expect(tooltip.style.left).toBe("116px"));
+  });
+
+  it("passe à gauche ou remonte près des bords de la fenêtre", () => {
+    const tooltip = wowheadTooltip();
+    // jsdom : fenêtre de 1024 × 768.
+    placeNearCursor(tooltip, 1000, 700);
+    expect(tooltip.style.left).toBe(`${1000 - 16 - 300}px`);
+    expect(tooltip.style.top).toBe(`${768 - 8 - 200}px`);
+    // Trop large des deux côtés : collée à la marge gauche.
+    const wide = wowheadTooltip(2000, 100);
+    placeNearCursor(wide, 50, 10);
+    expect(wide.style.left).toBe("8px");
+  });
+
+  it("ne déplace pas l'infobulle hors des objets ni après démontage", async () => {
+    const { outside, quantity, unmount } = setup(false);
+    const tooltip = wowheadTooltip();
+    tooltip.style.left = "500px";
+    fireEvent.mouseMove(outside, { clientX: 10, clientY: 10 });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(tooltip.style.left).toBe("500px");
+    unmount();
+    fireEvent.mouseMove(quantity, { clientX: 10, clientY: 10 });
+    await new Promise((r) => setTimeout(r, 30));
+    expect(tooltip.style.left).toBe("500px");
   });
 });
 

@@ -8,6 +8,34 @@ export const TOOLTIP_AREA = "[data-item-area]";
 /** Contrôles du conteneur (boutons d'officier…) : ils gardent leur rôle, sans infobulle. */
 const CONTROLS = "a, button, input, select, textarea, label, summary, [role='button']";
 
+/** Infobulle créée par Wowhead (ajoutée au document). */
+export const WOWHEAD_TOOLTIP = ".wowhead-tooltip";
+/** Écart entre le pointeur et l'infobulle, et marge minimale avec le bord de la fenêtre. */
+const CURSOR_GAP = 16;
+const EDGE = 8;
+
+/**
+ * Place l'infobulle près du pointeur : en bas à droite, ou à gauche / au-dessus quand elle
+ * déborderait de la fenêtre. Coordonnées de page si l'infobulle est en position absolue.
+ * Écriture par le CSSOM (autorisée par la CSP, contrairement à un attribut style).
+ */
+export function placeNearCursor(tooltip: HTMLElement, x: number, y: number) {
+  const { width, height } = tooltip.getBoundingClientRect();
+  const vw = document.documentElement.clientWidth || window.innerWidth;
+  const vh = document.documentElement.clientHeight || window.innerHeight;
+  let left = x + CURSOR_GAP;
+  if (left + width > vw - EDGE) left = Math.max(EDGE, x - CURSOR_GAP - width);
+  let top = y + CURSOR_GAP;
+  if (top + height > vh - EDGE) top = Math.max(EDGE, vh - EDGE - height);
+  const fixed = getComputedStyle(tooltip).position === "fixed";
+  const next = {
+    left: `${Math.round(left + (fixed ? 0 : window.scrollX))}px`,
+    top: `${Math.round(top + (fixed ? 0 : window.scrollY))}px`,
+  };
+  if (tooltip.style.left !== next.left) tooltip.style.left = next.left;
+  if (tooltip.style.top !== next.top) tooltip.style.top = next.top;
+}
+
 type WowheadGlobal = { WH?: { Tooltip?: { hide?: () => void } } };
 type MouseType = "mouseover" | "mousemove" | "mouseout";
 
@@ -58,9 +86,34 @@ export function ItemTooltips() {
 function mouseMode() {
   // Conteneur dont l'infobulle est affichée (par Wowhead sur le lien, ou transmise).
   let shown: HTMLElement | null = null;
+  // Dernière position du pointeur sur un objet : Wowhead place l'infobulle contre le lien
+  // (souvent vers le centre de la page) ; on la ramène près du pointeur à chaque mise à jour.
+  let cursor: { x: number; y: number } | null = null;
+
+  function follow() {
+    if (!cursor) return;
+    const tooltip = document.querySelector<HTMLElement>(WOWHEAD_TOOLTIP);
+    if (tooltip) placeNearCursor(tooltip, cursor.x, cursor.y);
+  }
+  // Wowhead repositionne l'infobulle après nos écouteurs et au chargement de son contenu :
+  // on la replace à chacune de ses écritures (nos propres écritures identiques sont ignorées).
+  const observer =
+    typeof MutationObserver === "undefined" ? null : new MutationObserver(() => follow());
+  observer?.observe(document.body, {
+    subtree: true,
+    childList: true,
+    attributes: true,
+    attributeFilter: ["style", "class"],
+  });
+
+  function track(event: MouseEvent) {
+    cursor = locate(event.target) ? { x: event.clientX, y: event.clientY } : null;
+    if (cursor) requestAnimationFrame(follow);
+  }
 
   function onOver(event: MouseEvent) {
     if (synthetic.has(event)) return;
+    track(event);
     const at = locate(event.target);
     if (!at) return;
     if (at.onLink) {
@@ -76,6 +129,7 @@ function mouseMode() {
 
   function onMove(event: MouseEvent) {
     if (synthetic.has(event)) return;
+    track(event);
     const at = locate(event.target);
     if (at && !at.onLink && !at.onControl && shown === at.area) {
       send(at.link, "mousemove", event.clientX, event.clientY);
@@ -104,6 +158,7 @@ function mouseMode() {
     document.removeEventListener("mouseover", onOver, true);
     document.removeEventListener("mousemove", onMove, true);
     document.removeEventListener("mouseout", onOut, true);
+    observer?.disconnect();
   };
 }
 
