@@ -23,7 +23,7 @@ jobs:
     env:
       BACKUP_DATABASE_URL: ${{ secrets.BACKUP_DATABASE_URL }}
       BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
-      PG_IMAGE: postgres:${{ vars.BACKUP_PG_VERSION || '17' }}-alpine
+      BACKUP_PG_VERSION: ${{ vars.BACKUP_PG_VERSION }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -39,6 +39,18 @@ jobs:
             echo "::error::Secret BACKUP_PASSPHRASE manquant ou trop court (20 caractères minimum)"; ok=0
           fi
           [ "$ok" -eq 1 ]
+
+      - name: Détecter la version de PostgreSQL du serveur
+        # pg_dump refuse un serveur plus récent que lui : on prend la même version majeure.
+        run: |
+          major="$BACKUP_PG_VERSION"
+          if [ -z "$major" ]; then
+            major="$(docker run --rm --network host postgres:alpine \
+              psql "$BACKUP_DATABASE_URL" -XAtc 'show server_version_num' | cut -c1-2)"
+          fi
+          case "$major" in [1-9][0-9]) ;; *) echo "::error::Version de PostgreSQL illisible : $major"; exit 1 ;; esac
+          echo "PostgreSQL $major"
+          echo "PG_IMAGE=postgres:$major-alpine" >> "$GITHUB_ENV"
 
       - name: Exporter la base
         run: |

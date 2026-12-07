@@ -105,19 +105,21 @@ Mise en place, une seule fois, dans GitHub > Settings > Secrets and variables > 
 
 Sans la phrase secrète, les sauvegardes sont illisibles : elle ne doit pas exister
 seulement dans GitHub. Pour tester tout de suite : Actions > Sauvegarde de la base >
-Run workflow. Si Neon passe à une version de PostgreSQL plus récente que 17, créer la
-variable (onglet Variables) `BACKUP_PG_VERSION` avec ce numéro.
+Run workflow. Le workflow détecte seul la version de PostgreSQL de Neon (18 aujourd'hui)
+et l'indique dans son journal ; la variable `BACKUP_PG_VERSION` (onglet Variables) permet
+de l'imposer si besoin.
 
 Récupérer une sauvegarde : Actions > Sauvegarde de la base > choisir la nuit > Artifacts,
 puis dézipper pour obtenir `elysion-<date>.dump.gpg`. Ensuite :
 
 - **sur un serveur Docker** (voir plus haut) : `scripts/db-restore.sh elysion-<date>.dump.gpg`
-  (la phrase secrète est demandée, ou lue dans `BACKUP_PASSPHRASE`) ;
+  (la phrase secrète est demandée, ou lue dans `BACKUP_PASSPHRASE`). La base du serveur
+  doit avoir la même version de PostgreSQL que Neon, voir « Migrer depuis Vercel et Neon » ;
 - **vers Neon** : déchiffrer puis importer dans une branche Neon vide créée pour l'occasion,
   vérifier, et seulement ensuite y pointer le site :
   ```bash
   gpg --decrypt -o elysion.dump elysion-<date>.dump.gpg
-  docker run --rm -i postgres:17-alpine pg_restore --no-owner --no-acl --single-transaction \
+  docker run --rm -i postgres:18-alpine pg_restore --no-owner --no-acl --single-transaction \
     --exit-on-error -d 'postgresql://…neon.tech/neondb?sslmode=require' < elysion.dump
   ```
 
