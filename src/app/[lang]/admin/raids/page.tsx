@@ -2,8 +2,10 @@ import Link from "next/link";
 import { BackToPanel } from "@/components/back-to-panel";
 import { PageShell } from "@/components/page-shell";
 import { RaidFields } from "@/components/raid-fields";
+import { RaidImport } from "@/components/raid-import";
 import { buttonClass, Notice, PageTitle, Panel, subtleButtonClass } from "@/components/ui";
 import { getRaidInstance } from "@/lib/game/raids";
+import { importLabels } from "@/lib/raids/import-labels";
 import { formatRaidDate } from "@/lib/time";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -12,6 +14,7 @@ import { listEndedRaids, listUpcomingRaids } from "@/server/raids/repository";
 import { summarize } from "@/server/raids/rules";
 import { saveRaidAction, toggleRaidCancelledAction } from "./actions";
 import { EndedRaidList } from "./ended-raids";
+import { applyRaidImportAction, previewRaidImportAction } from "./import-actions";
 
 export default async function RaidsAdminPage({
   params,
@@ -118,6 +121,18 @@ export default async function RaidsAdminPage({
             )}
           </Panel>
         </div>
+
+        <Panel title={dict.raidImport.title}>
+          <RaidImport
+            key={editing?.id ?? "new"}
+            lang={lang}
+            eventId={editing?.id}
+            from="raids"
+            labels={importLabels(dict, Boolean(editing))}
+            previewAction={previewRaidImportAction}
+            applyAction={applyRaidImportAction}
+          />
+        </Panel>
 
         <Panel id="termines" title={t.ended}>
           <div className="mb-2 flex flex-wrap items-start justify-between gap-3">

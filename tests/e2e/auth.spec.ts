@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { devices, expect, test, type Page } from "@playwright/test";
+import { encodeLines } from "../support/ely1";
 import { expectNoA11yViolations } from "./a11y";
 
 const state = (role: string) => `tests/e2e/.auth/${role}.json`;
@@ -1015,5 +1016,57 @@ test.describe("joueur qui supprime son compte", () => {
     await expect(page).toHaveURL(/\/fr\/connexion$/);
     // Plus de session : l'export est refusé.
     expect((await page.request.get("/api/account/export")).status()).toBe(401);
+  });
+});
+
+test.describe("import de raid depuis l'addon", () => {
+  test.use({ storageState: state("officer") });
+
+  test("colle la chaîne, voit l'aperçu, crée le raid et retrouve les groupes", async ({ page }) => {
+    const raw = encodeLines([
+      "addon;ForeverElysion;0.11.0",
+      "raid;barrow-deeps;2031-06-10T21:00;10",
+      "note;Import e2e",
+      "s;1;PRIEST;H;Sylwen",
+      "s;2;MAGE;D;Korvash",
+      "s;3;ROGUE;D;Inconnu-Dehors",
+      "s;6;WARRIOR;T;",
+    ]);
+    await page.goto("/fr/admin/raids");
+    const panel = page
+      .locator("section")
+      .filter({ has: page.getByRole("heading", { name: "Importer depuis l'addon" }) });
+    await panel.getByLabel("Chaîne de l'addon").fill("ELY1:abcd");
+    await panel.getByRole("button", { name: "Analyser" }).click();
+    await expect(panel.getByText(/^Chaîne refusée/)).toBeVisible();
+
+    await panel.getByLabel("Chaîne de l'addon").fill(raw);
+    await panel.getByRole("button", { name: "Analyser" }).click();
+    const preview = panel.getByRole("region", { name: "Aperçu de l'import" });
+    await expect(preview).toContainText("Barrow Deeps (10)");
+    await expect(preview).toContainText("1 reconnus · 2 sans inscription · 1 à pourvoir");
+    await expect(preview.getByText("Reconnu, inscrit présent")).toBeVisible();
+    await expect(preview.getByText("Reconnu, hors roster")).toBeVisible();
+    await expect(preview.getByText("Pas de compte sur le site")).toBeVisible();
+    await expectNoA11yViolations(page);
+
+    await preview.getByRole("button", { name: "Créer le raid" }).click();
+    await expect(page).toHaveURL(/\/fr\/admin\/raids\/[0-9a-f-]{36}\?imported=1$/);
+    await expect(
+      page.getByRole("status").filter({ hasText: "Composition importée." }),
+    ).toBeVisible();
+    const groups = page.getByRole("region", { name: "Groupe 1" });
+    await expect(groups.getByRole("link", { name: "Sylwen" })).toBeVisible();
+    await expect(groups.getByText("Inconnu-Dehors")).toBeVisible();
+    await expect(groups.getByText("pas de compte sur le site")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Groupe 2" })).toContainText("À pourvoir");
+
+    // La page du raid montre les groupes et l'officier reconnu inscrit présent.
+    const id = new URL(page.url()).pathname.split("/").pop();
+    await page.goto(`/fr/calendrier/${id}`);
+    await expect(page.getByRole("heading", { level: 2, name: "Groupes" })).toBeVisible();
+    await expect(page.getByRole("article")).toContainText("Import e2e");
+    await expect(page.getByRole("region", { name: "Groupe 1" })).toContainText("Korvash");
+    await expectNoA11yViolations(page);
   });
 });
