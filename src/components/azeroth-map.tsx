@@ -29,6 +29,10 @@ type Props = {
   /** Lien de chaque point de raid (ex. ancre du calendrier). */
   hrefFor: (raid: RaidInstance) => string;
   highlight?: string;
+  /** Lieux où un raid est programmé : leur point brille en vert et pulse. */
+  scheduled?: readonly string[];
+  /** Mention ajoutée au libellé accessible d'un lieu programmé. */
+  scheduledLabel?: string;
 };
 
 /** Décalages d'animation, en classes statiques (aucun style inline : CSP). */
@@ -43,7 +47,15 @@ const PULSE_DELAYS = [
   "[animation-delay:-2.8s]",
 ];
 
-export function AzerothMap({ raids, label, playersLabel, hrefFor, highlight }: Props) {
+export function AzerothMap({
+  raids,
+  label,
+  playersLabel,
+  hrefFor,
+  highlight,
+  scheduled = [],
+  scheduledLabel,
+}: Props) {
   return (
     <svg
       viewBox="0 0 1000 560"
@@ -98,13 +110,16 @@ export function AzerothMap({ raids, label, playersLabel, hrefFor, highlight }: P
       {raids.map((raid, index) => {
         const isHighlighted = raid.slug === highlight;
         const labelLeft = raid.map.x > 280 && raid.map.x < 500;
+        const isScheduled = scheduled.includes(raid.slug);
+        const name = `${raid.name}, ${raid.size} ${playersLabel}`;
         return (
           <a
             key={raid.slug}
             href={hrefFor(raid)}
-            aria-label={`${raid.name}, ${raid.size} ${playersLabel}`}
-            className="raid-link"
+            aria-label={isScheduled && scheduledLabel ? `${name}, ${scheduledLabel}` : name}
+            className={isScheduled ? "raid-link is-scheduled" : "raid-link"}
             data-raid={raid.slug}
+            data-scheduled={isScheduled || undefined}
           >
             {isHighlighted && (
               <circle

@@ -207,6 +207,28 @@ export async function listUpcomingRaids(
   return withRosters(database, events);
 }
 
+/**
+ * Lieux (slugs d'instance) où un raid est programmé : à venir ou en cours, non annulé,
+ * non archivé. Sert à faire briller ces lieux sur la carte de l'accueil.
+ */
+export async function listScheduledInstanceSlugs(
+  database: Database,
+  { now = new Date() } = {},
+): Promise<string[]> {
+  const rows = await database
+    .selectDistinct({ instanceSlug: raidEvent.instanceSlug })
+    .from(raidEvent)
+    .where(
+      and(
+        eq(raidEvent.status, "scheduled"),
+        gte(raidEvent.startsAt, endedBefore(now)),
+        isNull(raidEvent.archivedAt),
+      ),
+    )
+    .orderBy(asc(raidEvent.instanceSlug));
+  return rows.map((r) => r.instanceSlug);
+}
+
 /** Raids terminés pas encore archivés (« Raids terminés » du panel), du plus récent au plus ancien. */
 export async function listEndedRaids(
   database: Database,

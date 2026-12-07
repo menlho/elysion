@@ -8,6 +8,8 @@ import { getDictionary } from "@/lib/i18n/dictionaries";
 import { RAID_INSTANCES, RAID_UNLOCK_DATE } from "@/lib/game/raids";
 import { hasRole } from "@/lib/auth/roles";
 import { getCurrentUser } from "@/server/auth/session";
+import { db } from "@/server/db";
+import { listScheduledInstanceSlugs } from "@/server/raids/repository";
 
 /** Entrée des panneaux en cascade, en classes statiques (aucun style inline : CSP). */
 const PANEL_DELAYS = [
@@ -21,7 +23,14 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const dict = await getDictionary(lang);
-  const user = await getCurrentUser();
+  const [user, scheduled] = await Promise.all([
+    getCurrentUser(),
+    // La carte n'est qu'un décor : une base indisponible ne doit pas casser l'accueil.
+    listScheduledInstanceSlugs(db()).catch((error: unknown) => {
+      console.error("[home-map]", error instanceof Error ? error.name : "unknown");
+      return [] as string[];
+    }),
+  ]);
 
   const unlock = new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", {
     day: "numeric",
@@ -50,6 +59,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               playersLabel={dict.hero.players}
               hrefFor={() => `/${lang}/calendrier`}
               highlight="onyxias-lair"
+              scheduled={scheduled}
+              scheduledLabel={dict.hero.scheduled}
             />
           </div>
           <div className="animate-enter border-t border-line px-4 py-6 [animation-delay:150ms] sm:pointer-events-none sm:absolute sm:bottom-6 sm:right-6 sm:border sm:bg-bg/85 sm:px-6 sm:py-5 lg:bottom-10 lg:right-10">

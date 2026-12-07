@@ -5,7 +5,7 @@ import { AzerothMap } from "@/components/azeroth-map";
 import { RAID_INSTANCES } from "@/lib/game/raids";
 
 describe("AzerothMap", () => {
-  function setup(highlight?: string) {
+  function setup(highlight?: string, scheduled?: string[]) {
     return render(
       <AzerothMap
         raids={RAID_INSTANCES}
@@ -13,6 +13,8 @@ describe("AzerothMap", () => {
         playersLabel="joueurs"
         hrefFor={(raid) => `/fr#${raid.slug}`}
         highlight={highlight}
+        scheduled={scheduled}
+        scheduledLabel="raid programmé"
       />,
     );
   }
@@ -51,8 +53,26 @@ describe("AzerothMap", () => {
     expect(container.querySelector('a[data-raid="onyxias-lair"] .pulse-ring')).not.toBeNull();
   });
 
+  it("fait briller en vert les seuls lieux où un raid est programmé", () => {
+    const { container } = setup(undefined, ["hyjal-summit"]);
+    const lit = container.querySelectorAll("a.raid-link.is-scheduled");
+    expect(lit).toHaveLength(1);
+    const hyjal = container.querySelector('a[data-raid="hyjal-summit"]');
+    expect(hyjal).toHaveClass("is-scheduled");
+    expect(hyjal).toHaveAttribute("data-scheduled", "true");
+    expect(hyjal).toHaveAttribute("aria-label", "Hyjal Summit, 20 joueurs, raid programmé");
+    const other = container.querySelector('a[data-raid="onyxias-lair"]');
+    expect(other).not.toHaveClass("is-scheduled");
+    expect(other).not.toHaveAttribute("data-scheduled");
+  });
+
+  it("n'allume aucun lieu sans raid programmé", () => {
+    const { container } = setup();
+    expect(container.querySelectorAll(".is-scheduled, [data-scheduled]")).toHaveLength(0);
+  });
+
   it("ne contient aucun attribut style inline (CSP stricte)", () => {
-    const { container } = setup("onyxias-lair");
+    const { container } = setup("onyxias-lair", ["onyxias-lair"]);
     expect(container.querySelectorAll("[style]")).toHaveLength(0);
   });
 });
