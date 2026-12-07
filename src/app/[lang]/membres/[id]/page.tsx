@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArmorySection } from "@/components/armory-section";
 import { PageShell } from "@/components/page-shell";
 import { ProfileCard } from "@/components/profile-card";
+import { WowheadTooltips } from "@/components/wowhead-tooltips";
 import { PageTitle } from "@/components/ui";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { resolveLang } from "@/server/i18n-page";
 import { blizzardCredentials } from "@/server/integrations/blizzard-token";
+import { fetchCharacterArmory } from "@/server/integrations/character-armory";
 import { fetchCharacterProfile } from "@/server/integrations/character-profile";
 import { findGuildMember, loadProfile } from "@/server/profile/repository";
 
@@ -23,6 +26,12 @@ export default async function MemberProfilePage({ params }: PageProps<"/[lang]/m
   const profile = await loadProfile(database, member, (main) =>
     fetchCharacterProfile(main, { credentials }),
   );
+  // Fiche armurerie : seulement pour un personnage principal relié à Battle.net.
+  const linked = Boolean(profile.main?.bnetId);
+  const armory =
+    linked && profile.main && credentials
+      ? await fetchCharacterArmory(profile.main, { credentials })
+      : null;
 
   return (
     <PageShell lang={lang} dict={dict} user={user} path={`/membres/${member.id}`}>
@@ -37,6 +46,15 @@ export default async function MemberProfilePage({ params }: PageProps<"/[lang]/m
           {profile.main?.name ?? dict.members.noCharacter}
         </PageTitle>
         <ProfileCard lang={lang} dict={dict} profile={profile} own={member.id === user.id} />
+        <ArmorySection
+          lang={lang}
+          dict={dict}
+          characterName={profile.main?.name ?? null}
+          armory={armory}
+          own={member.id === user.id}
+          linked={linked}
+          tooltips={<WowheadTooltips />}
+        />
       </div>
     </PageShell>
   );
