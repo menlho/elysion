@@ -2,6 +2,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { qualityClass } from "@/lib/resources/quality";
 import { WOWHEAD_BRANCH, wowheadItemUrl } from "@/lib/resources/schema";
 import type {
+  RenderBox,
   ArmoryItem,
   CharacterArmory as Armory,
   EquipmentSlot,
@@ -166,10 +167,14 @@ export function CharacterArmory({
           <div className="order-2 bg-surface lg:order-1">{column(LEFT)}</div>
           <div className="relative order-1 h-[28rem] overflow-hidden bg-bg [container-type:size] lg:order-2 lg:h-auto lg:min-h-[32rem]">
             <ArmoryBackdrop />
-            {armory.renderUrl ? (
-              // Rendu Blizzard en pied (PNG transparent), origine autorisée par la CSP. Le
-              // personnage n'occupe qu'une petite partie de l'image : on l'agrandit d'après la
-              // hauteur du cadre (unités cqh), pieds posés sur le socle.
+            {armory.renderUrl && armory.renderBox ? (
+              <FittedRender
+                url={armory.renderUrl}
+                box={armory.renderBox}
+                alt={labels.renderAlt.replace("{name}", characterName)}
+              />
+            ) : armory.renderUrl ? (
+              // Silhouette non mesurée : cadrage par défaut d'après la hauteur du cadre (cqh).
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={armory.renderUrl}
@@ -239,6 +244,32 @@ export function CharacterArmory({
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * Rendu cadré sur la silhouette mesurée : la vue SVG ne montre que la zone opaque (plus une
+ * marge), mise à l'échelle pour tenir dans le cadre, pieds posés sur le socle. Un nain et un
+ * gnome occupent ainsi la même hauteur. Attributs SVG seulement : rien en style en ligne.
+ */
+function FittedRender({ url, box, alt }: { url: string; box: RenderBox; alt: string }) {
+  const padX = Math.round(box.w * 0.06);
+  const padTop = Math.round(box.h * 0.04);
+  const padBottom = Math.round(box.h * 0.01);
+  const viewBox = [box.x - padX, box.y - padTop, box.w + 2 * padX, box.h + padTop + padBottom].join(
+    " ",
+  );
+  return (
+    <svg
+      role="img"
+      aria-label={alt}
+      viewBox={viewBox}
+      preserveAspectRatio="xMidYMax meet"
+      data-armory-render
+      className="absolute inset-x-4 top-[4%] bottom-[9%] h-[87%] w-[calc(100%-2rem)]"
+    >
+      <image href={url} width={box.width} height={box.height} />
+    </svg>
   );
 }
 

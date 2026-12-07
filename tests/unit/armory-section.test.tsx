@@ -13,6 +13,7 @@ const ICON = "https://render.worldofwarcraft.com/eu/icons/56/inv_helmet_15.jpg";
 
 const armory: CharacterArmory = {
   renderUrl: RENDER,
+  renderBox: null,
   equipment: [
     {
       slot: "HEAD",
@@ -93,15 +94,30 @@ describe("fiche personnage", () => {
     expect(screen.getByTestId("tooltips")).toBeInTheDocument();
   });
 
+  it("cadre le rendu sur la silhouette mesurée", () => {
+    show({
+      armory: {
+        ...armory,
+        renderBox: { width: 1600, height: 1200, x: 700, y: 500, w: 200, h: 400 },
+      },
+    });
+    const render = screen.getByRole("img", { name: "Sylwen, en pied" });
+    expect(render.tagName.toLowerCase()).toBe("svg");
+    // Marges : 6 % de côté, 4 % en haut, 1 % en bas.
+    expect(render).toHaveAttribute("viewBox", "688 484 224 420");
+    expect(render.querySelector("image")).toHaveAttribute("href", RENDER);
+    expect(render.querySelector("image")).toHaveAttribute("width", "1600");
+  });
+
   it("signale les parties indisponibles", () => {
-    show({ armory: { equipment: null, renderUrl: null, talents: [] } });
+    show({ armory: { equipment: null, renderUrl: null, renderBox: null, talents: [] } });
     expect(screen.getByText(fr.armory.noEquipment)).toBeInTheDocument();
     expect(screen.getByText(fr.armory.noRender)).toBeInTheDocument();
     expect(screen.queryByTestId("tooltips")).toBeNull();
   });
 
   it("affiche un message quand Battle.net ne répond pas du tout", () => {
-    show({ armory: { equipment: null, renderUrl: null, talents: null } });
+    show({ armory: { equipment: null, renderUrl: null, renderBox: null, talents: null } });
     expect(screen.getByText(fr.armory.unavailable)).toBeInTheDocument();
     expect(screen.queryByRole("region")).toBeNull();
   });
