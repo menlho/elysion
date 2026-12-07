@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { devices, expect, test, type Page } from "@playwright/test";
 import { expectNoA11yViolations } from "./a11y";
 
@@ -969,5 +970,50 @@ test.describe("aperçu admin", () => {
     await banner.getByRole("button", { name: "Quitter l'aperçu" }).click();
     // De retour en admin : la cloche réapparaît.
     await expect(page.getByRole("button", { name: /^Notifications/ })).toBeVisible();
+  });
+});
+
+test.describe("joueur qui supprime son compte", () => {
+  test.use({ storageState: state("leaver") });
+
+  test("doit recopier le mot de confirmation, puis perd toute session", async ({ page }) => {
+    await page.goto("/fr/compte/parametres");
+    const panel = page.locator("#mes-donnees");
+    await expect(panel.getByRole("heading", { name: "Supprimer mon compte" })).toBeVisible();
+    // Pas de Battle.net relié : rien à délier.
+    await expect(panel.getByRole("button", { name: "Délier Battle.net" })).toHaveCount(0);
+    await expect(panel.getByRole("link", { name: "politique de confidentialité" })).toHaveAttribute(
+      "href",
+      "/fr/confidentialite",
+    );
+    await expectNoA11yViolations(page);
+
+    // Export JSON de ses données avant de partir.
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      panel.getByRole("link", { name: "Télécharger mes données" }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^elysion-mes-donnees-\d{4}-\d{2}-\d{2}\.json$/);
+    const exported = JSON.parse(await readFile(await download.path(), "utf8"));
+    expect(exported.profile).toMatchObject({ id: "seed-leaver", name: "Partant Test" });
+
+    const field = panel.getByLabel("Pour confirmer, écris SUPPRIMER");
+    const submit = panel.getByRole("button", { name: "Supprimer définitivement mon compte" });
+    // Mauvais mot : le navigateur bloque l'envoi, le compte reste.
+    await field.fill("supprimer");
+    await submit.click();
+    await expect(page).toHaveURL(/\/fr\/compte\/parametres$/);
+
+    await field.fill("SUPPRIMER");
+    await submit.click();
+    await expect(page).toHaveURL(/\/fr\/connexion\?compte=supprime$/);
+    await expect(
+      page.getByRole("status").filter({ hasText: "Ton compte et toutes tes données" }),
+    ).toHaveText("Ton compte et toutes tes données ont été supprimés. À bientôt peut-être !");
+    // Le cookie de session est effacé et la session n'existe plus en base.
+    await page.goto("/fr/compte");
+    await expect(page).toHaveURL(/\/fr\/connexion$/);
+    // Plus de session : l'export est refusé.
+    expect((await page.request.get("/api/account/export")).status()).toBe(401);
   });
 });

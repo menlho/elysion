@@ -85,6 +85,13 @@
       "when": 1796533314522,
       "tag": "0011_raids_archives",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796631906695,
+      "tag": "0012_rgpd",
+      "breakpoints": true
     }
   ]
 }

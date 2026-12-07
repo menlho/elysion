@@ -1,11 +1,14 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError } from "better-auth/api";
 import { genericOAuth } from "better-auth/plugins/generic-oauth";
 import { eq } from "drizzle-orm";
 import { adminDiscordIds, serverEnv } from "@/env";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
+import { fingerprintWith } from "@/lib/security/fingerprint";
+import { purgeExpiredData, refuseBannedSignup } from "@/server/account/repository";
 import { writeAudit } from "@/server/audit";
 import { ensureOwnerRank } from "@/server/members/owners";
 import { isUserBanned } from "@/server/members/repository";
@@ -99,11 +102,25 @@ function createAuth() {
           // Le compte protégé retrouve toujours son rang à la connexion.
           after: async (created) => {
             await ensureOwnerRank(database, created.userId, admins);
+            // Durées de conservation (RGPD), appliquées au fil des connexions.
+            await purgeExpiredData(database).catch(() => {
+              console.error("[rgpd] purge impossible");
+            });
           },
         },
       },
       account: {
         create: {
+          // Un identifiant Discord banni ne peut pas recréer de compte, même après effacement.
+          before: async (created) => {
+            if (created.providerId !== "discord" || !env.BETTER_AUTH_SECRET) return;
+            const refused = await refuseBannedSignup(
+              database,
+              { userId: created.userId, discordId: created.accountId },
+              fingerprintWith(env.BETTER_AUTH_SECRET),
+            );
+            if (refused) throw new APIError("FORBIDDEN", { message: "banned" });
+          },
           after: async (created) => {
             if (created.providerId === "discord" && admins.has(created.accountId)) {
               await database

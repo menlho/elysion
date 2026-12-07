@@ -61,7 +61,9 @@
     "openResources": "View resources"
   },
   "footer": {
-    "credit": "🇫🇷 Made in France, with Love 🥐"
+    "credit": "🇫🇷 Made in France, with Love 🥐",
+    "privacy": "Privacy",
+    "legal": "Legal notice"
   },
   "notFound": {
     "title": "Page not found",
@@ -209,7 +211,10 @@
     "saveRosters": "Save rosters",
     "discord": "Discord:",
     "combatRole": "Raid role",
-    "combatRoleHelp": "Applies to the main, within its class: a mage stays DPS, a paladin can switch to tank, healer or DPS."
+    "combatRoleHelp": "Applies to the main, within its class: a mage stays DPS, a paladin can switch to tank, healer or DPS.",
+    "erase": "Erase their data",
+    "eraseHelp": "At the banned player's request: erases their account and all their data. Only a fingerprint of their Discord ID is kept, so the ban still holds.",
+    "eraseConfirm": "I confirm the permanent erasure"
   },
   "errors": {
     "forbidden": "Action not allowed.",
@@ -225,7 +230,8 @@
     "not_active": "This player is removed or banned: reinstate them first.",
     "no_character": "This player has no saved character.",
     "not_in_roster": "This player is not in the roster for this raid.",
-    "raid_not_ended": "Only a finished raid can be archived."
+    "raid_not_ended": "Only a finished raid can be archived.",
+    "not_banned": "This player is not banned."
   },
   "application": {
     "title": "Application",
@@ -410,5 +416,119 @@
     "membersOnly": "Raid details and sign-ups are reserved for guild members.",
     "pending": "Your account is still waiting for an officer's approval. You can sign up for raids as soon as it is accepted.",
     "account": "View my account"
+  },
+  "dataControls": {
+    "unlinkTitle": "Unlink Battle.net",
+    "unlinkBody": "Unlinking Battle.net removes your characters, professions, roster assignments and your sign-ups to every raid, past and upcoming. Your Discord account and your application stay. You can link Battle.net again and set everything up anew.",
+    "unlinkConfirm": "I understand that my characters, professions, rosters and sign-ups will be deleted.",
+    "unlinkButton": "Unlink Battle.net",
+    "unlinked": "Battle.net is unlinked. Your characters, professions, rosters and sign-ups have been deleted.",
+    "bnetRevokeHint": "To also cut access on Blizzard's side, remove Elysion from the authorised applications of your Battle.net account (Account Settings › Connections).",
+    "title": "My data",
+    "privacyIntro": "What the site keeps about you, why and for how long:",
+    "privacyLink": "privacy policy",
+    "deleteTitle": "Delete my account",
+    "deleteBody": "Deletion is permanent. It erases your account, your Discord and Battle.net links, your characters, professions, rosters, sign-ups and applications, and closes all your sessions. Elysion's access to your Discord account is revoked. Raids and resources you created stay with the guild, without your name.",
+    "deleteBackups": "Encrypted database backups keep this data for 30 days at most, then it is gone.",
+    "deleteLabel": "To confirm, type {word}",
+    "deleteButton": "Permanently delete my account",
+    "deleted": "Your account and all your data have been deleted. Hope to see you again!",
+    "previewDisabled": "Unlinking Battle.net or deleting the account is off in preview mode.",
+    "exportTitle": "Download my data",
+    "exportBody": "A JSON file with everything the site keeps about you: profile, links, sessions, characters, professions, rosters, sign-ups, applications and actions about you.",
+    "exportButton": "Download my data",
+    "contactTitle": "Contact email",
+    "contactBody": "Shown on the Privacy page and in the legal notice. Protected admin account only.",
+    "contactLabel": "Email address",
+    "contactSave": "Save email",
+    "contactSaved": "Contact email saved."
+  },
+  "legal": {
+    "eyebrow": "GDPR",
+    "title": "Privacy",
+    "updated": "Last updated: 7 December 2026",
+    "intro": "Elysion is a non-commercial guild website. It keeps only what it needs to run the guild and its raids: no ads, no tracking, no selling of data.",
+    "sections": [
+      {
+        "id": "responsable",
+        "title": "Data controller",
+        "items": [
+          "Data is processed by the Elysion guild (World of Warcraft: Forever, EU PvP realm), represented by its administrators.",
+          "For any question or to exercise your rights, write to {email}."
+        ]
+      },
+      {
+        "id": "donnees",
+        "title": "Data we collect",
+        "items": [
+          "Discord sign-in: Discord ID, username, avatar and email address. The email is never shown nor used to contact you: Discord provides it and the sign-in system requires it.",
+          "Battle.net link (optional): your Battle.net account ID, then the characters you choose to save (name, title, class, race, level, realm) and their professions.",
+          "What you enter: your characters' roles, professions, raid sign-ups and comments, your application (character name, BattleTag, age, availability, message).",
+          "Technical data: IP address and browser of each session, anti-abuse counters per IP address, log of officer and administrator actions."
+        ]
+      },
+      {
+        "id": "finalites",
+        "title": "Why, and on what basis",
+        "items": [
+          "Running your account, the guild, rosters and the raid calendar: the service you ask for by signing up (performance of a contract, GDPR art. 6.1.b).",
+          "Reviewing your application: at your request, before you join the guild (pre-contractual steps, art. 6.1.b).",
+          "Securing the site (sessions, abuse limits, log of officer actions): the guild's legitimate interest (art. 6.1.f)."
+        ]
+      },
+      {
+        "id": "destinataires",
+        "title": "Who can see it",
+        "items": [
+          "Guild members see your Discord username, your main character, your rosters and your sign-ups. Visitors see no usernames.",
+          "Officers and administrators also see applications and manage accounts.",
+          "Website hosting: Vercel Inc. (United States). Database: Neon. Encrypted backups: GitHub (United States). These providers do not use the data for their own purposes; transfers outside the European Union rely on the EU–US Data Privacy Framework or the European Commission's standard contractual clauses.",
+          "Discord and Blizzard (Battle.net) handle sign-in under their own responsibility. Character portraits load from Blizzard's servers and item tooltips from Wowhead: these sites then receive your IP address."
+        ]
+      },
+      {
+        "id": "conservation",
+        "title": "How long",
+        "items": [
+          "Account, characters, professions and sign-ups: until you delete your account.",
+          "Characters, professions, rosters and sign-ups: until you unlink Battle.net, if you do so first.",
+          "Applications: 12 months after they are accepted or rejected, then deleted automatically. A pending application stays until it is decided.",
+          "Log of officer and administrator actions: 12 months, then deleted automatically. It holds only technical IDs.",
+          "Sessions: 14 days at most after your last visit.",
+          "Encrypted database backups: 30 days, then destroyed. Deleted data may therefore remain there for up to 30 days.",
+          "Bans: if a banned player has their data erased, only an encrypted fingerprint (HMAC) of their Discord ID is kept, to stop them from coming back. It is dropped if they are reinstated."
+        ]
+      },
+      {
+        "id": "droits",
+        "title": "Your rights",
+        "items": [
+          "You have the right to access, rectify, erase, restrict, object to and port your data.",
+          "Self-service access and portability: Settings › My data › Download my data (JSON file).",
+          "Self-service erasure: Settings › Delete my account. Everything is erased at once, and Elysion's access to your Discord account is revoked.",
+          "Self-service Battle.net unlink: Settings › Unlink Battle.net. Blizzard offers no remote revocation: also remove Elysion from the authorised applications of your Battle.net account (Account Settings › Connections).",
+          "For other rights, or if you can no longer sign in, write to {email}: answer within one month.",
+          "If you believe your rights are not respected, you can lodge a complaint with the CNIL (cnil.fr), the French data protection authority."
+        ]
+      },
+      {
+        "id": "cookies",
+        "title": "Cookies",
+        "items": [
+          "The site sets only cookies it needs to work, which require no consent: your sign-in session (14 days), your chosen language (1 year) and, for administrators, preview mode.",
+          "No advertising or analytics cookies."
+        ]
+      },
+      {
+        "id": "mentions",
+        "title": "Legal notice",
+        "items": [
+          "Publisher: the Elysion guild, a non-professional and non-commercial website. Under article 6-III-2 of the French law on confidence in the digital economy (LCEN), the publisher has disclosed its identity to the host.",
+          "Contact: {email}",
+          "Host: Vercel Inc., 440 N Barranca Avenue #4133, Covina, CA 91723, United States.",
+          "World of Warcraft, Battle.net and Blizzard Entertainment are trademarks of Blizzard Entertainment, Inc. Elysion is not affiliated with or endorsed by Blizzard."
+        ]
+      }
+    ]
   }
 }

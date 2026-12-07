@@ -11,6 +11,8 @@ import { setCharacterRole } from "@/server/characters/repository";
 import { adminDiscordIds, serverEnv } from "@/env";
 import { findOwnerIds } from "@/server/members/owners";
 import { moderateUser, setUserRole } from "@/server/members/repository";
+import { eraseBannedAccount } from "@/server/account/repository";
+import { fingerprintWith } from "@/lib/security/fingerprint";
 import { setUserRosters } from "@/server/rosters/repository";
 
 export async function setRoleAction(formData: FormData) {
@@ -36,8 +38,16 @@ export async function moderateAction(formData: FormData) {
       .safeParse({ userId: formData.get("userId"), action: formData.get("action") });
     if (!parsed.success) throw new DomainError("invalid_input");
     const database = db();
-    const owners = await findOwnerIds(database, adminDiscordIds(serverEnv()));
-    await moderateUser(database, current, parsed.data.userId, parsed.data.action, owners);
+    const env = serverEnv();
+    const owners = await findOwnerIds(database, adminDiscordIds(env));
+    await moderateUser(
+      database,
+      current,
+      parsed.data.userId,
+      parsed.data.action,
+      owners,
+      env.BETTER_AUTH_SECRET ? fingerprintWith(env.BETTER_AUTH_SECRET) : undefined,
+    );
   });
 }
 
@@ -64,5 +74,20 @@ export async function setCharacterRoleAction(formData: FormData) {
     const parsed = parseCharacterRoleForm(formData);
     if (!parsed.success) throw new DomainError("invalid_input");
     await setCharacterRole(db(), current, parsed.data.characterId, parsed.data.role);
+  });
+}
+
+/** Efface, à sa demande, les données d'un joueur banni ; seule l'empreinte du bannissement reste. */
+export async function eraseBannedAction(formData: FormData) {
+  const lang = langFrom(formData);
+  await runAction(`/${lang}/admin/membres`, async () => {
+    const current = await requireActionRole("admin");
+    const parsed = z
+      .object({ userId: z.string().min(1).max(64), confirm: z.literal("on") })
+      .safeParse({ userId: formData.get("userId"), confirm: formData.get("confirm") });
+    if (!parsed.success) throw new DomainError("invalid_input");
+    const secret = serverEnv().BETTER_AUTH_SECRET;
+    if (!secret) throw new DomainError("forbidden");
+    await eraseBannedAccount(db(), current, parsed.data.userId, fingerprintWith(secret));
   });
 }

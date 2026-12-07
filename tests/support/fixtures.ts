@@ -57,6 +57,8 @@ export async function seedDemoData(db: Database) {
     // Compte validé par un officier dans l'e2e, distinct de « Recrue Test » qui doit rester en attente.
     await createSeedUser(db, { role: "pending", name: "Nouvelle Recrue", id: "seed-newcomer" }),
     await createSeedUser(db, { role: "member", name: "Fauteur Test", id: "seed-troublemaker" }),
+    // Supprime son propre compte dans l'e2e : à ne réutiliser nulle part ailleurs.
+    await createSeedUser(db, { role: "pending", name: "Partant Test", id: "seed-leaver" }),
   ];
 
   for (const [userId, c] of Object.entries(SEED_CHARACTERS)) {

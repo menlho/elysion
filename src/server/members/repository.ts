@@ -6,6 +6,8 @@ import {
   type ModerationAction,
   type UserRole,
 } from "@/lib/auth/roles";
+import type { Fingerprint } from "@/lib/security/fingerprint";
+import { forgetBan, rememberBan } from "@/server/account/repository";
 import { writeAudit } from "@/server/audit";
 import type { Database } from "@/server/db";
 import type { RaidSize } from "@/lib/game/raids";
@@ -156,6 +158,9 @@ export async function isUserBanned(database: Database, userId: string): Promise<
  * - Exclure : retour à « en attente », inscriptions futures retirées ; le joueur peut repostuler.
  * - Bannir : idem, plus sessions coupées, candidatures en attente refusées et connexion bloquée.
  * - Réintégrer : lève la sanction ; le compte reste « en attente » jusqu'à validation.
+ *
+ * Avec `fingerprint`, un bannissement retient l'empreinte de l'identifiant Discord du joueur
+ * (et une réintégration l'oublie) : le bannissement survit à l'effacement de ses données.
  */
 export async function moderateUser(
   database: Database,
@@ -163,6 +168,7 @@ export async function moderateUser(
   targetId: string,
   action: ModerationAction,
   owners: ReadonlySet<string> = new Set(),
+  fingerprint?: Fingerprint,
 ) {
   await database.transaction(async (tx) => {
     const [target] = await tx
@@ -208,6 +214,10 @@ export async function moderateUser(
     if (action !== "reinstate") {
       // Une sanction retire aussi le joueur des rosters : un officier devra le réaffecter.
       await tx.delete(rosterMember).where(eq(rosterMember.userId, targetId));
+    }
+    if (fingerprint && action === "ban") await rememberBan(tx, targetId, fingerprint);
+    if (fingerprint && action === "reinstate" && target.status === "banned") {
+      await forgetBan(tx, targetId, fingerprint);
     }
     if (action === "ban") {
       await tx.delete(session).where(eq(session.userId, targetId));

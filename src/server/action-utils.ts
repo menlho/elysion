@@ -15,6 +15,8 @@ export type ActionRedirect = {
   ok?: Record<string, string>;
   /** Paramètres conservés en cas d'erreur, en plus du code (ex. rester en mode édition). */
   keep?: Record<string, string>;
+  /** Page où rediriger en cas de succès, si ce n'est pas `path` (ex. compte supprimé). */
+  successPath?: string;
 };
 
 /**
@@ -24,7 +26,7 @@ export type ActionRedirect = {
 export async function runAction(
   path: string,
   work: () => Promise<void>,
-  { ok = { ok: "1" }, keep = {} }: ActionRedirect = {},
+  { ok = { ok: "1" }, keep = {}, successPath }: ActionRedirect = {},
 ): Promise<never> {
   let code: DomainErrorCode | null = null;
   try {
@@ -39,5 +41,5 @@ export async function runAction(
   }
   revalidatePath(path);
   const query = new URLSearchParams(code ? { ...keep, error: code } : ok);
-  redirect(`${path}?${query}`);
+  redirect(`${code ? path : (successPath ?? path)}?${query}`);
 }

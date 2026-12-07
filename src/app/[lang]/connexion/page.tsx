@@ -9,7 +9,7 @@ import { resolveLang } from "@/server/i18n-page";
 
 export default async function LoginPage({ params, searchParams }: PageProps<"/[lang]/connexion">) {
   const { lang, dict } = await resolveLang(params);
-  const { error, suite } = await searchParams;
+  const { error, suite, compte } = await searchParams;
   // Retour après connexion (ex. un raid ouvert depuis un lien) : chemin interne vérifié.
   const returnTo = safeReturnPath(suite);
   const user = await getCurrentUser();
@@ -21,6 +21,7 @@ export default async function LoginPage({ params, searchParams }: PageProps<"/[l
     <PageShell lang={lang} dict={dict} user={null} path="/connexion">
       <div className="mx-auto max-w-lg space-y-6">
         <PageTitle eyebrow="Discord">{dict.auth.title}</PageTitle>
+        {compte === "supprime" && <Notice tone="ok">{dict.dataControls.deleted}</Notice>}
         {error && <Notice tone="error">{dict.auth.error}</Notice>}
         {returnTo && <Notice tone="info">{dict.auth.raidInvite}</Notice>}
         <Panel>

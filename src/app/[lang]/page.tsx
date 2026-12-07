@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { AzerothMap } from "@/components/azeroth-map";
 import { getHeaderAccount } from "@/components/page-shell";
+import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionaries";
@@ -134,11 +135,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
           ))}
         </section>
       </main>
-      <footer className="border-t border-line">
-        <p className="mx-auto max-w-7xl px-4 py-6 font-mono text-xs text-muted sm:px-6">
-          {dict.footer.credit}
-        </p>
-      </footer>
+      <SiteFooter lang={lang} labels={dict.footer} />
     </>
   );
 }

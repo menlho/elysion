@@ -7,6 +7,7 @@ import { loadHeaderAccount } from "@/server/header-account";
 import { fetchCharacterAvatar } from "@/server/integrations/character-profile";
 import { blizzardCredentials } from "@/server/integrations/blizzard-token";
 import { SiteHeader } from "./site-header";
+import { SiteFooter } from "./site-footer";
 
 /** Avatar et notifications de l'en-tête pour le joueur connecté (null pour un visiteur). */
 export async function getHeaderAccount(user: CurrentUser | null) {
@@ -35,11 +36,7 @@ export async function PageShell({
       <main id="content" className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
         <div className="animate-enter">{children}</div>
       </main>
-      <footer className="border-t border-line">
-        <p className="mx-auto max-w-7xl px-4 py-6 font-mono text-xs text-muted sm:px-6">
-          {dict.footer.credit}
-        </p>
-      </footer>
+      <SiteFooter lang={lang} labels={dict.footer} />
     </>
   );
 }
