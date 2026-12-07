@@ -56,6 +56,13 @@ Le site se déploie sur n'importe quel serveur avec Docker (base PostgreSQL, HTT
 sauvegardes) : `scripts/deploy.sh`. Guide complet, migration depuis Vercel et Neon comprise :
 [`deploy/README.md`](deploy/README.md).
 
+## Sauvegardes
+
+La base de production est exportée, vérifiée et chiffrée chaque nuit par GitHub Actions,
+puis gardée 30 jours ; la restauration intégrée de Neon couvre les 6 dernières heures.
+Mise en place (deux secrets) et restauration :
+[`deploy/README.md`](deploy/README.md#sauvegardes-nocturnes-github-actions).
+
 ## Rôles
 
 | Rôle       | Droits                                                                                    |
