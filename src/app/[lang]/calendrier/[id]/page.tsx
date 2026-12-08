@@ -7,6 +7,7 @@ import { RaidFields } from "@/components/raid-fields";
 import { RaidGroupGrid } from "@/components/raid-group-grid";
 import { RaidGroupsEditor, type EditorPlayer } from "@/components/raid-groups-editor";
 import { RaidImport } from "@/components/raid-import";
+import { RoleIcon } from "@/components/role-icon";
 import { ShareRaidButton } from "@/components/share-raid-button";
 import {
   buttonClass,
@@ -205,7 +206,8 @@ export default async function RaidPage({
             <dl className="flex gap-4 font-mono text-sm">
               {COMBAT_ROLES.map((role) => (
                 <div key={role} className="text-center">
-                  <dt className="text-xs uppercase tracking-widest text-muted">
+                  <dt className="flex items-center justify-center gap-1 text-xs uppercase tracking-widest text-muted">
+                    <RoleIcon role={role} className="size-3.5" />
                     {dict.combatRoles[role]}
                   </dt>
                   <dd className={groups.counts[role] < needs[role] ? "text-warn" : "text-accent"}>
