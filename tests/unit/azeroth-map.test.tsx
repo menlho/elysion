@@ -61,6 +61,10 @@ describe("AzerothMap", () => {
     expect(hyjal).toHaveClass("is-scheduled");
     expect(hyjal).toHaveAttribute("data-scheduled", "true");
     expect(hyjal).toHaveAttribute("aria-label", "Hyjal Summit, 20 joueurs, raid programmé");
+    // Lueur diffuse en dégradé radial (pas de filtre CSS, ignoré par Safari en SVG).
+    expect(container.querySelectorAll(".raid-glow")).toHaveLength(1);
+    expect(hyjal?.querySelector(".raid-glow")).toHaveAttribute("fill", "url(#raid-glow-gradient)");
+    expect(container.querySelector("radialGradient#raid-glow-gradient")).not.toBeNull();
     const other = container.querySelector('a[data-raid="onyxias-lair"]');
     expect(other).not.toHaveClass("is-scheduled");
     expect(other).not.toHaveAttribute("data-scheduled");
@@ -68,7 +72,9 @@ describe("AzerothMap", () => {
 
   it("n'allume aucun lieu sans raid programmé", () => {
     const { container } = setup();
-    expect(container.querySelectorAll(".is-scheduled, [data-scheduled]")).toHaveLength(0);
+    expect(container.querySelectorAll(".is-scheduled, [data-scheduled], .raid-glow")).toHaveLength(
+      0,
+    );
   });
 
   it("ne contient aucun attribut style inline (CSP stricte)", () => {

@@ -160,26 +160,68 @@
   fill: var(--color-glow);
 }
 
-/* Lieu où un raid est programmé : le point passe au vert de l'accent,
-   avec une lueur diffuse qui pulse (après les règles de survol pour les remplacer). */
-@keyframes raid-scheduled-glow {
+/* Lieu où un raid est programmé : le point passe au vert de l'accent, entouré
+   d'une lueur diffuse (dégradé radial) qui pulse. Pas de filtre CSS ici :
+   Safari ne l'applique pas aux éléments SVG. */
+.raid-glow-stop {
+  stop-color: var(--color-accent);
+}
+
+@keyframes raid-glow-pulse {
+  0%,
+  100% {
+    transform: scale(0.7);
+    opacity: 0.35;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+
+@keyframes raid-scheduled-breathe {
   0%,
   100% {
     transform: scale(1);
-    filter: drop-shadow(0 0 2px var(--color-accent))
-      drop-shadow(0 0 6px color-mix(in oklab, var(--color-accent) 35%, transparent));
   }
   50% {
     transform: scale(1.15);
-    filter: drop-shadow(0 0 4px var(--color-accent))
-      drop-shadow(0 0 14px color-mix(in oklab, var(--color-accent) 70%, transparent));
+  }
+}
+
+.raid-glow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: raid-glow-pulse 2.4s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Animations réduites (réglage Windows « Effets d'animation » désactivé, etc.) :
+   la lueur garde une pulsation douce, en opacité seule, sans mouvement. */
+@keyframes raid-glow-fade {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raid-glow {
+    transform: scale(1.1);
+    animation-name: raid-glow-fade !important;
+    animation-duration: 2.4s !important;
+    animation-iteration-count: infinite !important;
   }
 }
 
 .raid-link.is-scheduled .raid-dot {
   fill: color-mix(in oklab, var(--color-accent) 85%, var(--color-glow));
   stroke: var(--color-accent);
-  animation: raid-scheduled-glow 2.4s ease-in-out infinite;
+  filter: none;
+  animation: raid-scheduled-breathe 2.4s ease-in-out infinite;
 }
 
 .raid-link.is-scheduled .raid-halo {
@@ -194,6 +236,8 @@
   animation-duration: 1.4s;
 }
 
+.raid-link.is-scheduled:hover .raid-glow,
+.raid-link.is-scheduled:focus-visible .raid-glow,
 .raid-link.is-scheduled:hover .raid-halo,
 .raid-link.is-scheduled:focus-visible .raid-halo {
   stroke: var(--color-accent);

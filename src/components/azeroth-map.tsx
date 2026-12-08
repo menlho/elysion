@@ -66,6 +66,16 @@ export function AzerothMap({
     >
       <title>{label}</title>
 
+      {/* Lueur des lieux programmés : un dégradé radial plutôt qu'un filtre CSS,
+          que Safari n'applique pas aux éléments SVG. */}
+      <defs>
+        <radialGradient id="raid-glow-gradient">
+          <stop offset="0" className="raid-glow-stop" stopOpacity="0.9" />
+          <stop offset="0.35" className="raid-glow-stop" stopOpacity="0.45" />
+          <stop offset="1" className="raid-glow-stop" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+
       {/* Quadrillage */}
       <g stroke="var(--color-line)" strokeWidth="0.5" opacity="0.6">
         {Array.from({ length: 21 }, (_, i) => (
@@ -129,6 +139,15 @@ export function AzerothMap({
                 fill="none"
                 stroke="var(--color-accent)"
                 className="pulse-ring"
+              />
+            )}
+            {isScheduled && (
+              <circle
+                cx={raid.map.x}
+                cy={raid.map.y}
+                r="26"
+                fill="url(#raid-glow-gradient)"
+                className={`raid-glow ${PULSE_DELAYS[index % PULSE_DELAYS.length]}`}
               />
             )}
             {/* Halo et point décalés d'un raid à l'autre : les points ne pulsent pas en même temps. */}
