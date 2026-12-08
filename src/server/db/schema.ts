@@ -242,9 +242,10 @@ export const signup = pgTable(
 );
 
 /**
- * Composition d'un raid en groupes de 5, importée depuis l'addon (norme ELY1,
- * `docs/norme-import-raid.md`). Case i = groupe ceil(i / 5). Un joueur sans compte sur le
- * site reste une place nommée (`playerName`) sans personnage relié.
+ * Groupes d'un raid (cases de 5) : remplis par l'import de l'addon (norme ELY1,
+ * `docs/norme-import-raid.md`), par les inscriptions « présent » du site et par les officiers.
+ * Case i = groupe ceil(i / 5). Un joueur sans compte sur le site (« NI ») reste une place
+ * nommée (`playerName`) sans personnage relié. Disposition calculée par `src/lib/raids/groups.ts`.
  */
 export const raidSlot = pgTable(
   "raid_slot",
@@ -255,6 +256,11 @@ export const raidSlot = pgTable(
     position: smallint("position").notNull(),
     classSlug: text("class_slug").notNull(),
     role: combatRole("role").notNull(),
+    /**
+     * Rôle fixé par l'import ou par un officier. Sinon (joueur placé depuis son inscription),
+     * la case suit le rôle du personnage choisi par le joueur.
+     */
+    roleLocked: boolean("role_locked").notNull().default(true),
     /** Nom envoyé par l'addon (`Nom-Surnom`) ; null pour une place à pourvoir. */
     playerName: text("player_name"),
     /** Personnage du site reconnu pour ce nom, s'il existe. */

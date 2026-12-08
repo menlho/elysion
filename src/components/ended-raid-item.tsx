@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Locale } from "@/lib/i18n/config";
+import { raidPath } from "@/lib/raids/links";
 import { dangerButtonClass, inputClass, subtleButtonClass } from "@/components/ui";
 
 export type EndedRaidLabels = {
@@ -78,7 +79,7 @@ export function EndedRaidItem({
         </div>
         <div className="flex flex-wrap items-start gap-2">
           <Link
-            href={`/${lang}/admin/raids/${raid.id}`}
+            href={`${raidPath(lang, raid.id)}?edit=1`}
             className={subtleButtonClass}
             aria-label={`${labels.open} : ${subject}`}
           >

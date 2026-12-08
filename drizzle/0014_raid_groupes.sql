@@ -1,0 +1,1 @@
+ALTER TABLE "raid_slot" ADD COLUMN "role_locked" boolean DEFAULT true NOT NULL;

@@ -234,7 +234,9 @@
     "raid_not_ended": "Only a finished raid can be archived.",
     "not_banned": "This player is not banned.",
     "invalid_import": "The addon string is invalid: analyse it again.",
-    "import_size_mismatch": "The composition does not match this raid's size: use the string's instance or import another composition."
+    "import_size_mismatch": "The composition does not match this raid's size: use the string's instance or import another composition.",
+    "group_full": "No free slot left in this group or in the raid.",
+    "duplicate_player": "This player is already in the groups."
   },
   "application": {
     "title": "Application",
@@ -338,15 +340,7 @@
     "categoryMissing": "Automatic categories unavailable: the site's Battle.net credentials are not configured."
   },
   "composition": {
-    "title": "Raid composition",
-    "open": "Compose",
-    "back": "Back to raids",
-    "moveTo": "Move {name}",
-    "remove": "Remove",
-    "search": "Find a player",
-    "empty": "Nobody.",
-    "moved": "{name} → {column}",
-    "dragHint": "Drag a player from one column to another, or use their “Move” menu. Dragging from “Not signed up” adds them to the raid, “Remove” takes them out."
+    "open": "Organise"
   },
   "rosters": {
     "list": "Rosters",
@@ -553,7 +547,7 @@
     "current": "Currently",
     "keepSchedule": "Keep the site's raid and date",
     "keepScheduleHelp": "Only the needs, the note and the composition will be taken from the string.",
-    "replaceSlots": "The current composition ({count} slots) will be replaced.",
+    "replaceSlots": "The import takes priority: every player in the string gets their slot. Players already placed ({count} slots) who are not in it move to free slots.",
     "noSlots": "No slot in this composition.",
     "summary": "{recognized} recognised · {other} not signed up · {open} open",
     "presentNote": "Recognised players will be signed up as “present”. Other signups do not change.",
@@ -606,7 +600,29 @@
     "group": "Group {n}",
     "open": "Open",
     "noAccount": "no account on the site",
-    "empty": "—"
+    "empty": "—",
+    "guest": "NI",
+    "guestTitle": "Not registered on the site",
+    "toGroup": "Group {n}",
+    "moveTo": "Move {name}",
+    "remove": "Remove",
+    "roleOf": "Role of {name}",
+    "overflow": "Outside groups",
+    "dragHint": "Drag a player from one slot to another (they swap if it is taken), to a group, or to Bench, Absent or Not signed up. The ⋯ menu does the same with a keyboard or on mobile. Change the role right in the group.",
+    "guestNoStatus": "A player without an account on the site cannot be benched or absent: remove them from the groups.",
+    "groupFull": "This group is full.",
+    "saved": "Groups saved.",
+    "add": {
+      "title": "Add a player without an account",
+      "name": "Name",
+      "className": "Class",
+      "role": "Role",
+      "group": "Group",
+      "auto": "First free slot",
+      "submit": "Add",
+      "added": "Player added to the groups."
+    },
+    "nobody": "Nobody."
   },
   "armory": {
     "title": "Character sheet",

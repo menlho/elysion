@@ -71,7 +71,7 @@ export function RaidImport({
   /** Raid à modifier ; absent pour créer un raid. */
   eventId?: string;
   /** Page d'origine, pour y revenir en cas d'erreur. */
-  from: "raids" | "composition";
+  from: "raids" | "raid";
   labels: RaidImportLabels;
   previewAction: (input: {
     lang: Locale;
@@ -177,7 +177,7 @@ function ImportPreview({
   preview: RaidImportPreview;
   raw: string;
   lang: Locale;
-  from: "raids" | "composition";
+  from: "raids" | "raid";
   labels: RaidImportLabels;
   applyAction: (formData: FormData) => Promise<void>;
 }) {

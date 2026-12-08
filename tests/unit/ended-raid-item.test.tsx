@@ -51,7 +51,7 @@ describe("EndedRaidItem", () => {
     expect(screen.getByRole("textbox", { name: "Commentaire de bilan" })).toHaveValue("Bon raid");
     expect(
       screen.getByRole("link", { name: "Composition : Onyxia's Lair, mercredi 9 décembre 21:00" }),
-    ).toHaveAttribute("href", `/fr/admin/raids/${raid.id}`);
+    ).toHaveAttribute("href", `/fr/calendrier/${raid.id}?edit=1`);
     const archive = screen.getByRole("button", { name: /^Archiver :/ });
     const form = archive.closest("form")!;
     expect(within(form).getByDisplayValue("true")).toHaveAttribute("name", "archived");
