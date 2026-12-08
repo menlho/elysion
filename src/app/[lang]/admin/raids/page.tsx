@@ -6,6 +6,7 @@ import { RaidImport } from "@/components/raid-import";
 import { buttonClass, Notice, PageTitle, Panel, subtleButtonClass } from "@/components/ui";
 import { getRaidInstance } from "@/lib/game/raids";
 import { importLabels } from "@/lib/raids/import-labels";
+import { raidPath } from "@/lib/raids/links";
 import { formatRaidDate } from "@/lib/time";
 import { requirePageRole } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -93,7 +94,7 @@ export default async function RaidsAdminPage({
                       </div>
                       <div className="flex gap-2">
                         <Link
-                          href={`/${lang}/admin/raids/${raid.id}`}
+                          href={`${raidPath(lang, raid.id)}?edit=1`}
                           className={subtleButtonClass}
                           aria-label={`${dict.composition.open} : ${instance?.name}, ${formatRaidDate(raid.startsAt, lang)}`}
                         >

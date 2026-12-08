@@ -211,13 +211,14 @@ Chaque erreur porte un code, et le numéro de ligne quand il y en a un. Les mess
 - **Aperçu** : coller, puis « Analyser ». L'aperçu montre le raid, la date, les besoins, la note, les cases en groupes de 5 avec leur statut de rapprochement et, pour un raid existant, les valeurs actuelles qui changent. Rien n'est enregistré à cette étape.
 - **Validation** : la chaîne est relue et revalidée côté serveur, puis, en une seule transaction :
   - création du raid, ou mise à jour (besoins, note si la chaîne en porte une, instance et date sauf si l'officier coche « Garder le raid et la date du site ») ;
-  - remplacement de la composition (table `raid_slot`) ;
+  - mise à jour des groupes (table `raid_slot`), **l'import étant prioritaire** : chaque case de la chaîne prend sa place exacte (joueur, classe, rôle) ; les joueurs déjà placés sur le site (inscrits « présent », joueurs ajoutés à la main) qui ne figurent pas dans la chaîne sont replacés dans les trous, d'abord dans une place à pourvoir de leur classe ;
   - inscription « présent » des joueurs **reconnus** (membre actif, personnage de la bonne classe, dans le roster de la taille du raid), avec le personnage de la case ; les autres inscriptions du raid ne changent pas ;
   - entrée `audit_log` `raid.import` (version de l'addon, nombre de cases par statut, joueurs inscrits).
 - Un joueur **sans compte sur le site**, ambigu, d'une autre classe ou hors roster reste dans la composition comme place nommée, sans inscription ni compte créé.
 - Avec « Garder le raid et la date du site », la taille de la chaîne doit égaler celle de l'instance du site, sinon erreur `import_size_mismatch`.
 - La chaîne brute n'est pas stockée.
-- La composition en groupes s'affiche sur la page de composition (officiers) et sur la page du raid (membres). Un joueur reconnu renvoie vers son profil.
+- Les groupes sont remplis à la fois par l'import et par les inscriptions du site : un inscrit « présent » sans case prend la première place libre (place à pourvoir de sa classe d'abord), un joueur passé en bench ou absent libère la sienne. Disposition calculée par `src/lib/raids/groups.ts`.
+- Les groupes s'affichent sur la page du raid (prénom seul, mention « NI » pour un joueur sans compte). Les officiers les organisent depuis « Modifier » : déplacement, rôle par case, ajout d'un joueur sans compte, import. Un joueur reconnu renvoie vers son profil.
 
 ### 6.4 Tests du site
 

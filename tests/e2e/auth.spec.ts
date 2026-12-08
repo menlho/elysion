@@ -185,10 +185,12 @@ test.describe("membre", () => {
 
     await updated.locator("label", { hasText: "Présent" }).click();
     await updated.getByRole("button", { name: "Valider" }).click();
+    // Un inscrit présent prend place dans les groupes, sans catégorie « Présent ».
     const final = page.getByRole("article");
-    await expect(
-      final.locator("section", { hasText: "Présent" }).getByText("Korvash"),
-    ).toBeVisible();
+    await expect(final.getByRole("region", { name: "Groupes" }).getByText("Korvash")).toBeVisible();
+    await expect(final.locator("section", { hasText: "Bench" }).getByText("Korvash")).toHaveCount(
+      0,
+    );
     await expectNoA11yViolations(page);
 
     // Le statut apparaît dans la liste.
@@ -201,14 +203,11 @@ test.describe("membre", () => {
   test("ne voit pas l'édition des raids depuis le calendrier", async ({ page }) => {
     const raid = await openRaid(page);
     await expect(raid.getByRole("timer")).toHaveText(/^Début dans /);
-    // Présents rangés par rôle : tanks, puis heals, puis DPS.
-    const present = raid.locator("section", { hasText: "Présent" }).first().locator("li");
-    await expect(present.first()).toBeVisible();
-    const order = (await present.allTextContents()).map((t) =>
-      t.endsWith("Tank") ? 0 : t.endsWith("Soigneur") ? 1 : 2,
-    );
-    expect(order).toEqual([...order].sort());
-    expect(new Set(order).size).toBeGreaterThan(1);
+    // Les présents sont rangés dans les groupes ; pas de second tableau de groupes.
+    const groups = raid.getByRole("region", { name: "Groupes" });
+    await expect(groups.getByRole("region", { name: "Groupe 1" })).toContainText("Sylwen");
+    await expect(groups.getByRole("region", { name: /^Groupe \d$/ })).toHaveCount(8);
+    await expect(page.getByRole("region", { name: /^Groupe \d$/ })).toHaveCount(8);
     await expect(raid.getByRole("link", { name: /^Modifier/ })).toHaveCount(0);
     await expect(raid.getByRole("link", { name: "Composer" })).toHaveCount(0);
     // Forcer le paramètre d'URL n'ouvre pas le formulaire.
@@ -623,36 +622,59 @@ test.describe("raids terminés et archives", () => {
   });
 });
 
-test.describe("composition du raid", () => {
+test.describe("organisation des groupes", () => {
   test.use({ storageState: state("officer") });
 
-  test("un officier ajoute, déplace et retire un joueur", async ({ page }) => {
+  test("un officier organise les groupes depuis Modifier", async ({ page }) => {
     const raid = await openRaid(page);
-    await raid.getByRole("link", { name: "Composer" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toHaveText("Onyxia's Lair");
-    const column = (name: string) => page.getByRole("region", { name: new RegExp(`^${name}`) });
-    await expect(column("Présent").getByText("Sylwen")).toBeVisible();
+    // Plus de bouton Composer : tout passe par Modifier.
+    await expect(raid.getByRole("link", { name: "Composer" })).toHaveCount(0);
+    await raid.getByRole("link", { name: /^Modifier/ }).click();
+    await expect(page).toHaveURL(/\?edit=1$/);
+    const zone = (name: string) => page.getByRole("region", { name: new RegExp(`^${name}`) });
+    const groups = page.getByRole("region", { name: "Groupes" });
+    await expect(groups.getByText("Sylwen")).toBeVisible();
     await expectNoA11yViolations(page);
 
     // Glisser-déposer : Aldren (non inscrit) passe sur le banc.
-    await column("Non inscrit").getByText("Aldren").dragTo(column("Bench"));
-    await expect(page.getByRole("status")).toHaveText("Aldren → Bench");
-    await expect(column("Bench").getByText("Aldren")).toBeVisible();
+    await zone("Non inscrits").getByText("Aldren").dragTo(zone("Bench"));
+    await expect(page.getByRole("status")).toHaveText("Groupes enregistrés.");
+    await expect(zone("Bench").getByText("Aldren")).toBeVisible();
 
-    // Menu (clavier, mobile) : vers Absent.
-    await column("Bench").getByLabel("Déplacer Aldren").selectOption("absent");
-    await expect(page.getByRole("status")).toHaveText("Aldren → Absent");
-    await expect(column("Absent").getByText("Aldren")).toBeVisible();
+    // Menu (clavier, mobile) : du banc vers le groupe 3.
+    await zone("Bench").getByLabel("Déplacer Aldren").selectOption({ label: "Groupe 3" });
+    await expect(zone("Groupe 3").getByText("Aldren")).toBeVisible();
 
-    // Le changement est visible dans le calendrier après rechargement.
+    // Ajout d'un joueur sans compte, marqué NI, prénom seul.
+    const form = page.getByRole("form", { name: "Ajouter un joueur sans compte" });
+    await form.getByLabel("Nom").fill("Pugman-Dehors");
+    await form.getByLabel("Classe").selectOption({ label: "Druide" });
+    await form.getByLabel("Rôle").selectOption({ label: "Soigneur" });
+    await form.getByLabel("Groupe").selectOption({ label: "Groupe 4" });
+    await form.getByRole("button", { name: "Ajouter" }).click();
+    await expect(page.getByRole("status")).toHaveText("Joueur ajouté aux groupes.");
+    const g4 = zone("Groupe 4");
+    await expect(g4.getByText("Pugman", { exact: true })).toBeVisible();
+    await expect(g4.getByTitle("Non inscrit sur le site")).toHaveText("NI");
+
+    // Rôle corrigé dans le groupe.
+    await g4.getByLabel("Rôle de Pugman").selectOption({ label: "Tank" });
+    await expect(page.getByRole("status")).toHaveText("Groupes enregistrés.");
+
+    // Après rechargement (lecture), tout est resté en place.
+    await page.goto(page.url().replace("?edit=1", ""));
+    const view = page.getByRole("region", { name: "Groupes" });
+    await expect(view.getByRole("region", { name: "Groupe 3" })).toContainText("Aldren");
+    await expect(view.getByRole("region", { name: "Groupe 4" })).toContainText("PugmanNITank");
+
+    // Nettoyage : Aldren redevient non inscrit, le joueur NI est retiré.
+    await page.goto(`${page.url()}?edit=1`);
+    await zone("Groupe 3").getByLabel("Déplacer Aldren").selectOption({ label: "Retirer" });
+    await expect(zone("Non inscrits").getByText("Aldren")).toBeVisible();
+    await zone("Groupe 4").getByLabel("Déplacer Pugman").selectOption({ label: "Retirer" });
+    await expect(zone("Groupe 4").getByText("Pugman")).toHaveCount(0);
     await page.reload();
-    await expect(column("Absent").getByText("Aldren")).toBeVisible();
-
-    await column("Absent").getByRole("button", { name: "Retirer : Aldren" }).click();
-    await expect(page.getByRole("status")).toHaveText("Aldren → Non inscrit");
-    await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
-    await page.reload();
-    await expect(column("Non inscrit").getByText("Aldren")).toBeVisible();
+    await expect(zone("Non inscrits").getByText("Aldren")).toBeVisible();
   });
 });
 
@@ -949,7 +971,7 @@ test.describe("aperçu admin", () => {
     await raid.getByRole("button", { name: "Valider" }).click();
     await expect(page.getByRole("status")).toHaveText("Inscription enregistrée.");
     await expect(
-      page.getByRole("article").locator("section", { hasText: "Présent" }).getByText("Lumen"),
+      page.getByRole("article").getByRole("region", { name: "Groupes" }).getByText("Lumen"),
     ).toBeVisible();
     await exit();
 
@@ -1065,19 +1087,20 @@ test.describe("import de raid depuis l'addon", () => {
     await expectNoA11yViolations(page);
 
     await preview.getByRole("button", { name: "Créer le raid" }).click();
-    await expect(page).toHaveURL(/\/fr\/admin\/raids\/[0-9a-f-]{36}\?imported=1$/);
+    // Le raid créé s'ouvre en mode Modifier, pour vérifier les groupes.
+    await expect(page).toHaveURL(/\/fr\/calendrier\/[0-9a-f-]{36}\?imported=1&edit=1$/);
     await expect(
       page.getByRole("status").filter({ hasText: "Composition importée." }),
     ).toBeVisible();
-    const groups = page.getByRole("region", { name: "Groupe 1" });
-    await expect(groups.getByRole("link", { name: "Sylwen" })).toBeVisible();
-    await expect(groups.getByText("Inconnu-Dehors")).toBeVisible();
-    await expect(groups.getByText("pas de compte sur le site")).toBeVisible();
+    const g1 = page.getByRole("region", { name: "Groupe 1" });
+    await expect(g1.getByRole("link", { name: "Sylwen" })).toBeVisible();
+    // Joueur sans compte : prénom seul et mention NI.
+    await expect(g1.getByText("Inconnu", { exact: true })).toBeVisible();
+    await expect(g1.getByTitle("Non inscrit sur le site")).toBeVisible();
     await expect(page.getByRole("region", { name: "Groupe 2" })).toContainText("À pourvoir");
 
-    // La page du raid montre les groupes et l'officier reconnu inscrit présent.
-    const id = new URL(page.url()).pathname.split("/").pop();
-    await page.goto(`/fr/calendrier/${id}`);
+    // En lecture : les groupes, la note, l'officier reconnu inscrit présent.
+    await page.goto(page.url().replace(/\?.*$/, ""));
     await expect(page.getByRole("heading", { level: 2, name: "Groupes" })).toBeVisible();
     await expect(page.getByRole("article")).toContainText("Import e2e");
     await expect(page.getByRole("region", { name: "Groupe 1" })).toContainText("Korvash");

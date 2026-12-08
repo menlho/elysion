@@ -9,10 +9,12 @@ import {
   type RaidImportError,
   type RaidImportSlot,
 } from "@/lib/raids/import-string";
+import { mergeImport } from "@/lib/raids/groups";
 import { writeAudit } from "@/server/audit";
 import type { Database } from "@/server/db";
 import { character, raidEvent, raidSlot, rosterMember, signup, user } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
+import { loadGroupSlots, syncRaidGroups } from "./groups";
 
 /**
  * Import d'une composition de raid générée par l'addon (norme ELY1, `docs/norme-import-raid.md`).
@@ -248,19 +250,10 @@ export async function applyRaidImport(
     }
 
     const slots = await matchSlots(tx, raid);
-    await tx.delete(raidSlot).where(eq(raidSlot.eventId, eventId));
-    if (slots.length > 0) {
-      await tx.insert(raidSlot).values(
-        slots.map((s) => ({
-          eventId,
-          position: s.position,
-          classSlug: s.classSlug,
-          role: s.role,
-          playerName: s.player,
-          characterId: s.characterId,
-        })),
-      );
-    }
+    // Cases actuelles (inscriptions du site, joueurs ajoutés à la main, import précédent).
+    const previous = input.eventId
+      ? await loadGroupSlots(tx, eventId, getRaidInstance(raid.instanceSlug)?.size ?? raid.size)
+      : [];
 
     // Un joueur reconnu est inscrit « présent » avec le personnage de la composition
     // (une seule inscription par joueur : la première case l'emporte).
@@ -278,6 +271,26 @@ export async function applyRaidImport(
           set: { characterId: s.characterId, status: "present" },
         });
     }
+
+    // L'import est prioritaire : chaque joueur de la chaîne prend sa case exacte. Les joueurs
+    // déjà placés qui n'y figurent pas sont replacés dans les trous (places à pourvoir de leur
+    // classe d'abord), les autres inscrits « présent » aussi.
+    const merged = mergeImport(
+      previous,
+      slots.map((s) => ({
+        position: s.position,
+        classSlug: s.classSlug,
+        role: s.role,
+        roleLocked: true,
+        playerName: s.player,
+        characterId: s.characterId,
+        userId: s.userId,
+      })),
+    );
+    const arranged = await syncRaidGroups(tx, eventId, {
+      replace: merged.slots,
+      pending: merged.pending,
+    });
 
     const counts = slots.reduce<Record<string, number>>((acc, s) => {
       acc[s.status] = (acc[s.status] ?? 0) + 1;
@@ -298,6 +311,8 @@ export async function applyRaidImport(
         slots: slots.length,
         statuses: counts,
         signedUp: [...signedUp],
+        kept: merged.pending.length,
+        overflow: arranged.overflow.length,
       },
     });
     return { eventId, created: !input.eventId };

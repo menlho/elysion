@@ -1,4 +1,8 @@
+import type { GroupGridLabels } from "@/components/raid-group-grid";
 import type { RaidGroupsLabels } from "@/components/raid-groups";
+import type { EditorLabels } from "@/components/raid-groups-editor";
+import { WOW_CLASSES } from "@/lib/game/classes";
+import type { Locale } from "@/lib/i18n/config";
 import type { RaidImportLabels } from "@/components/raid-import";
 import type { Dictionary } from "@/lib/i18n/dictionaries";
 
@@ -44,5 +48,44 @@ export function importLabels(dict: Dictionary, editing: boolean): RaidImportLabe
     errors: t.errors,
     domainErrors: dict.errors,
     groups: groupLabels(dict),
+  };
+}
+
+/** Libellés des groupes de la page du raid (lecture). */
+export function groupGridLabels(dict: Dictionary): GroupGridLabels {
+  const t = dict.raidGroups;
+  return {
+    group: t.group,
+    open: t.open,
+    guest: t.guest,
+    guestTitle: t.guestTitle,
+    combatRoles: dict.combatRoles,
+  };
+}
+
+/** Libellés de l'organisation des groupes (page du raid, mode Modifier). */
+export function groupEditorLabels(dict: Dictionary, lang: Locale): EditorLabels {
+  const t = dict.raidGroups;
+  return {
+    ...groupGridLabels(dict),
+    zones: {
+      bench: dict.statuses.bench,
+      absent: dict.statuses.absent,
+      none: dict.calendar.notSigned,
+      overflow: t.overflow,
+    },
+    moveTo: t.moveTo,
+    toGroup: t.toGroup,
+    remove: t.remove,
+    roleOf: t.roleOf,
+    dragHint: t.dragHint,
+    empty: t.nobody,
+    withoutCharacter: dict.calendar.withoutCharacter,
+    guestNoStatus: t.guestNoStatus,
+    groupFull: t.groupFull,
+    saved: t.saved,
+    add: t.add,
+    classNames: Object.fromEntries(WOW_CLASSES.map((c) => [c.slug, c.name[lang]])),
+    errors: dict.errors,
   };
 }

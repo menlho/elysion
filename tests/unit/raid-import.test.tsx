@@ -168,7 +168,9 @@ describe("panneau d'import", () => {
     expect(within(section).getByText("Actuellement : Ancienne note")).toBeInTheDocument();
     expect(within(section).getByText(dict.raidImport.keepSchedule)).toBeInTheDocument();
     expect(
-      within(section).getByText("La composition actuelle (12 cases) sera remplacée."),
+      within(section).getByText(
+        "L'import est prioritaire : chaque joueur de la chaîne prend sa case. Les joueurs déjà placés (12 cases) qui n'y figurent pas sont replacés dans les places libres.",
+      ),
     ).toBeInTheDocument();
     expect(section.querySelector<HTMLInputElement>('input[name="eventId"]')?.value).toBe("e1");
     expect(

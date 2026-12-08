@@ -8,6 +8,7 @@ import { character, raidEvent, signup, user } from "@/server/db/schema";
 import { DomainError } from "@/server/errors";
 import { isInRoster } from "@/server/rosters/repository";
 import { countSignedUp, isShareCode } from "@/lib/raids/share";
+import { syncRaidGroups } from "./groups";
 import { endedBefore, isRaidEnded, isSignupOpen, type SignupStatus } from "./rules";
 
 type Actor = { id: string; role: "pending" | "member" | "officer" | "admin" };
@@ -54,11 +55,12 @@ export async function updateRaid(database: Database, actor: Actor, id: string, i
   assertValidRaid(input);
   const [before] = await database.select().from(raidEvent).where(eq(raidEvent.id, id)).limit(1);
   if (!before) throw new DomainError("not_found");
-  const [updated] = await database
-    .update(raidEvent)
-    .set(input)
-    .where(eq(raidEvent.id, id))
-    .returning();
+  const updated = await database.transaction(async (tx) => {
+    const [row] = await tx.update(raidEvent).set(input).where(eq(raidEvent.id, id)).returning();
+    // Une autre instance peut changer la taille du raid : les groupes sont recalculés.
+    await syncRaidGroups(tx, id);
+    return row;
+  });
   await writeAudit(database, {
     actorId: actor.id,
     action: "raid.update",
@@ -129,15 +131,19 @@ export async function upsertSignup(
     status: input.status,
     comment: input.comment,
   };
-  const [saved] = await database
-    .insert(signup)
-    .values(values)
-    .onConflictDoUpdate({
-      target: [signup.eventId, signup.userId],
-      set: { characterId: values.characterId, status: values.status, comment: values.comment },
-    })
-    .returning();
-  return saved;
+  return database.transaction(async (tx) => {
+    const [saved] = await tx
+      .insert(signup)
+      .values(values)
+      .onConflictDoUpdate({
+        target: [signup.eventId, signup.userId],
+        set: { characterId: values.characterId, status: values.status, comment: values.comment },
+      })
+      .returning();
+    // Un inscrit « présent » prend place dans les groupes ; bench ou absent libère sa case.
+    await syncRaidGroups(tx, input.eventId);
+    return saved;
+  });
 }
 
 export type RaidRosterLine = {
@@ -341,16 +347,21 @@ export async function getRaid(database: Database, id: string) {
 
 /**
  * Un raid avec son roster, pour sa page détaillée du calendrier.
- * Un raid archivé n'est plus visible que dans les archives du panel.
+ * Un raid archivé n'est plus visible que des officiers (`includeArchived`), depuis les archives.
  */
 export async function getRaidWithRoster(
   database: Database,
   id: string,
+  { includeArchived = false } = {},
 ): Promise<RaidWithRoster | null> {
   const [event] = await database
     .select()
     .from(raidEvent)
-    .where(and(eq(raidEvent.id, id), isNull(raidEvent.archivedAt)))
+    .where(
+      includeArchived
+        ? eq(raidEvent.id, id)
+        : and(eq(raidEvent.id, id), isNull(raidEvent.archivedAt)),
+    )
     .limit(1);
   if (!event) return null;
   const [raid] = await withRosters(database, [event]);

@@ -234,7 +234,9 @@
     "raid_not_ended": "Seul un raid terminé peut être archivé.",
     "not_banned": "Ce joueur n'est pas banni.",
     "invalid_import": "La chaîne de l'addon est invalide : analyse-la de nouveau.",
-    "import_size_mismatch": "La composition n'a pas la taille de ce raid : reprends l'instance de la chaîne ou importe une autre composition."
+    "import_size_mismatch": "La composition n'a pas la taille de ce raid : reprends l'instance de la chaîne ou importe une autre composition.",
+    "group_full": "Plus de place libre dans ce groupe ou dans le raid.",
+    "duplicate_player": "Ce joueur est déjà dans les groupes."
   },
   "application": {
     "title": "Candidature",
@@ -338,15 +340,7 @@
     "categoryMissing": "Catégories automatiques indisponibles : les identifiants Battle.net du site ne sont pas configurés."
   },
   "composition": {
-    "title": "Composition du raid",
-    "open": "Composer",
-    "back": "Retour aux raids",
-    "moveTo": "Déplacer {name}",
-    "remove": "Retirer",
-    "search": "Chercher un joueur",
-    "empty": "Personne.",
-    "moved": "{name} → {column}",
-    "dragHint": "Glisse un joueur d'une colonne à l'autre, ou utilise son menu « Déplacer ». Glisser depuis « Non inscrit » l'ajoute au raid, « Retirer » l'enlève."
+    "open": "Organiser"
   },
   "rosters": {
     "list": "Rosters",
@@ -553,7 +547,7 @@
     "current": "Actuellement",
     "keepSchedule": "Garder le raid et la date du site",
     "keepScheduleHelp": "Seuls les besoins, la note et la composition seront repris de la chaîne.",
-    "replaceSlots": "La composition actuelle ({count} cases) sera remplacée.",
+    "replaceSlots": "L'import est prioritaire : chaque joueur de la chaîne prend sa case. Les joueurs déjà placés ({count} cases) qui n'y figurent pas sont replacés dans les places libres.",
     "noSlots": "Aucune case dans cette composition.",
     "summary": "{recognized} reconnus · {other} sans inscription · {open} à pourvoir",
     "presentNote": "Les joueurs reconnus seront inscrits « présent ». Les autres inscriptions ne changent pas.",
@@ -606,7 +600,29 @@
     "group": "Groupe {n}",
     "open": "À pourvoir",
     "noAccount": "pas de compte sur le site",
-    "empty": "—"
+    "empty": "—",
+    "guest": "NI",
+    "guestTitle": "Non inscrit sur le site",
+    "toGroup": "Groupe {n}",
+    "moveTo": "Déplacer {name}",
+    "remove": "Retirer",
+    "roleOf": "Rôle de {name}",
+    "overflow": "Hors groupes",
+    "dragHint": "Glisse un joueur d'une case à l'autre (échange si la case est prise), vers un groupe, vers Bench, Absent ou Non inscrits. Le menu ⋯ fait la même chose au clavier et sur mobile. Le rôle se change dans le groupe.",
+    "guestNoStatus": "Un joueur sans compte sur le site ne peut pas être mis en bench ou absent : retire-le des groupes.",
+    "groupFull": "Ce groupe est complet.",
+    "saved": "Groupes enregistrés.",
+    "add": {
+      "title": "Ajouter un joueur sans compte",
+      "name": "Nom",
+      "className": "Classe",
+      "role": "Rôle",
+      "group": "Groupe",
+      "auto": "Première place libre",
+      "submit": "Ajouter",
+      "added": "Joueur ajouté aux groupes."
+    },
+    "nobody": "Personne."
   },
   "armory": {
     "title": "Fiche personnage",

@@ -16,7 +16,9 @@ export type DomainErrorCode =
   | "raid_not_ended"
   | "not_banned"
   | "invalid_import"
-  | "import_size_mismatch";
+  | "import_size_mismatch"
+  | "group_full"
+  | "duplicate_player";
 
 export class DomainError extends Error {
   constructor(readonly code: DomainErrorCode) {

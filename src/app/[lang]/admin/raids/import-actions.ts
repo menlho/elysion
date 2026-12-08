@@ -40,20 +40,20 @@ const applySchema = z.object({
   raw: rawSchema,
   eventId: z.uuid().optional(),
   keepSchedule: z.enum(["on"]).optional(),
-  from: z.enum(["raids", "composition"]),
+  from: z.enum(["raids", "raid"]),
 });
 
-/** Applique l'import après l'aperçu : création ou mise à jour du raid, puis page de composition. */
+/**
+ * Applique l'import après l'aperçu : création ou mise à jour du raid, puis page du raid en
+ * mode Modifier (groupes à vérifier). Depuis la page du raid, une erreur y ramène aussi.
+ */
 export async function applyRaidImportAction(formData: FormData) {
   const lang = langFrom(formData);
   const eventField = formData.get("eventId");
-  const from = formData.get("from") === "composition" ? "composition" : "raids";
-  const origin =
-    from === "composition" &&
-    typeof eventField === "string" &&
-    z.uuid().safeParse(eventField).success
-      ? `/${lang}/admin/raids/${eventField}`
-      : `/${lang}/admin/raids`;
+  const from = formData.get("from") === "raid" ? "raid" : "raids";
+  const fromRaid =
+    from === "raid" && typeof eventField === "string" && z.uuid().safeParse(eventField).success;
+  const origin = fromRaid ? raidPath(lang, eventField) : `/${lang}/admin/raids`;
   let target = origin;
   await runAction(
     origin,
@@ -71,12 +71,15 @@ export async function applyRaidImportAction(formData: FormData) {
         eventId: parsed.data.eventId,
         keepSchedule: parsed.data.keepSchedule === "on",
       });
-      target = `/${lang}/admin/raids/${eventId}`;
+      target = raidPath(lang, eventId);
       revalidatePath(`/${lang}/admin/raids`);
       revalidatePath(`/${lang}/calendrier`);
-      revalidatePath(raidPath(lang, eventId));
       revalidatePath(target);
     },
-    { ok: { imported: "1" }, successPath: () => target },
+    {
+      ok: { imported: "1", edit: "1" },
+      keep: fromRaid ? { edit: "1" } : {},
+      successPath: () => target,
+    },
   );
 }

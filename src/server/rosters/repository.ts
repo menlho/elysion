@@ -35,7 +35,11 @@ export async function getUserRosters(database: Database, userId: string): Promis
   return (await listRosterAssignments(database, [userId])).get(userId) ?? [];
 }
 
-export async function isInRoster(database: Database, userId: string, size: RaidSize) {
+export async function isInRoster(
+  database: Pick<Database, "select">,
+  userId: string,
+  size: RaidSize,
+) {
   const [row] = await database
     .select({ size: rosterMember.size })
     .from(rosterMember)

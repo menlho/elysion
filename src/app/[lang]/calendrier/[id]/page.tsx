@@ -4,15 +4,24 @@ import { z } from "zod";
 import { PageShell } from "@/components/page-shell";
 import { RaidCountdown } from "@/components/raid-countdown";
 import { RaidFields } from "@/components/raid-fields";
-import { RaidGroups } from "@/components/raid-groups";
+import { RaidGroupGrid } from "@/components/raid-group-grid";
+import { RaidGroupsEditor, type EditorPlayer } from "@/components/raid-groups-editor";
+import { RaidImport } from "@/components/raid-import";
 import { ShareRaidButton } from "@/components/share-raid-button";
-import { buttonClass, CharacterName, inputClass, Notice, subtleButtonClass } from "@/components/ui";
+import {
+  buttonClass,
+  CharacterName,
+  inputClass,
+  Notice,
+  Panel,
+  subtleButtonClass,
+} from "@/components/ui";
 import { hasRole } from "@/lib/auth/roles";
 import { COMBAT_ROLES } from "@/lib/game/classes";
 import { getRaidInstance } from "@/lib/game/raids";
-import { groupLabels } from "@/lib/raids/import-labels";
+import { firstName } from "@/lib/raids/groups";
+import { groupEditorLabels, groupGridLabels, importLabels } from "@/lib/raids/import-labels";
 import { loginPath, raidPath } from "@/lib/raids/links";
-import { slotViews } from "@/lib/raids/slot-views";
 import { canJoinRaid } from "@/lib/rosters";
 import { formatRaidDate } from "@/lib/time";
 import { getCurrentUser } from "@/server/auth/session";
@@ -20,23 +29,19 @@ import { listCharacters } from "@/server/characters/repository";
 import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
 import { listRosterMembers } from "@/server/members/repository";
-import { getRaidSlots } from "@/server/raids/import";
+import { getRaidComposition } from "@/server/raids/composition";
+import { getRaidGroups } from "@/server/raids/groups";
 import { getRaidWithRoster } from "@/server/raids/repository";
-import {
-  isRaidEnded,
-  isSignupOpen,
-  notSignedUp,
-  SIGNUP_STATUSES,
-  sortByRole,
-  summarize,
-} from "@/server/raids/rules";
+import { isRaidEnded, isSignupOpen, notSignedUp, SIGNUP_STATUSES } from "@/server/raids/rules";
+import { applyRaidImportAction, previewRaidImportAction } from "../../admin/raids/import-actions";
 import { signupAction, updateRaidFromCalendarAction } from "../actions";
+import { raidGroupsAction } from "../group-actions";
 
 const OTHER_STATUSES = SIGNUP_STATUSES.filter((s) => s !== "present");
 // Noms à la suite, séparés par « , » (virgule ajoutée en CSS, sauf après le dernier).
 const nameItem = "inline after:text-muted after:content-[',_'] last:after:content-none";
 
-/** Une ligne du roster sous le tableau (bench, absents) : libellé, nombre, puis les noms à la suite. */
+/** Une ligne sous les groupes (bench, absents, non inscrits) : libellé, nombre, puis les noms à la suite. */
 function RosterLine({
   label,
   count,
@@ -60,7 +65,11 @@ function RosterLine({
 const officerLink =
   "font-mono text-xs uppercase tracking-widest text-accent underline-offset-4 hover:underline";
 
-/** Page détaillée d'un raid : inscription du personnage, roster, partage et édition (officiers). */
+/**
+ * Page détaillée d'un raid : inscription du personnage, groupes (remplis par les inscriptions et
+ * l'import de l'addon), bench, absents, non inscrits. Les officiers organisent tout depuis
+ * « Modifier » : paramètres du raid, groupes, rôles, joueurs sans compte et import.
+ */
 export default async function RaidPage({
   params,
   searchParams,
@@ -75,18 +84,20 @@ export default async function RaidPage({
   if (!hasRole(user.role, "member")) redirect(`/${lang}/compte`);
 
   const database = db();
-  const raid = await getRaidWithRoster(database, id);
+  // L'édition n'est proposée qu'aux officiers et admins (rôle relu en base) ;
+  // les actions serveur revérifient de toute façon le rôle.
+  const canEdit = hasRole(user.role, "officer");
+  // Un raid archivé reste consultable par les officiers (depuis les archives du panel).
+  const raid = await getRaidWithRoster(database, id, { includeArchived: canEdit });
   if (!raid) notFound();
 
-  const { ok, updated, error, edit } = await searchParams;
-  // L'édition n'est proposée qu'aux officiers et admins (rôle relu en base) ;
-  // l'action serveur revérifie de toute façon le rôle.
-  const canEdit = hasRole(user.role, "officer");
+  const { ok, updated, imported, error, edit } = await searchParams;
   const editing = canEdit && edit === "1";
-  const [characters, members, slots] = await Promise.all([
+  const [characters, members, groups, composition] = await Promise.all([
     listCharacters(database, user.id),
     listRosterMembers(database),
-    getRaidSlots(database, raid.id),
+    getRaidGroups(database, raid.id, raid.instanceSlug),
+    editing ? getRaidComposition(database, raid.id) : null,
   ]);
   const now = new Date();
   const err = errorMessage(dict, error);
@@ -96,7 +107,6 @@ export default async function RaidPage({
   const name = instance?.name ?? raid.instanceSlug;
   const date = formatRaidDate(raid.startsAt, lang);
   const raidLabel = `${name}, ${date}`;
-  const summary = summarize(raid.roster);
   const needs = { tank: raid.needTank, heal: raid.needHeal, dps: raid.needDps };
   const mine = raid.roster.find((l) => l.userId === user.id);
   const mainId = characters.find((c) => c.isMain)?.id ?? characters[0]?.id;
@@ -112,9 +122,25 @@ export default async function RaidPage({
   const missingNamed = missing.filter((m) => m.main);
   const missingUnnamed = missing.length - missingNamed.length;
   const self = raidPath(lang, raid.id);
-  // Tanks, puis heals, puis DPS (par nom dans chaque rôle).
-  const roster = sortByRole(raid.roster);
-  const present = roster.filter((l) => l.status === "present");
+  const roster = raid.roster;
+  const gridLabels = groupGridLabels(dict);
+
+  // Mode Modifier : joueurs du site hors des groupes (bench, absents, non inscrits, présents
+  // sans place), déplaçables vers les groupes.
+  const overflowIds = new Set(groups.overflow.map((p) => p.userId));
+  const editorPlayers: EditorPlayer[] = (composition?.players ?? []).flatMap((p) => {
+    if (!p.character) return [];
+    if (p.status === "present" && !overflowIds.has(p.userId)) return [];
+    return [
+      {
+        userId: p.userId,
+        name: firstName(p.character.name),
+        classSlug: p.character.classSlug,
+        role: p.character.role,
+        status: p.status ?? "none",
+      },
+    ];
+  });
 
   return (
     <PageShell lang={lang} dict={dict} user={user} path={`/calendrier/${raid.id}`}>
@@ -124,6 +150,7 @@ export default async function RaidPage({
         </Link>
         {ok && <Notice tone="ok">{t.saved}</Notice>}
         {updated && <Notice tone="ok">{t.raidUpdated}</Notice>}
+        {imported && <Notice tone="ok">{dict.raidImport.imported}</Notice>}
         {err && <Notice tone="error">{err}</Notice>}
         {raid.status === "cancelled" && <Notice tone="error">{t.cancelledRaid}</Notice>}
         {raid.status === "scheduled" && isRaidEnded(raid, now) && (
@@ -166,19 +193,13 @@ export default async function RaidPage({
                 />
               )}
               {canEdit && !editing && (
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <Link href={`/${lang}/admin/raids/${raid.id}`} className={officerLink}>
-                    {dict.composition.open}
-                  </Link>
-                  <span aria-hidden="true" className="h-3 w-px bg-line-strong" />
-                  <Link
-                    href={`${self}?edit=1`}
-                    className={officerLink}
-                    aria-label={`${t.edit} : ${raidLabel}`}
-                  >
-                    {t.edit}
-                  </Link>
-                </div>
+                <Link
+                  href={`${self}?edit=1`}
+                  className={`${officerLink} mt-2 inline-block`}
+                  aria-label={`${t.edit} : ${raidLabel}`}
+                >
+                  {t.edit}
+                </Link>
               )}
             </div>
             <dl className="flex gap-4 font-mono text-sm">
@@ -187,12 +208,8 @@ export default async function RaidPage({
                   <dt className="text-xs uppercase tracking-widest text-muted">
                     {dict.combatRoles[role]}
                   </dt>
-                  <dd
-                    className={
-                      summary.presentByRole[role] < needs[role] ? "text-warn" : "text-accent"
-                    }
-                  >
-                    {summary.presentByRole[role]}/{needs[role]}
+                  <dd className={groups.counts[role] < needs[role] ? "text-warn" : "text-accent"}>
+                    {groups.counts[role]}/{needs[role]}
                   </dd>
                 </div>
               ))}
@@ -230,7 +247,7 @@ export default async function RaidPage({
             </p>
           )}
 
-          <div className="grid gap-px bg-line lg:grid-cols-[1fr_2fr]">
+          <div className="grid gap-px bg-line lg:grid-cols-[minmax(16rem,1fr)_3fr]">
             <div className="bg-surface p-4 sm:p-6">
               <h2 id="my-signup" className="mb-3 font-display text-xs uppercase tracking-[0.25em]">
                 {t.signup}
@@ -300,84 +317,100 @@ export default async function RaidPage({
               )}
             </div>
 
-            <div className="grid gap-px bg-line sm:grid-cols-[2fr_1fr]">
-              <section className="bg-surface p-4 sm:p-6">
-                <h2 className="sr-only">{t.signups}</h2>
-                <h3 className="mb-3 flex justify-between font-mono text-xs uppercase tracking-widest text-muted">
-                  <span>{dict.statuses.present}</span>
-                  <span>{present.length}</span>
-                </h3>
-                {/* Les présents gardent la place : deux colonnes sur grand écran pour un raid 40, remplies de haut en bas pour garder l'ordre tanks, heals, DPS. */}
-                <ul className="gap-x-8 text-sm xl:columns-2">
-                  {present.map((l) => (
-                    <li
-                      key={l.userId}
-                      className="mb-1 flex break-inside-avoid justify-between gap-2"
-                    >
-                      <CharacterName name={l.characterName} classSlug={l.classSlug} lang={lang} />
-                      <span className="font-mono text-xs text-muted">
-                        {dict.combatRoles[l.role]}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-              <section className="bg-surface p-4 sm:p-6">
-                <h3 className="mb-3 flex justify-between font-mono text-xs uppercase tracking-widest text-muted">
-                  <span>{t.notSigned}</span>
-                  <span>{missing.length}</span>
-                </h3>
-                <ul className="space-y-1 text-sm">
-                  {missingNamed.map((m) =>
-                    m.main ? (
-                      <li key={m.id}>
-                        <CharacterName
-                          name={m.main.name}
-                          classSlug={m.main.classSlug}
-                          lang={lang}
-                        />
-                      </li>
-                    ) : null,
-                  )}
-                  {missingUnnamed > 0 && (
-                    <li className="text-xs text-muted">
-                      {t.withoutCharacter.replace("{count}", String(missingUnnamed))}
-                    </li>
-                  )}
-                </ul>
-              </section>
-            </div>
+            <section aria-labelledby="raid-groups" className="bg-surface p-4 sm:p-6">
+              <div className="mb-4 flex items-baseline justify-between gap-3">
+                <h2 id="raid-groups" className="font-display text-xs uppercase tracking-[0.25em]">
+                  {dict.raidGroups.title}
+                </h2>
+                <span className="font-mono text-xs text-muted">
+                  {groups.slots.filter((s) => s.kind !== "open").length + groups.overflow.length}/
+                  {groups.size}
+                </span>
+              </div>
+              {editing ? (
+                <RaidGroupsEditor
+                  lang={lang}
+                  eventId={raid.id}
+                  groups={groups.groups}
+                  slots={groups.slots}
+                  players={editorPlayers}
+                  withoutCharacter={missingUnnamed}
+                  labels={groupEditorLabels(dict, lang)}
+                  action={raidGroupsAction}
+                />
+              ) : (
+                <RaidGroupGrid
+                  groups={groups.groups}
+                  slots={groups.slots}
+                  lang={lang}
+                  labels={gridLabels}
+                />
+              )}
+            </section>
           </div>
 
-          {/* Bench et absents : une ligne chacun, noms séparés par des virgules. */}
-          <div className="divide-y divide-line border-t border-line">
-            {OTHER_STATUSES.map((status) => {
-              const lines = roster.filter((l) => l.status === status);
-              return (
-                <RosterLine key={status} label={dict.statuses[status]} count={lines.length}>
-                  {lines.map((l) => (
-                    <li key={l.userId} className={nameItem}>
-                      <CharacterName name={l.characterName} classSlug={l.classSlug} lang={lang} />
+          {/* Sous les groupes : hors groupes (raid plein), bench, absents et non inscrits,
+              une ligne chacun, noms séparés par des virgules. */}
+          {!editing && (
+            <div className="divide-y divide-line border-t border-line">
+              {groups.overflow.length > 0 && (
+                <RosterLine label={dict.raidGroups.overflow} count={groups.overflow.length}>
+                  {groups.overflow.map((p) => (
+                    <li key={p.userId} className={nameItem}>
+                      <CharacterName name={p.name} classSlug={p.classSlug} lang={lang} />
                     </li>
                   ))}
                 </RosterLine>
-              );
-            })}
-          </div>
+              )}
+              {OTHER_STATUSES.map((status) => {
+                const lines = roster.filter((l) => l.status === status);
+                return (
+                  <RosterLine key={status} label={dict.statuses[status]} count={lines.length}>
+                    {lines.map((l) => (
+                      <li key={l.userId} className={nameItem}>
+                        <CharacterName
+                          name={firstName(l.characterName)}
+                          classSlug={l.classSlug}
+                          lang={lang}
+                        />
+                      </li>
+                    ))}
+                  </RosterLine>
+                );
+              })}
+              <RosterLine label={t.notSigned} count={missing.length}>
+                {missingNamed.map((m) =>
+                  m.main ? (
+                    <li key={m.id} className={nameItem}>
+                      <CharacterName
+                        name={firstName(m.main.name)}
+                        classSlug={m.main.classSlug}
+                        lang={lang}
+                      />
+                    </li>
+                  ) : null,
+                )}
+                {missingUnnamed > 0 && (
+                  <li className="ml-2 inline text-xs text-muted">
+                    {t.withoutCharacter.replace("{count}", String(missingUnnamed))}
+                  </li>
+                )}
+              </RosterLine>
+            </div>
+          )}
         </article>
 
-        {slots.length > 0 && (
-          <section aria-labelledby="raid-groups" className="space-y-3">
-            <h2 id="raid-groups" className="font-display text-xs uppercase tracking-[0.25em]">
-              {dict.raidGroups.title}
-            </h2>
-            <RaidGroups
-              size={instance?.size ?? 40}
-              slots={slotViews(slots, lang, dict.raidGroups.noAccount)}
+        {editing && (
+          <Panel title={dict.raidImport.title}>
+            <RaidImport
               lang={lang}
-              labels={groupLabels(dict)}
+              eventId={raid.id}
+              from="raid"
+              labels={importLabels(dict, true)}
+              previewAction={previewRaidImportAction}
+              applyAction={applyRaidImportAction}
             />
-          </section>
+          </Panel>
         )}
       </div>
     </PageShell>

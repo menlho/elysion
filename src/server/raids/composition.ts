@@ -10,6 +10,8 @@ import { isInRoster } from "@/server/rosters/repository";
 import type { SignupStatus } from "./rules";
 
 type Actor = { id: string; role: UserRole };
+/** La base ou une transaction en cours. */
+type Writer = Pick<Database, "select" | "insert" | "delete" | "update">;
 
 export type CompositionCharacter = {
   id: string;
@@ -112,7 +114,7 @@ export async function getRaidComposition(database: Database, eventId: string) {
  * inscrit ou non. Possible à tout moment, même après le début du raid (présence réelle).
  */
 export async function officerSetSignup(
-  database: Database,
+  database: Writer,
   actor: Actor,
   input: { eventId: string; userId: string; status: SignupStatus; characterId?: string },
 ) {
@@ -183,7 +185,7 @@ export async function officerSetSignup(
 
 /** Un officier retire un joueur du raid : il redevient « non inscrit ». */
 export async function officerRemoveSignup(
-  database: Database,
+  database: Writer,
   actor: Actor,
   input: { eventId: string; userId: string },
 ) {
