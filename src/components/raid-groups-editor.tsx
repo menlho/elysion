@@ -5,6 +5,7 @@ import type { Locale } from "@/lib/i18n/config";
 import { firstFreeInGroup, GROUP_SIZE } from "@/lib/raids/groups";
 import type { GroupEntryView } from "@/server/raids/groups";
 import { GuestMark, SlotName, type GroupGridLabels } from "./raid-group-grid";
+import { RoleIcon } from "./role-icon";
 import { classTextColor, inputClass, subtleButtonClass } from "./ui";
 
 export type ZoneStatus = "bench" | "absent" | "none";
@@ -478,8 +479,8 @@ function SlotEditor({
           ))}
         </select>
       ) : (
-        <span className="shrink-0 font-mono text-xs text-muted">
-          {labels.combatRoles[slot.role]}
+        <span className="shrink-0 text-muted">
+          <RoleIcon role={slot.role} label={labels.combatRoles[slot.role]} />
         </span>
       )}
       <select
@@ -580,7 +581,9 @@ function PlayerChip({
       className="flex cursor-grab items-center gap-1.5 border border-line bg-bg py-0.5 pl-2 pr-0.5 active:cursor-grabbing"
     >
       <span className={classTextColor(player.classSlug)}>{player.name}</span>
-      <span className="font-mono text-xs text-muted">{labels.combatRoles[player.role]}</span>
+      <span className="text-muted">
+        <RoleIcon role={player.role} label={labels.combatRoles[player.role]} />
+      </span>
       <select
         aria-label={labels.moveTo.replace("{name}", player.name)}
         value=""

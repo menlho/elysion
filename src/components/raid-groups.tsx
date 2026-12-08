@@ -3,6 +3,7 @@ import type { CombatRole } from "@/lib/game/classes";
 import { classBySlug } from "@/lib/game/classes";
 import type { Locale } from "@/lib/i18n/config";
 import { classTextColor } from "./ui";
+import { RoleIcon } from "./role-icon";
 
 export type GroupSlotView = {
   position: number;
@@ -116,7 +117,9 @@ function SlotContent({
           </span>
         )}
       </span>
-      <span className="shrink-0 font-mono text-xs text-muted">{labels.combatRoles[slot.role]}</span>
+      <span className="shrink-0 self-center text-muted">
+        <RoleIcon role={slot.role} label={labels.combatRoles[slot.role]} />
+      </span>
     </>
   );
 }

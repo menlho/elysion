@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { PageShell } from "@/components/page-shell";
 import { RaidCountdown } from "@/components/raid-countdown";
+import { RoleIcon } from "@/components/role-icon";
 import { ShareRaidButton } from "@/components/share-raid-button";
 import { Notice, PageTitle } from "@/components/ui";
 import { COMBAT_ROLES } from "@/lib/game/classes";
@@ -72,7 +73,8 @@ export default async function CalendarPage({ params }: PageProps<"/[lang]/calend
                   <dl className="hidden gap-4 font-mono text-xs md:flex">
                     {COMBAT_ROLES.map((role) => (
                       <div key={role} className="text-center">
-                        <dt className="uppercase tracking-widest text-muted">
+                        <dt className="flex items-center justify-center gap-1 uppercase tracking-widest text-muted">
+                          <RoleIcon role={role} className="size-3.5" />
                           {dict.combatRoles[role]}
                         </dt>
                         <dd
