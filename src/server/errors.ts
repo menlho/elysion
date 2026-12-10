@@ -14,6 +14,7 @@ export type DomainErrorCode =
   | "no_character"
   | "not_in_roster"
   | "raid_not_ended"
+  | "raid_not_cancelled"
   | "not_banned"
   | "invalid_import"
   | "import_size_mismatch"

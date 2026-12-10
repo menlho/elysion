@@ -232,6 +232,7 @@
     "no_character": "Ce joueur n'a aucun personnage enregistré.",
     "not_in_roster": "Ce joueur n'est pas dans le roster de ce raid.",
     "raid_not_ended": "Seul un raid terminé peut être archivé.",
+    "raid_not_cancelled": "Annule le raid avant de le supprimer.",
     "not_banned": "Ce joueur n'est pas banni.",
     "invalid_import": "La chaîne de l'addon est invalide : analyse-la de nouveau.",
     "import_size_mismatch": "La composition n'a pas la taille de ce raid : reprends l'instance de la chaîne ou importe une autre composition.",

@@ -477,6 +477,18 @@ test.describe("officier", () => {
       page.getByRole("listitem").filter({ hasText: "Barrow Deeps" }).getByText("Annulé"),
     ).toBeVisible();
     await expectNoA11yViolations(page);
+
+    // Un raid annulé se supprime définitivement, après confirmation.
+    const cancelled = page.getByRole("listitem").filter({ hasText: "mardi 15 janvier à 21:00" });
+    await cancelled.getByLabel(/^Supprimer : Barrow Deeps/).click();
+    await expectNoA11yViolations(page);
+    await cancelled
+      .getByRole("button", { name: /^Supprimer définitivement : Barrow Deeps/ })
+      .click();
+    await expect(page.getByRole("status")).toHaveText("Raid enregistré.");
+    await expect(
+      page.getByRole("listitem").filter({ hasText: "mardi 15 janvier à 21:00" }),
+    ).toHaveCount(0);
   });
 
   test("refuse des besoins supérieurs à la taille du raid", async ({ page }) => {

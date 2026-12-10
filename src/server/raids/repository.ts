@@ -319,12 +319,23 @@ export async function setRaidArchived(
   return updated;
 }
 
-/** Suppression définitive d'un raid et de ses inscriptions (copie conservée dans l'audit). */
-export async function deleteRaid(database: Database, actor: Actor, id: string) {
+/**
+ * Suppression définitive d'un raid et de ses inscriptions (copie conservée dans l'audit).
+ * Un raid encore prévu doit d'abord être annulé : seuls un raid annulé ou terminé s'effacent.
+ */
+export async function deleteRaid(
+  database: Database,
+  actor: Actor,
+  id: string,
+  now: Date = new Date(),
+) {
   assertOfficer(actor);
   await database.transaction(async (tx) => {
     const [before] = await tx.select().from(raidEvent).where(eq(raidEvent.id, id)).limit(1);
     if (!before) throw new DomainError("not_found");
+    if (before.status !== "cancelled" && !isRaidEnded(before, now)) {
+      throw new DomainError("raid_not_cancelled");
+    }
     const signups = await tx
       .select({ userId: signup.userId, characterId: signup.characterId, status: signup.status })
       .from(signup)
