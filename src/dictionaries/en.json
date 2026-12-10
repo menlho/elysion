@@ -232,6 +232,7 @@
     "no_character": "This player has no saved character.",
     "not_in_roster": "This player is not in the roster for this raid.",
     "raid_not_ended": "Only a finished raid can be archived.",
+    "raid_not_cancelled": "Cancel the raid before deleting it.",
     "not_banned": "This player is not banned.",
     "invalid_import": "The addon string is invalid: analyse it again.",
     "import_size_mismatch": "The composition does not match this raid's size: use the string's instance or import another composition.",

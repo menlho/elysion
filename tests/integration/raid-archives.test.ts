@@ -153,6 +153,23 @@ describe("raids terminés et archives", () => {
     await expectDomainError(deleteRaid(db, officer, raid.id), "not_found");
   });
 
+  it("supprime un raid à venir seulement s'il est annulé", async () => {
+    const officer = await createUser(db, "officer");
+    const planned = await insertRaid(hoursAgo(-48));
+    const cancelled = await insertRaid(hoursAgo(-48), "cancelled");
+
+    await expectDomainError(deleteRaid(db, officer, planned.id, now), "raid_not_cancelled");
+    expect(await db.select().from(raidEvent).where(eq(raidEvent.id, planned.id))).toHaveLength(1);
+
+    await deleteRaid(db, officer, cancelled.id, now);
+    expect(await db.select().from(raidEvent).where(eq(raidEvent.id, cancelled.id))).toHaveLength(0);
+    const [audit] = await db
+      .select()
+      .from(auditLog)
+      .where(and(eq(auditLog.targetId, cancelled.id), eq(auditLog.action, "raid.delete")));
+    expect(audit.before).toMatchObject({ status: "cancelled", signups: [] });
+  });
+
   it("réserve commentaire, archivage et suppression aux officiers et admins", async () => {
     const raid = await insertRaid(hoursAgo(24));
     for (const role of ["pending", "member"] as const) {

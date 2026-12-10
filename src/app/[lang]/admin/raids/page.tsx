@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BackToPanel } from "@/components/back-to-panel";
+import { DeleteRaidButton } from "@/components/delete-raid-button";
 import { PageShell } from "@/components/page-shell";
 import { RaidFields } from "@/components/raid-fields";
 import { RaidImport } from "@/components/raid-import";
@@ -13,7 +14,7 @@ import { db } from "@/server/db";
 import { errorMessage, resolveLang } from "@/server/i18n-page";
 import { listEndedRaids, listUpcomingRaids } from "@/server/raids/repository";
 import { summarize } from "@/server/raids/rules";
-import { saveRaidAction, toggleRaidCancelledAction } from "./actions";
+import { deleteRaidAction, saveRaidAction, toggleRaidCancelledAction } from "./actions";
 import { EndedRaidList } from "./ended-raids";
 import { applyRaidImportAction, previewRaidImportAction } from "./import-actions";
 
@@ -92,7 +93,7 @@ export default async function RaidsAdminPage({
                           {dict.statuses.present.toLowerCase()}
                         </p>
                       </div>
-                      <div className="flex gap-2">
+                      <div className="flex flex-wrap items-start gap-2">
                         <Link
                           href={`${raidPath(lang, raid.id)}?edit=1`}
                           className={subtleButtonClass}
@@ -114,6 +115,15 @@ export default async function RaidsAdminPage({
                             {cancelled ? t.restore : t.cancel}
                           </button>
                         </form>
+                        {cancelled && (
+                          <DeleteRaidButton
+                            id={raid.id}
+                            lang={lang}
+                            subject={`${instance?.name}, ${formatRaidDate(raid.startsAt, lang)}`}
+                            labels={t}
+                            action={deleteRaidAction}
+                          />
+                        )}
                       </div>
                     </li>
                   );
